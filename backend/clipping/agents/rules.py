@@ -40,6 +40,35 @@ def _first_match(pattern: str, text: str) -> str | None:
     return norm(text[start:end])
 
 
+# What the brand wants ON the clip, as typed rules (brand-supplied assets). Platform watermarks the brief wants REMOVED are a different
+# thing: PLATFORM_CONFLICT above refuses them. Each pattern is tried only on sentences that ask for something (not on prohibitions).
+REQUIRED_ASSETS = {
+    "logo": (r"\b(?:include|add|use|put|place|show|display|feature|apply|attach|overlay|with)\b[^.\n]{0,40}\b(?:brand(?:'s)? |our |the |a )?logos?\b"
+             r"|\blogos?\b[^.\n]{0,30}\b(?:is |are )?(?:required|mandatory|must be)\b"
+             r"|(?:الشعار|اللوقو|لوقو|لوجو)[^.\n]{0,30}(?:مطلوب|إلزامي|لازم)"
+             r"|(?:ضع|أضف|اضف|يجب|لازم)[^.\n]{0,30}(?:الشعار|اللوقو|لوقو|لوجو)"),
+    "watermark": (r"\b(?:include|add|use|put|place|show|apply|with)\b[^.\n]{0,30}\b(?:brand |our |the |a )?watermarks?\b"
+                  r"|\bwatermarks?\b[^.\n]{0,30}\b(?:is |are )?(?:required|mandatory|must be)\b"),
+    "end_card": r"\bend(?:ing)? (?:card|screen|slate)\b|\boutro (?:card|clip|video|screen)\b|\bcall[- ]to[- ]action (?:at|on) the end\b",
+    "overlay": (r"\b(?:brand|provided|supplied|sponsor|sponsored)\s+(?:video\s+)?overlay\b|\boverlay (?:video|clip|file)\b"
+                r"|\bgreen[- ]?screen (?:logo|overlay|video|file|clip)\b|\bchroma[- ]?key\b"),
+    "sponsor_tag": r"\bsponsor(?:ed)? (?:tag|mention|label|badge|credit|slate)\b|\bbrand (?:tag|mention|badge)\b|\bpowered by\b",
+}
+REQUIRED_ASSET_TYPES = tuple(REQUIRED_ASSETS)
+_NEGATED = re.compile(r"\b(?:don't|do not|never|must not|mustn't|cannot|can't|no|without|not allowed|forbidden|prohibited|avoid|remove)\b|ممنوع|لا تضع|بدون", re.I)
+
+
+def required_assets(brief_text: str) -> list[dict]:
+    """The brand-supplied things the brief asks to be on every clip: [{type, quote}], one per type, quote word for word."""
+    found = []
+    for kind, pattern in REQUIRED_ASSETS.items():
+        for sentence in _sentences(brief_text):
+            if re.search(pattern, sentence, re.I) and not PROHIBITION.search(sentence) and not _NEGATED.search(sentence):
+                found.append({"type": kind, "quote": sentence})
+                break
+    return found
+
+
 PROHIBITION = re.compile(r"^\s*(?:you must not\b|no\b|do not\b|don't\b|never\b|avoid\b|not\b|without\b|zero\b)", re.I)
 
 
@@ -142,12 +171,18 @@ def validate(raw: dict, brief_text: str, ctx: dict) -> dict:
     if music == "unclear":
         unclear.append("music_policy")
 
+    wanted = {a["type"]: a for a in required_assets(brief_text)}
+    for proposed in raw.get("required_assets") or []:    # the agent may add one, with a verbatim quote
+        if isinstance(proposed, dict) and proposed.get("type") in REQUIRED_ASSET_TYPES and proposed["type"] not in wanted and is_verbatim(proposed.get("quote"), brief_norm):
+            wanted[proposed["type"]] = {"type": proposed["type"], "quote": norm(proposed["quote"])}
+
     rules = {
         "campaign_ref": ctx.get("campaign_ref"), "marketplace": ctx.get("marketplace"), "version": ctx.get("version", 1),
         "read_at": ctx.get("read_at"), "snapshot_hash": sha256_text(brief_text),
         "payout": payout, "platforms_allowed": platforms, "languages_allowed": languages, "accounts": accounts,
         "disclosure": disclosure, "content_rules": content_rules, "music_policy": music,
         "music_quote": norm(raw["music_quote"]) if music != "unclear" else None,
+        "required_assets": list(wanted.values()),
         "risk_flags": [str(f) for f in raw.get("risk_flags") or []][:20],
         "deadline": raw.get("deadline") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(raw.get("deadline") or "")) else None,
     }

@@ -10,7 +10,7 @@ import math
 import re
 from pathlib import Path
 
-from .. import faces, ffmpeg, gaming_layout, hook_rules, music, polish
+from .. import brand_overlay, faces, ffmpeg, gaming_layout, hook_rules, music, polish
 from ..caption_text import repair_stray_tokens
 from ..core import AppError
 from .base import Adapter, register
@@ -592,11 +592,20 @@ class FFmpegRender(Adapter):
         if plan:
             graph += ";" + tighten_graphs(plan, last, has_audio, info.get("fps") or 30.0)
             last = "cutv"
-        graph += f";[{last}]ass={ass_path.name},format=yuv420p[v]"   # the file name only: no user text in the graph
         bed = clip.get("music") if has_audio else None      # {"path", "offset_s", "gain_db"}: the chosen, licence-checked bed
         if bed and not Path(bed["path"]).is_file():
             bed = None
-        audio = music.audio_graph(bed, clip.get("platform"), clip.get("audio") == "natural", speech_in="cuta" if plan else "0:a:0", duration_s=c1 - c0) if has_audio else None
+        brand_in, brand_graph, last, brand_applied, brand_audio = brand_overlay.build(   # the brand's logo / overlay / end card: after the reframe, before the captions
+            [a for a in clip.get("brand_assets") or [] if a.get("path") and Path(a["path"]).is_file()], 1 + (1 if bed else 0), last, c1 - c0, width, height,
+            clip.get("platform"), clip.get("hook_text"), clip.get("hook_position"), clip.get("hook_show_s"), clip.get("hook_from_s"), has_audio)
+        graph += brand_graph
+        graph += f";[{last}]ass={ass_path.name},format=yuv420p[v]"   # the file name only: no user text in the graph
+        speech = "cuta" if plan else "0:a:0"
+        if brand_audio:   # a brand video whose own sound the owner chose to keep: mixed into the voice before loudness
+            graph += ";" + ";".join(f"[{b['index']}:a:0]adelay={int(b['start'] * 1000)}:all=1[bam{b['index']}]" for b in brand_audio)
+            graph += f";[{speech}]" + "".join(f"[bam{b['index']}]" for b in brand_audio) + f"amix=inputs={len(brand_audio) + 1}:duration=first:normalize=0[spm]"
+            speech = "spm"
+        audio = music.audio_graph(bed, clip.get("platform"), clip.get("audio") == "natural", speech_in=speech, duration_s=c1 - c0) if has_audio else None
         if audio:
             graph += ";" + audio
 
@@ -604,6 +613,7 @@ class FFmpegRender(Adapter):
             args = ["-ss", f"{start:.3f}", "-i", str(src_path)]
             if bed:   # looped from the chosen bar line, so a track shorter than the clip still fills it
                 args += ["-stream_loop", "-1", "-ss", f"{float(bed['offset_s']):.3f}", "-i", str(Path(bed["path"]).resolve())]
+            args += brand_in
             args += ["-t", f"{c1 - c0 + 0.05:.3f}", "-filter_complex", graph, "-map", "[v]"]
             if has_audio:
                 args += ["-map", "[a]", "-c:a", "aac", "-ar", "44100", "-b:a", "160k"]
@@ -618,7 +628,8 @@ class FFmpegRender(Adapter):
                 "tightened": {"removed_s": round(plan.removed, 2), "cuts": plan.cuts} if plan else None,
                 "reframe": "face" if focus is not None else "centre_crop", "loudness_normalised": bool(info["has_audio"]),
                 "music": bed["record"] if bed and bed.get("record") else None, "loudness_target": music.target_loudness(clip.get("platform"))[0],
-                "overlay": {"text": label, "start_s": 0.0, "end_s": finished["duration_s"]}, "width": width, "height": height}
+                "overlay": {"text": label, "start_s": 0.0, "end_s": finished["duration_s"]}, "width": width, "height": height,
+                "brand_assets": brand_applied}
 
     def _cover(self, src: Path, clip: dict, tpl: dict, style: str, info: dict, size: tuple[int, int], focus, out: Path, stack: dict | None = None) -> str | None:
         """The cover PNG: the sharpest of the best candidate frames, reframed like the clip, with the short hook line. A cover is a

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from psycopg.types.json import Jsonb
 
-from . import ad_label, brand_checks, brief_wiring, config, ffmpeg, hook_patterns, hook_rules, job_progress, language_check, music, packaging, quality_gate, signals, templates, transcripts
+from . import ad_label, brand_assets, brand_checks, brief_wiring, config, ffmpeg, hook_patterns, hook_rules, job_progress, language_check, music, packaging, quality_gate, signals, templates, transcripts
 from .adapters import music as _music_adapters  # noqa: F401  (registers the music stage providers)
 from .adapters.base import AdapterPaused
 from .adapters.vendors import ContentFiltered
@@ -553,6 +553,12 @@ def stage_render(conn, job: dict) -> Decimal:
     words = _words(conn, source)
     render_clip = _render_request(conn, clip, source, platform, meta.get("hook_text"))
     render_clip["min_s"] = brief_wiring.min_clip_s(version["rules_json"], render_clip["min_s"])   # the brief's own minimum length (brief_spec)
+    needed = brand_assets.missing(conn, campaign["id"], version["rules_json"])   # the brief asks for a logo / end card / overlay and none is attached
+    if needed:
+        raise_alert(conn, owner, "brand_asset_missing", "block", "clips", clip["id"], f"{campaign['name']}: {brand_assets.missing_sentence(needed)} The clip is blocked.")
+        raise AppError(brand_assets.missing_sentence(needed), "brand_asset_missing")
+    attached = brand_assets.for_render(conn, campaign["id"])
+    render_clip["brand_assets"] = attached
     account_row = conn.execute("select niche from accounts where id = %s", (account_id,)).fetchone() if account_id else None
     meta["account_warnings"] = brief_wiring.account_warnings(version["rules_json"], account_row)   # shown to the owner before posting
     story = _story(conn, clip, campaign, version, words)
@@ -576,10 +582,12 @@ def stage_render(conn, job: dict) -> Decimal:
         caption, hashtags, mentions = build_caption(disclosure["caption_text"], meta.get("hook_text") or "", version["rules_json"])
     try:   # the gate only reports: a failure here must never stop the render
         gate = quality_gate.run(Path(str(out)), words, float(clip["start_s"]), float(clip["end_s"]), language=clip["language"], caption=caption,
-                                disclosure=None if disclosure.get("label_off") else disclosure.get("caption_text"), niche=media.NICHE_OF_CROP.get(render_clip.get("crop")))
+                                disclosure=None if disclosure.get("label_off") else disclosure.get("caption_text"), niche=media.NICHE_OF_CROP.get(render_clip.get("crop")),
+                                brand=brand_assets.compliance(brand_assets.requirements(version["rules_json"]), attached, result.get("brand_assets")))
     except Exception:
         gate = None
     meta["gate"] = gate
+    meta["brand_assets"] = result.get("brand_assets") or []   # what the render laid on the picture (id, box, window, key colour)
     credit = music.credit_line(result.get("music"))
     if credit and credit not in caption and not meta.get("caption_edited"):
         caption = caption + "\n" + credit

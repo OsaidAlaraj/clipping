@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Respon
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from . import alerts, auth, brand_checks, brief_reader, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
+from . import alerts, auth, brand_assets, brand_checks, brief_reader, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
 from .adapters import vendors
 from .core import AppError, get_settings, kill_switch, set_kill_switch, set_setting
 from .db import Actor, get_db
@@ -806,6 +806,60 @@ def upload_source(campaign_id: str, file: UploadFile = File(...), language: str 
     path = sources.save_upload(file.file, file.filename)
     return run(actor, sources.register_upload, actor, campaign_id, path, language, permission_ref or None, file.filename,
                override_whitelist=override_whitelist)
+
+
+# ------------------------------------------------------------------ brand-supplied assets (logo, overlay video, end card, required text)
+
+class BrandAssetIn(BaseModel):
+    label: str | None = None
+    kind: str | None = None
+    chroma_on: bool | None = None
+    similarity: float | None = None
+    blend: float | None = None
+    despill: bool | None = None
+    corner: str | None = None
+    size_pct: int | None = None
+    margin_pct: int | None = None
+    mode: str | None = None
+    seconds: float | None = None
+    loop_mode: str | None = None
+    keep_audio: bool | None = None
+    body_text: str | None = None
+    required: bool | None = None
+    key_color: str | None = None
+
+
+class BrandTextIn(BaseModel):
+    text: str
+    label: str | None = None
+    required: bool = True
+
+
+@app.get("/api/campaigns/{campaign_id}/brand-assets")
+def list_brand_assets(campaign_id: str, actor: Actor = Depends(current_actor)):
+    return {"assets": run(actor, brand_assets.listing, campaign_id)}
+
+
+@app.post("/api/campaigns/{campaign_id}/brand-assets/upload")
+def upload_brand_asset(campaign_id: str, file: UploadFile = File(...), kind: str = Form(""), label: str = Form(""), required: bool = Form(True),
+                       actor: Actor = Depends(current_actor)):
+    path = brand_assets.save_upload(file.file, file.filename)
+    return run(actor, brand_assets.add_from_upload, actor, campaign_id, path, file.filename, kind or None, label or None, required)
+
+
+@app.post("/api/campaigns/{campaign_id}/brand-assets/text")
+def add_brand_text(campaign_id: str, body: BrandTextIn, actor: Actor = Depends(current_actor)):
+    return run(actor, brand_assets.add_text, actor, campaign_id, body.text, body.label, body.required)
+
+
+@app.patch("/api/brand-assets/{asset_id}")
+def change_brand_asset(asset_id: str, body: BrandAssetIn, actor: Actor = Depends(current_actor)):
+    return run(actor, brand_assets.update, actor, asset_id, body.model_dump(exclude_unset=True))
+
+
+@app.delete("/api/brand-assets/{asset_id}")
+def remove_brand_asset(asset_id: str, actor: Actor = Depends(current_actor)):
+    return run(actor, brand_assets.delete, actor, asset_id)
 
 
 @app.post("/api/capture/screenshot")
