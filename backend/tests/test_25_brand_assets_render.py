@@ -181,3 +181,23 @@ def test_a_missing_file_is_skipped_not_fatal(tmp_path, samples):
     gone = {**asset(samples["green"]), "path": str(tmp_path / "missing.mp4")}
     out, result = render(tmp_path, [gone])
     assert out.is_file() and result["brand_assets"] == []
+
+
+def test_required_text_is_burned_in_inside_the_same_encode_and_cannot_break_the_script(tmp_path):
+    text = {"id": "t1", "kind": "text", "label": "Sponsor line", "body_text": "Sponsored by Acme {\an1} & friends", "mode": "last_n", "seconds": 3, "required": True}
+    out, result = render(tmp_path, [text], seconds=8)
+    assert result["encodes"] == 1
+    report = result["brand_assets"][0]
+    assert report["kind"] == "text" and report["window_s"] == [5.0, 8.0]
+    shown, hidden = px(out, 7.0), px(out, 2.0)
+    band = slice(int(H * 0.72), int(H * 0.80))
+    assert np.abs(shown[band] - 128).max() > 60, "the line is drawn in the band below the captions"
+    assert np.abs(hidden[band] - 128).max() < 10, "and only in its window"
+
+
+def test_an_end_card_image_fills_the_frame_for_its_last_seconds(tmp_path, samples):
+    card = asset(samples["white"], kind="end_card", mode="end_card", seconds=2, size_pct=100, corner="center", chroma_on=False)
+    out, result = render(tmp_path, [card], seconds=8)
+    box = result["brand_assets"][0]["box"]
+    assert box["w"] == W and result["brand_assets"][0]["window_s"] == [6.0, 8.0]
+    assert np.abs(px(out, 1.0) - 128).max() < 10 and np.abs(px(out, 7.2) - 128).max() > 100

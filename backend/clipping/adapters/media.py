@@ -575,6 +575,9 @@ class FFmpegRender(Adapter):
             events = caption_events(shown_words, c0, c1, social, shown_emphasis, tpl["accent"])
         ass = build_ass(width, height, c1 - c0, events, label, rtl, tpl, clip.get("hook_text"), chosen if chosen != caption_render.DEFAULT_STYLE else None,
                         clip.get("hook_show_s"), clip.get("hook_from_s"), clip.get("hook_position"))
+        brand_text, text_applied = brand_overlay.text_events(clip.get("brand_assets") or [], c1 - c0, width, height)   # the brand's required line, in the same subtitle pass
+        if brand_text:
+            ass += "\n".join(brand_text) + "\n"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         ass_path = out_path.with_suffix(".ass")
         ass_path.write_text(ass, encoding="utf-8-sig")
@@ -629,7 +632,7 @@ class FFmpegRender(Adapter):
                 "reframe": "face" if focus is not None else "centre_crop", "loudness_normalised": bool(info["has_audio"]),
                 "music": bed["record"] if bed and bed.get("record") else None, "loudness_target": music.target_loudness(clip.get("platform"))[0],
                 "overlay": {"text": label, "start_s": 0.0, "end_s": finished["duration_s"]}, "width": width, "height": height,
-                "brand_assets": brand_applied}
+                "brand_assets": brand_applied + text_applied}
 
     def _cover(self, src: Path, clip: dict, tpl: dict, style: str, info: dict, size: tuple[int, int], focus, out: Path, stack: dict | None = None) -> str | None:
         """The cover PNG: the sharpest of the best candidate frames, reframed like the clip, with the short hook line. A cover is a

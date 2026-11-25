@@ -857,6 +857,11 @@ def change_brand_asset(asset_id: str, body: BrandAssetIn, actor: Actor = Depends
     return run(actor, brand_assets.update, actor, asset_id, body.model_dump(exclude_unset=True))
 
 
+@app.get("/api/brand-assets/{asset_id}/preview")
+def preview_brand_asset(asset_id: str, actor: Actor = Depends(current_actor)):
+    return run(actor, brand_assets.preview, asset_id)
+
+
 @app.delete("/api/brand-assets/{asset_id}")
 def remove_brand_asset(asset_id: str, actor: Actor = Depends(current_actor)):
     return run(actor, brand_assets.delete, actor, asset_id)

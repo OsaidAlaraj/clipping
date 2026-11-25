@@ -213,3 +213,18 @@ def test_with_the_assets_attached_every_clip_carries_them_and_the_gate_has_no_br
         meta = clip["render_meta"]
         assert {a["kind"] for a in meta["brand_assets"]} == {"overlay_video", "end_card"}
         assert not [r for r in (meta["gate"] or {}).get("reasons", []) if r["code"].startswith("brand_asset")]
+
+
+def test_the_preview_is_a_keyed_transparent_png_that_follows_the_settings(client, campaign_id, files):
+    row = upload(client, campaign_id, files["green"]).json()
+    first = client.get(f"/api/brand-assets/{row['id']}/preview").json()["url"]
+    assert first and "/api/media/brand-assets/" in first
+    png = client.get(first)
+    assert png.status_code == 200 and png.content[:4] == b"\x89PNG"
+    client.patch(f"/api/brand-assets/{row['id']}", json={"similarity": 0.4})
+    second = client.get(f"/api/brand-assets/{row['id']}/preview").json()["url"]
+    assert second != first, "a new key setting makes a new preview"
+    client.patch(f"/api/brand-assets/{row['id']}", json={"corner": "bottom_left"})
+    assert client.get(f"/api/brand-assets/{row['id']}/preview").json()["url"].split("?")[0] == second.split("?")[0], "moving it does not redo the key"
+    text = client.post(f"/api/campaigns/{campaign_id}/brand-assets/text", json={"text": "hi"}).json()
+    assert client.get(f"/api/brand-assets/{text['id']}/preview").json() == {"url": None}

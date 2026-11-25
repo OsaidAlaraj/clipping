@@ -155,3 +155,26 @@ def build(assets: list[dict], first_input: int, last: str, duration: float, widt
             audio_inputs.append({"index": index, "start": start})
         index += 1
     return inputs, graph, current, applied, audio_inputs
+
+
+TEXT_SIZE = 0.03                   # text height as a share of the frame height
+TEXT_Y = 0.76                      # centre line: below the caption band, above the platform's bottom interface
+
+
+def text_events(assets: list[dict], duration: float, width: int, height: int) -> tuple[list[str], list[dict]]:
+    """Subtitle lines for the brand's required text (a sponsor line, a disclaimer). They are drawn by the same subtitle pass as the captions,
+    so the text is escaped like every other piece of user text and never enters the filter graph."""
+    from .adapters import media
+
+    lines, applied = [], []
+    for asset in assets:
+        text = " ".join(str(asset.get("body_text") or "").split())
+        if asset["kind"] != "text" or not text:
+            continue
+        start, end = window(asset, duration)
+        size = media.fit_size(media._esc(text), width * 0.84, int(height * TEXT_SIZE), max_lines=2)
+        lines.append(f"Dialogue: 2,{media._ts(start)},{media._ts(end + 1.0 if asset['mode'] == 'whole' else end)},Caption,,0,0,0,,"
+                     f"{{\an5\pos({width // 2},{int(height * TEXT_Y)})\fs{size}\bord{max(size // 10, 2)}\shad0}}{media._esc(text)}")
+        applied.append({"id": asset["id"], "kind": "text", "label": asset.get("label"), "required": bool(asset.get("required")),
+                        "window_s": [round(start, 2), round(end, 2)], "mode": asset["mode"], "text": text})
+    return lines, applied

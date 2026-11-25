@@ -361,6 +361,38 @@ def compliance(requirements_: list[dict], attached: list[dict], applied: list[di
     have = {a["kind"] for a in attached}
     missing_types = [r["type"] for r in requirements_ if not have.intersection(REQUIRED_KINDS[r["type"]])]
     done = {a["id"] for a in applied or []}
-    not_applied = [a["id"] for a in attached if a.get("required") and a["id"] not in done and a["kind"] != "text"] if applied is not None else []
+    not_applied = [a["id"] for a in attached if a.get("required") and a["id"] not in done] if applied is not None else []
     return {"required": [r["type"] for r in requirements_], "missing": missing_types, "not_applied": not_applied,
             "missing_names": [NAMES[t] for t in missing_types], "missing_names_ar": [NAMES_AR[t] for t in missing_types]}
+
+
+# ------------------------------------------------------------------ preview for the campaign page
+
+PREVIEW_WIDTH = 360
+
+
+def preview(conn, asset_id) -> dict:
+    """A transparent PNG of the asset with its current key settings, for the page's live frame. Cached by the settings, so moving the
+    sliders makes one small ffmpeg call per distinct value and everything else (corner, size) is drawn by the page itself."""
+    import hashlib
+
+    from . import brand_overlay
+
+    row = get(conn, asset_id)
+    if not row["file_key"]:
+        return {"url": None}
+    chain = brand_overlay._key_chain({k: (float(v) if hasattr(v, "as_tuple") else v) for k, v in dict(row).items()})
+    tag = hashlib.sha1("|".join(chain).encode()).hexdigest()[:10]
+    key = f"brand-assets/{row['campaign_id']}/preview-{asset_id}-{tag}.png"
+    out = _storage().path(key)
+    if not out.is_file():
+        src = _storage().path(row["file_key"])
+        info = _stream_info(src)
+        duration = float(row["duration_s"] or 0)
+        at = 0.0 if row["media_kind"] == "image" else min(duration * 0.4, max(duration - 0.1, 0.0))
+        for old in out.parent.glob(f"preview-{asset_id}-*.png"):
+            old.unlink(missing_ok=True)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        ffmpeg.run([*decode_args(info), "-ss", f"{at:.3f}", "-i", str(src), "-frames:v", "1", "-vf",
+                    ",".join(["format=rgba", *chain, f"scale={PREVIEW_WIDTH}:-2", "format=rgba"]), str(out)])
+    return {"url": _storage().get_signed_url(key)}
