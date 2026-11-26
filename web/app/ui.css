@@ -106,3 +106,37 @@ button, a.btn, .item { transition: transform var(--t-fast) var(--ease-out), back
   .home-main > .hero, .home-main > .banner, .home-main > [aria-label="Active campaigns"] { grid-column: 1 / -1; }
 }
 .pg-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 0.875rem; }
+
+/* ---- brand assets (campaign page): a phone-shaped preview next to position and size buttons */
+.ba { gap: var(--s3); }
+.ba-card { background: var(--surface); border-radius: var(--radius); padding: 14px; display: grid; gap: 14px; }
+.ba-body { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: start; }
+.ba-frame { position: relative; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: linear-gradient(160deg, #2a2d36, #11131a); container-type: inline-size; }
+.ba-frame > i { position: absolute; border-radius: 6px; }
+.ba-hook { inset-inline: 12%; top: 11%; height: 8%; background: rgba(255, 196, 0, 0.35); }
+.ba-cap { inset-inline: 14%; top: 53%; height: 9%; background: rgba(255, 255, 255, 0.22); }
+.ba-safe { inset: 7% 14% 22% 6%; border: 1px dashed rgba(255, 255, 255, 0.3); background: none; border-radius: 4px; }
+.ba-logo { position: absolute; object-fit: contain; pointer-events: none; transition: left 0.18s ease, top 0.18s ease, width 0.18s ease, height 0.18s ease; }
+.ba-text { position: absolute; inset-inline: 8%; top: 74%; text-align: center; color: #fff; font-size: 6cqw; font-weight: 700; text-shadow: 0 1px 3px #000; line-height: 1.15; }
+.ba-controls { display: grid; gap: 14px; }
+.ba-grid { display: grid; grid-template-columns: repeat(3, 44px); gap: 6px; }
+.ba-grid button { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface-2); position: relative; }
+.ba-grid button::after { content: ""; position: absolute; inset: 15px; border-radius: 50%; background: var(--muted); opacity: 0.5; }
+.ba-grid button[aria-pressed="true"] { border-color: var(--fg); background: var(--ink); }
+.ba-grid button[aria-pressed="true"]::after { background: var(--accent); opacity: 1; }
+.ba-step { display: flex; align-items: center; gap: 12px; }
+.ba-step .btn { width: 46px; padding: 0; font-size: 1.25rem; }
+.ba-step output { min-width: 56px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ba-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 0.85rem; font-weight: 600; }
+.ba-switch input { width: 40px; height: 24px; accent-color: var(--ink); }
+.ba-swatch { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--line); display: inline-block; }
+.ba-range { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.ba-range input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--ink); }
+.ba .segmented { flex-wrap: wrap; border-radius: 20px; }
+.ba .segmented button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+@media (max-width: 380px) { .ba-body { grid-template-columns: 1fr; } .ba-frame { max-width: 150px; } }
+@media (prefers-reduced-motion: reduce) { .ba-logo { transition: none; } }
+.ba-card .title, .ba-card .note { display: block; }
+.ba-card .title { font-weight: 600; overflow-wrap: anywhere; }
+.ba .segmented { gap: 4px; }
+@media (min-width: 381px) { .ba-frame { max-width: 190px; } }

@@ -22,6 +22,8 @@ MESSAGES = {   # code: (English, Arabic)
     "mid_word_start": ("The clip starts in the middle of a word.", "المقطع يبدأ في منتصف كلمة."),
     "loudness": ("Loudness {v:.1f} LUFS is outside the usual -20 to -12 band.", "مستوى الصوت {v:.1f} LUFS خارج النطاق المعتاد من -20 إلى -12."),
     "language_mismatch": ("The audio sounds like '{v}', not the language set on the source.", "الصوت يبدو بلغة '{v}' لا اللغة المحددة للمصدر."),
+    "brand_asset_missing": ("This campaign requires the {v}. Upload it on the campaign page.", "هذه الحملة تتطلب {v}. ارفعه من صفحة الحملة."),
+    "brand_asset_not_applied": ("The brand asset the campaign requires was not applied to this clip.", "لم يُطبَّق على هذا المقطع ما تتطلبه الحملة من مواد العلامة."),
     "no_disclosure": ("The caption does not start with the disclosure.", "الوصف لا يبدأ بإفصاح الإعلان."),
 }
 
@@ -99,20 +101,25 @@ def evaluate(m: dict) -> dict:
         fails.append(("language_mismatch", det))
     if m.get("disclosure_first") is False:
         fails.append(("no_disclosure", None))
-    reasons = [{"code": c, "level": lv, "en": MESSAGES[c][0].format(v=v), "ar": MESSAGES[c][1].format(v=v)}
+    brand = m.get("brand") or {}
+    if brand.get("missing"):
+        fails.append(("brand_asset_missing", (" and ".join(brand.get("missing_names") or brand["missing"]), " و".join(brand.get("missing_names_ar") or brand["missing"]))))
+    if brand.get("not_applied"):
+        fails.append(("brand_asset_not_applied", None))
+    reasons = [{"code": c, "level": lv, "en": MESSAGES[c][0].format(v=v[0] if isinstance(v, tuple) else v), "ar": MESSAGES[c][1].format(v=v[1] if isinstance(v, tuple) else v)}
                for lv, items in (("fail", fails), ("warn", warns)) for c, v in items]
     return {"status": "fail" if fails else "warn" if warns else "pass", "reasons": reasons,
             "checks": {k: m.get(k) for k in ("words_per_s", "face_share", "sentence_end", "word_start", "lufs", "detected_language", "disclosure_first")}}
 
 
 def run(video: Path, words: list[dict], start: float, end: float, *, language: str, caption: str | None, disclosure: str | None,
-        niche: str | None = None, layout: str | None = None, detected_language: str | None = None) -> dict:
+        niche: str | None = None, layout: str | None = None, detected_language: str | None = None, brand: dict | None = None) -> dict:
     """Measure a rendered clip and evaluate it. Faces are expected in talking niches and in follow-the-speaker crops."""
     talking = niche in TALKING_NICHES          # an unknown niche is never failed for missing speech or faces
     m = {"words_per_s": round(words_per_second(words, start, end), 2), "sentence_end": sentence_end_ok(words, start, end),
          "word_start": word_start_ok(words, start), "lufs": loudness_lufs(video), "detected_language": detected_language, "source_language": language,
          "disclosure_first": disclosure_first(caption, disclosure) if disclosure is not None else None, "talking": talking,
-         "expects_face": talking and layout != "centre" and not config.use_fakes()}   # fixtures and demos have no real faces
+         "expects_face": talking and layout != "centre" and not config.use_fakes(), "brand": brand}   # fixtures and demos have no real faces
     m["face_share"] = face_share(video) if m["expects_face"] else None
     for k in ("lufs", "face_share"):
         m[k] = None if m[k] is None else round(m[k], 2 if k == "face_share" else 1)
@@ -120,7 +127,7 @@ def run(video: Path, words: list[dict], start: float, end: float, *, language: s
 
 
 # Gate failures that must stop a swipe-post: posting these breaks a platform or campaign rule, not just looks.
-SWIPE_BLOCKING = ("no_disclosure", "language_mismatch")
+SWIPE_BLOCKING = ("no_disclosure", "language_mismatch", "brand_asset_missing", "brand_asset_not_applied")
 
 
 def swipe_blockers(gate: dict | None) -> list[dict]:
