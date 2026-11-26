@@ -174,7 +174,7 @@ def text_events(assets: list[dict], duration: float, width: int, height: int) ->
         start, end = window(asset, duration)
         size = media.fit_size(media._esc(text), width * 0.84, int(height * TEXT_SIZE), max_lines=2)
         lines.append(f"Dialogue: 2,{media._ts(start)},{media._ts(end + 1.0 if asset['mode'] == 'whole' else end)},Caption,,0,0,0,,"
-                     f"{{\an5\pos({width // 2},{int(height * TEXT_Y)})\fs{size}\bord{max(size // 10, 2)}\shad0}}{media._esc(text)}")
+                     rf"{{\an5\pos({width // 2},{int(height * TEXT_Y)})\fs{size}\bord{max(size // 10, 2)}\shad0}}{media._esc(text)}")
         applied.append({"id": asset["id"], "kind": "text", "label": asset.get("label"), "required": bool(asset.get("required")),
                         "window_s": [round(start, 2), round(end, 2)], "mode": asset["mode"], "text": text})
     return lines, applied

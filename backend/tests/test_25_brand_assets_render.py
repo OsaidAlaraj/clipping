@@ -189,6 +189,9 @@ def test_required_text_is_burned_in_inside_the_same_encode_and_cannot_break_the_
     assert result["encodes"] == 1
     report = result["brand_assets"][0]
     assert report["kind"] == "text" and report["window_s"] == [5.0, 8.0]
+    script = Path(result["ass_path"]).read_text(encoding="utf-8-sig")
+    assert r"{\an5\pos(" in script and chr(7) not in script, "the override tags are written with real backslashes"
+    assert "{\\an1}" not in script.split("Sponsored")[1], "the brand's own braces are escaped, not read as tags"
     shown, hidden = px(out, 7.0), px(out, 2.0)
     band = slice(int(H * 0.72), int(H * 0.80))
     assert np.abs(shown[band] - 128).max() > 60, "the line is drawn in the band below the captions"

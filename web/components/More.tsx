@@ -11,6 +11,7 @@ import type { Spec } from "@/lib/briefSpec";
 import { pasteToMarkdown } from "@/lib/richPaste";
 import { clock, dialectLabel, percent, providerLabel } from "@/lib/transcript";
 import { setSoundOn, useSound } from "@/lib/sound";
+import { BrandAssets } from "./BrandAssets";
 import { BriefReview } from "./BriefReview";
 import { RejectSheet } from "./Feed";
 import { DetailSkeleton, RowsSkeleton } from "./Skeleton";
@@ -498,6 +499,8 @@ export function CampaignDetail({ id }: { id: string }) {
           </div>
         </section>
       )}
+
+      {approved || open ? <BrandAssets campaignId={id} rules={rules} /> : null}
 
       <section className="section" aria-label="Ad label">
         <h2>{tr("Ad label", "وسم الإعلان")}</h2>
