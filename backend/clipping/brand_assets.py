@@ -197,6 +197,8 @@ def add_from_upload(conn, actor, campaign_id, path: Path, filename: str | None, 
         kind = kind if kind in KINDS and kind != "text" else _default_kind(media)
         if kind == "overlay_video" and media["media_kind"] == "image":
             kind = "logo"
+        if kind == "logo" and media["media_kind"] == "video":
+            kind = "overlay_video"
         asset_id = uuid.uuid4()
         key = f"brand-assets/{campaign_id}/{asset_id}{path.suffix.lower()}"
         _storage().put(key, str(path))
