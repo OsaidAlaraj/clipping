@@ -96,3 +96,6 @@ Ours for the same video: 7 clips ready (one extra archived duplicate), each 47 t
 - Hypotheses (not checked): a quality gate or hook-score threshold removes clips the owner would keep; the per-campaign or portfolio caps cut candidates by rank (17 candidates became 7 clips, P6); filtered-out clips are not visible, so the owner cannot rescue them.
 - What a fix would need to answer: what exactly "Filtered" hides, why each clip was hidden (one plain sentence per clip), and a way to see and bring back a filtered clip. Related: P6, P17.
 - Status: open
+
+## Owner verdicts on individual clips (calibration; not problems)
+- 2026-11-29, Max Amini run, clip 1 of 7 (start 1713 s, 53 s, hook "You need to fuck him more 100%"): the owner liked it: "good captions, good shot, good clip". So the caption look, the framing and the moment choice worked here. The same clip still shows P12 (source subtitles doubled) and P14 (unrelated suggested hook text in the info block), which the owner did not mention. Use this clip as a positive reference when tuning.
