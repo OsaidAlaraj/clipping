@@ -46,3 +46,16 @@ Status: `verified` = measured on the real system, `hypothesis` = plausible cause
 
 ## P10. Instagram posting
 - New Meta apps only offer Facebook Login for Business; the backend on `claude/instagram-posting-dcb8d3` targets the old Instagram Login. Chosen route is Buffer with a new account (owner step pending). open
+
+## P11. Design problem: there is no rule for where a setting lives and where the owner sees it (raised by the owner 2026-11-29, trigger: "is music added automatically to all videos?")
+- The owner could not tell whether music is automatic, per campaign or per clip, and could not find a switch. In the code that was read there is none (not searched exhaustively): the music stage decides per clip (niche, mood, speech share; 5 of 7 clips of the Max Amini run got no bed because they were speech-heavy) and the reason is stored in `clips.render_meta.music`. verified for the decision, no switch found
+- Where decisions live today (verified from this session and the code): 
+  - global settings table, scopes system / operator / account / campaign (Profile > Settings), for example `hook_show_s`, `clips_per_campaign_per_week`;
+  - per campaign: ad label on or off, brand assets, brief rules;
+  - per account: the Look (caption looks, templates);
+  - per clip: hook text, timing, position, layout (clip editor);
+  - adapter config rows in the database with NO screen at all, for example render size and preset (this is how the demo half-size setting stayed unnoticed, P2);
+  - automatic decisions with no switch, for example music, tightening, camera zoom.
+- Problem: the same kind of choice (for example hook time) exists at two levels without a stated rule for which wins; some choices have no level at all; some are invisible. The owner cannot predict what will happen to a clip or where to change it.
+- Questions to settle in a design session (not now): which level owns which decision (global, campaign, account, clip), one place in the UI that shows the effective value and where it comes from ("music: automatic, off for speech-heavy clips, set by: default"), which automatic decisions need an override, and which hidden adapter settings need a screen.
+- Status: open, design
