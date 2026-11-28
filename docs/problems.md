@@ -99,3 +99,18 @@ Ours for the same video: 7 clips ready (one extra archived duplicate), each 47 t
 
 ## Owner verdicts on individual clips (calibration; not problems)
 - 2026-11-29, Max Amini run, clip 1 of 7 (start 1713 s, 53 s, hook "You need to fuck him more 100%"): the owner liked it: "good captions, good shot, good clip". So the caption look, the framing and the moment choice worked here. The same clip still shows P12 (source subtitles doubled) and P14 (unrelated suggested hook text in the info block), which the owner did not mention. Use this clip as a positive reference when tuning.
+
+## Owner priorities, 2026-11-29 (said in the owner's words, to be designed and then built through the role chain)
+
+### P19. Pre-filters and automatic decisions are uncontrollable; the owner wants every one to be a control
+- Wanted: a master option "Auto" (the system chooses everything, all manual controls disabled), and below it a control for each automatic decision: audio/music, hook, zoom, tightening, captions, layout, camera, clip length, number of clips, minimum score, caps, brand assets, and every filter that hides clips. Each control: Auto / On / Off (or a value). The screen shows the effective value and why ("music: off, speech-heavy clip"). Filtered clips are listed with a one-line reason and can be brought back. Same idea at clip level in the clip editor. This replaces P11's open question with a concrete direction; where each level lives is still to be designed. open, design
+- Related: P6, P11, P18.
+
+### P20. Adding a campaign or a video is split across pages
+- Wanted: one entry "New project" or "New campaign" that stays in one flow (create or pick the campaign inline, add the video link or file, go on), instead of leaving to a separate campaign page to create the campaign first. The owner called the current choice weird. The IA rule "one feature, one place" is broken by the redirect after creating a campaign. open, design
+
+### P21. The Home screen is confusing; the owner feels lost
+- To discuss first: what the owner needs to see in the first second, what is running, what is waiting, what earned. Reference: OpusClip's project list. open, design
+
+### P22. The social media connection has stalled and the lead was passive
+- State: Instagram account `clipmind.official` is Creator with a bio; Meta app `ClipMind Poster` and a Business portfolio exist but new Meta apps only offer Facebook Login for Business; the chosen route is Buffer with a new account (owner step pending); YouTube and TikTok plans are written in `docs/social-accounts-plan.md`. New accounts need 3 to 5 days of warm-up before the first post anyway. open
