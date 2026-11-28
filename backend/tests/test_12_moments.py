@@ -75,7 +75,10 @@ def put_signals(db, owner, source, seconds=None, **series) -> None:
                values (%s, %s, %s, 1, 1, %s, '[]')""", (source["id"], owner.operator_id, source["file_hash"], Jsonb(base)))
 
 
-def find(db, source, profile=None):
+def find(db, source, profile=None, classic=True):
+    if classic:   # these tests describe the three classic engines; scout (default route since migration 027) has its own tests
+        with db.session(Actor.system()) as conn:
+            conn.execute("update content_profiles set config = jsonb_set(config, '{route}', (config->'route') - 'scout') where config->'route' ? 'scout'")
     with db.session(Actor.worker()) as conn:
         return moments.find(conn, source["id"], None, profile)
 
@@ -471,16 +474,16 @@ def test_the_vendor_engine_is_silent_without_keys_when_fakes_are_off_and_when_pa
         podcast = profiles.get(conn, "podcast")
         assert "vendor" in router.route(conn, podcast)
         monkeypatch.setattr(config, "use_fakes", lambda: False)
-        assert router.route(conn, podcast) == ["own", "topic"]
+        assert router.route(conn, podcast) == ["own", "topic", "scout"]
         monkeypatch.setattr(config, "use_fakes", lambda: True)
     with db.session(Actor.system()) as conn:
         conn.execute("update adapters set paused_reason = 'x' where stage = 'moments' and active")
     with db.session(Actor.worker()) as conn:
-        assert router.route(conn, podcast) == ["own", "topic"]
+        assert router.route(conn, podcast) == ["own", "topic", "scout"]
     with db.session(Actor.system()) as conn:
         conn.execute("update adapters set paused_reason = null, active = false where stage = 'moments'")
     with db.session(Actor.worker()) as conn:
-        assert router.route(conn, podcast) == ["own", "topic"]
+        assert router.route(conn, podcast) == ["own", "topic", "scout"]
     assert find(db, source)["kept"]
 
 
@@ -627,8 +630,8 @@ def test_anger_is_not_boosted_for_a_brand_profile_and_informational_moments_scor
 def test_DW_4_8_two_profiles_take_different_routes(db):
     with db.session(Actor.worker()) as conn:
         routes = {n: router.route(conn, profiles.get(conn, n)) for n in ("podcast", "stream", "sports", "promo", "general")}
-    assert routes["podcast"] == ["own", "topic", "vendor"] and routes["stream"] == ["hype", "own", "vendor"]
-    assert routes["sports"] == ["hype", "own"] and routes["promo"] == ["own", "pilot", "vendor"] and routes["general"] == ["own", "topic"]
+    assert routes["podcast"] == ["own", "topic", "vendor", "scout"] and routes["stream"] == ["hype", "own", "vendor"]
+    assert routes["sports"] == ["hype", "own"] and routes["promo"] == ["own", "pilot", "vendor"] and routes["general"] == ["own", "topic", "scout"]
     assert len({tuple(r) for r in routes.values()}) == 5
 
 

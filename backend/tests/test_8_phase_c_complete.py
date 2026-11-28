@@ -168,7 +168,7 @@ def test_one_campaign_takes_at_most_the_set_share_of_the_weeks_clips(db, owner):
     approved_campaign(db, owner, "Second", "01")
     with db.session(owner) as conn:
         room, note = pipeline._portfolio_room(conn, owner.operator_id, first, 0, 5, 5)
-        assert room == 1 and "spreading risk" in note   # nothing made this week yet: one clip to start
+        assert (room, note) == (5, None)   # a quiet week is not squeezed (26 moments used to give 1 clip): the weekly cap alone applies
     with db.session(Actor.system()) as conn:
         conn.execute("update settings set value = '100' where key = 'portfolio_max_share_pct'")
     with db.session(owner) as conn:

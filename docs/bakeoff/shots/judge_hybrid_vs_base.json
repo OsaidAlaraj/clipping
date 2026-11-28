@@ -1,0 +1,379 @@
+{
+ "A": "hybrid",
+ "B": "base",
+ "win_rate_B": 0.5,
+ "asked": 22,
+ "identical": 8.0,
+ "pairs": [
+  {
+   "label": "en_podcast",
+   "rank": 1,
+   "result": "same clip"
+  },
+  {
+   "label": "en_podcast",
+   "rank": 2,
+   "A": [
+    2919.125,
+    2973.42
+   ],
+   "B": [
+    5586.31,
+    5632.165
+   ],
+   "B_score": 0.5,
+   "A_text": "You know what I'm saying? They... It might not look like they're albino. They kinda It might look... Now you should start telling people, whenever you slip up, just start talking to, hey, dude. I'm albino, man. Bro. Look at him. That's what I'm saying. He's the same skin as you. He's the same skin complexion as you, man. You could go for albino. You just gotta go blonde. Bro, that's McLemore, dog.",
+   "B_text": "You staying in there already? Or No. We ain't got through with it yet because we've been so busy. A lot of new things going on for you. Yeah. Because we constantly rolling, going here and there and here and there. Rolling like the tide, baby. Rolling like the tide. Wow. Well, it's a blessing, man. You ever seen Forrest Gump? He played for the tide. No. I didn't see Forrest Gump. You gotta see it. "
+  },
+  {
+   "label": "en_podcast",
+   "rank": 3,
+   "A": [
+    3949.4,
+    3990.975
+   ],
+   "B": [
+    4086.85,
+    4129.695
+   ],
+   "B_score": 1.0,
+   "A_text": "He's one of the homies, but we brought him on the show to do Is that Martin Lawrence right there? No. That's that's one of the studs. No. Right here. Oh, no. That's that's Nav Green. Oh, yeah. Yeah. He's comedian. He's a big comedian out in Atlanta. Oh, nice, man. Yeah. I have to He's with, 85. He is? Yeah. Yeah. Yeah. Oh, n a v v. Yeah. I mean, he's about my Yeah. Yeah. Yeah. Nav Green. My name. ",
+   "B_text": "Just have With each one? Yeah. With each one. It'd be like a five minute thing. We just bring them all in and just do chop chop chop chop chop chop chop chop and just bring them all in. Long time swag. I would do it. Yeah. Yeah. Dude, I would do it on... Yeah. I could do that next week. No. Too much swag. Too much swag. Yeah. Just bring them all in and just ask them, like, how they feel about, lik"
+  },
+  {
+   "label": "en_podcast",
+   "rank": 4,
+   "A": [
+    5662.585,
+    5709.665
+   ],
+   "B": [
+    2919.125,
+    2973.42
+   ],
+   "B_score": 0.5,
+   "A_text": "You you do any music ever? Sing a song that you may know. I feel like, that's, like, inspired by Bama, like, back where you're at. I feel like... Because you were gonna sing it when we were shooting the skit. We didn't get a chance to. Oh, that's sweet home Alabama. Yeah. Let's hear sweet home Alabama, you know, he gotta be able to compete now. We could bring the words up if you want. Yeah. Yeah. ",
+   "B_text": "You know what I'm saying? They... It might not look like they're albino. They kinda It might look... Now you should start telling people, whenever you slip up, just start talking to, hey, dude. I'm albino, man. Bro. Look at him. That's what I'm saying. He's the same skin as you. He's the same skin complexion as you, man. You could go for albino. You just gotta go blonde. Bro, that's McLemore, dog."
+  },
+  {
+   "label": "en_podcast",
+   "rank": 5,
+   "A": [
+    5586.31,
+    5632.165
+   ],
+   "B": [
+    3949.4,
+    3990.975
+   ],
+   "B_score": 1.0,
+   "A_text": "You staying in there already? Or No. We ain't got through with it yet because we've been so busy. A lot of new things going on for you. Yeah. Because we constantly rolling, going here and there and here and there. Rolling like the tide, baby. Rolling like the tide. Wow. Well, it's a blessing, man. You ever seen Forrest Gump? He played for the tide. No. I didn't see Forrest Gump. You gotta see it. ",
+   "B_text": "He's one of the homies, but we brought him on the show to do Is that Martin Lawrence right there? No. That's that's one of the studs. No. Right here. Oh, no. That's that's Nav Green. Oh, yeah. Yeah. He's comedian. He's a big comedian out in Atlanta. Oh, nice, man. Yeah. I have to He's with, 85. He is? Yeah. Yeah. Yeah. Oh, n a v v. Yeah. I mean, he's about my Yeah. Yeah. Yeah. Nav Green. My name. "
+  },
+  {
+   "label": "en_podcast",
+   "rank": 6,
+   "A": [
+    4086.85,
+    4129.695
+   ],
+   "B": [
+    3536.455,
+    3578.51
+   ],
+   "B_score": 1.0,
+   "A_text": "Just have With each one? Yeah. With each one. It'd be like a five minute thing. We just bring them all in and just do chop chop chop chop chop chop chop chop and just bring them all in. Long time swag. I would do it. Yeah. Yeah. Dude, I would do it on... Yeah. I could do that next week. No. Too much swag. Too much swag. Yeah. Just bring them all in and just ask them, like, how they feel about, lik",
+   "B_text": "Did you guys film this before? Yeah. We filmed this right before he went to jail. Oh, man. Yeah. He went to jail right And we got a free crip, man. Yeah. Yeah. There's no way he did it. What's he up for? That's a good question. I have no clue. I think it was felony gun charges. Felony gun charges. Yeah. What? You don't think he... Is... You're saying there's no way he did that? I think it's fifty "
+  },
+  {
+   "label": "en_gaming",
+   "rank": 1,
+   "A": [
+    1456.02,
+    1488.985
+   ],
+   "B": [
+    2003.36,
+    2035.26
+   ],
+   "B_score": 1.0,
+   "A_text": "Where's my? Oh, but... I gotta give it to them. I see. I see. I see. I see. I see. I I know what I'm doing. You gotta let me do it. You gotta give me a chance. You gotta give me... Let me understand. I could have Lexia and edit out all my mistakes. I could have it happen. He'd do that for me. He'd do that for me. I know he would. Right? You'd do that for me. You get that one.",
+   "B_text": "Oh, oh, oh, oh, oh, oh, oh, There you go. We did it. Good. Yeah. Alright. Okay. With only minor casualties, we have done it magically. I feel so good about myself and all of the decisions that I've made. I can't wait to see how this is gonna turn out good for all of us."
+  },
+  {
+   "label": "en_gaming",
+   "rank": 2,
+   "result": "same clip"
+  },
+  {
+   "label": "en_gaming",
+   "rank": 3,
+   "A": [
+    2003.36,
+    2035.26
+   ],
+   "B": [
+    813.225,
+    840.3
+   ],
+   "B_score": 0.0,
+   "A_text": "Oh, oh, oh, oh, oh, oh, oh, There you go. We did it. Good. Yeah. Alright. Okay. With only minor casualties, we have done it magically. I feel so good about myself and all of the decisions that I've made. I can't wait to see how this is gonna turn out good for all of us.",
+   "B_text": "I don't know what I just got. Good. Car wind up. Winder up. Where'd you get that? Where'd you get that?"
+  },
+  {
+   "label": "en_gaming",
+   "rank": 4,
+   "A": [
+    2647.9,
+    2682.88
+   ],
+   "B": [
+    1459.025,
+    1488.985
+   ],
+   "B_score": 0.0,
+   "A_text": "Don't expect me to... I'm comforting you now because I'm a good person. Okay. Well... Oh, thank you. I... Somehow my head is still attached to my body, which is an interesting experience. And there's my body. Oh, goddamn it. Mine. Mine. Mine. Not yours. Mine. Mine and not yours. Oh my god. What are you?",
+   "B_text": "I gotta give it to them. I see. I see. I see. I see. I see. I I know what I'm doing. You gotta let me do it. You gotta give me a chance. You gotta give me... Let me understand. I could have Lexia and edit out all my mistakes. I could have it happen. He'd do that for me. He'd do that for me. I know he would. Right? You'd do that for me. You get that one."
+  },
+  {
+   "label": "en_gaming",
+   "rank": 5,
+   "A": [
+    812.265,
+    840.3
+   ],
+   "B": [
+    1956.03,
+    1985.5
+   ],
+   "B_score": 1.0,
+   "A_text": "Bedtime stories? I don't know what I just got. Good. Car wind up. Winder up. Where'd you get that? Where'd you get that?",
+   "B_text": "Oh, it's like a talent show. This is nice. Wow. Good stuff. Woah. Nice. That's great. You look strong enough to be up here. Wow. Look at you. Oh, my God. Okay. So now you, there's something here for us to do."
+  },
+  {
+   "label": "en_gaming",
+   "rank": 6,
+   "A": [
+    1739.665,
+    1774.3
+   ],
+   "B": [
+    2315.27,
+    2347.53
+   ],
+   "B_score": 0.0,
+   "A_text": "One will go away. Man, hope this works the same way as it did before, which is a completely logical way for it to work. Here we go. Perfect. Now we're gonna get it. Oh. Well, I can't do anything about it right now, so I'm guessing I'm gonna have to chop it up.",
+   "B_text": "Okay. Okay. Okay. Okay. Oh. Okay. I think I need something else, but I'm not sure what."
+  },
+  {
+   "label": "en_stream",
+   "rank": 1,
+   "result": "same clip"
+  },
+  {
+   "label": "en_stream",
+   "rank": 2,
+   "result": "same clip"
+  },
+  {
+   "label": "en_stream",
+   "rank": 3,
+   "result": "same clip"
+  },
+  {
+   "label": "en_stream",
+   "rank": 4,
+   "A": [
+    3108.44,
+    3134.285
+   ],
+   "B": [
+    737.52,
+    752.315
+   ],
+   "B_score": 0.0,
+   "A_text": "What the did you do to my hair? Word. You you go Come on, bro. Punga, you did not need that mask to look like that. Serious? What? I wanna eat a pig. You don't have a a pic with Wait. Sit down. Sit down. We gotta shampoo it. Like, go home. No. You definitely No. You can't. Condition. No. I feel like when it dries up... When it dries up, it's gonna look better. Yeah. No. Wait. Wait. Wait. Wait. Wai",
+   "B_text": "Oh, he's at our house? Yeah. I'm... Ray, go take care of him. Is he in our house? Take care of him. What do you mean you? Not you. No. Take care of him. No. No. Listen. No. Hell no. Don't listen to him. What? Okay."
+  },
+  {
+   "label": "en_stream",
+   "rank": 5,
+   "A": [
+    737.52,
+    777.225
+   ],
+   "B": [
+    2125.535,
+    2156.045
+   ],
+   "B_score": 0.0,
+   "A_text": "Oh, he's at our house? Yeah. I'm... Ray, go take care of him. Is he in our house? Take care of him. What do you mean you? Not you. No. Take care of him. No. No. Listen. No. Hell no. Don't listen to him. What? Okay. What?",
+   "B_text": "How long does that get to the sides? No. They got everything. They got everything, bro. I ain't gonna lie. They got everything, bro. Oh. By 08:50. What? I'm putting my heels on my my Oh, yellow. Yeah. It's a yellow. I know yellow. You yellow, bro. You gotta wait. You gotta wait. You gotta wait. Ah, okay. Okay. Time. Time. Yeah. You're not rubbing it in, though. No. They said don't rub it. So just "
+  },
+  {
+   "label": "en_stream",
+   "rank": 6,
+   "A": [
+    2125.535,
+    2156.045
+   ],
+   "B": [
+    3105.715,
+    3133.645
+   ],
+   "B_score": 1.0,
+   "A_text": "How long does that get to the sides? No. They got everything. They got everything, bro. I ain't gonna lie. They got everything, bro. Oh. By 08:50. What? I'm putting my heels on my my Oh, yellow. Yeah. It's a yellow. I know yellow. You yellow, bro. You gotta wait. You gotta wait. You gotta wait. Ah, okay. Okay. Time. Time. Yeah. You're not rubbing it in, though. No. They said don't rub it. So just ",
+   "B_text": "You did not need a mask to look like that. What the did you do to my hair? Word. You you go Come on, bro. Punga, you did not need that mask to look like that. Serious? What? I wanna eat a pig. You don't have a a pic with Wait. Sit down. Sit down. We gotta shampoo it. Like, go home. No. You definitely No. You can't. Condition. No. I feel like when it dries up... When it dries up, it's gonna look be"
+  },
+  {
+   "label": "ar_podcast",
+   "rank": 1,
+   "result": "same clip"
+  },
+  {
+   "label": "ar_podcast",
+   "rank": 2,
+   "A": [
+    716.855,
+    767.75
+   ],
+   "B": [
+    1507.44,
+    1551.985
+   ],
+   "B_score": 1.0,
+   "A_text": "فنيات، فيها تطبيقات، فيها أشياء، غصط فيها أكثر، والحمد لله، بشكل كبير لما تقول التركيز والانتباه، تخليها شغلتين منفصلة هل التركيز يختلف عن الانتباه؟ الانتباه عام، التركيز خاص مثلًا واحد جالس ينتبه للطلاب لكنه يركز على الطالب فهي عام وبعدين خاص فيعتبر الانتباه أيضًا أن هو الرئيسي هو اللي تحت العمليات التنفيذية من ضمنها التركيز أيش العلامات اللي على أن الواحد عنده ضعف تركيز أو ضعف انتباه؟",
+   "B_text": "اليوم وأنا بالطريق جالس واحد يلف ومع الجوال جالس يطاقتك شيء مخيف جدًّا مخيف وأنت في الطريق جالس يطاقتك، لف فيه سيارات، جالس يطاقتك في الجوال هذا شيء مرعب جدًّا صراحة ممكن أن تؤدي حوادث كبيرة جدًّا على نفسك وعلى الآخرين أصلًا فاللي أنا أطلبه أن أنت تقلل من هذه الأشياء في القيادة، في الأكل والشرب حتى في الوضوء الحين بجيبها لك اللي هو الأشياء الروتينية اللي أنت تسويها حولناها إلى أشياء غير روتينية"
+  },
+  {
+   "label": "ar_podcast",
+   "rank": 3,
+   "A": [
+    457.28,
+    500.435
+   ],
+   "B": [
+    3090.225,
+    3134.965
+   ],
+   "B_score": 1.0,
+   "A_text": "وياليت، لو فيه مقاطع علي يمكن تقريبًا 2016 أو بتحصل فيه ثلاثم واضح أصلًا في الحديث واختفى؟ نعم، اختفت، الحمد لله، يا رب لك الحمد في 2016 2014 جزء من المشاكل اللي اليوم أغلب الناس تطيحين هذه النتائج اللي قبل صارت نتائج المدرسة بعد المدرسة أشياء كثيرة جدًّا فأيش الحل؟ أيش اللي سويته؟",
+   "B_text": "نفس النمطية هذه مثل أيش التطبيقات الموجودة لنا؟ هذاك مثلًا أتذكره كان يعد بنفس الوعود هذه اللي هي النبي يقوي ذاكرتك ويقوي أيش ويجيبون الآب كذا مثلًا الظاهر أشياء تشوف الصورة بعدين تختفي منها أجزاء بعدين تروح تكملها أو تشوف أين كانت فيحاول أن يلعب على الذاكرة فيمرنها أيش اللي يخلي الفرق بين هذه وهذه؟ السهولة أيش هي تطبيقات مثلًا تشوفها اليوم موجودة أقدر أحمّلها وتكون... نظام"
+  },
+  {
+   "label": "ar_podcast",
+   "rank": 4,
+   "A": [
+    888.065,
+    933.78
+   ],
+   "B": [
+    3375.72,
+    3405.82
+   ],
+   "B_score": 0.0,
+   "A_text": "نتشتت بسهولة لما نتكلم عن الجوال والتنبيهات اللي تجي عليه أتذكر كان فيه مقطع ظننا الفندق فهم حطوا مساعدتك على تقليل هذا التشتت وكذا أنك غيّر الإعدادات حقت الجوال ما أدري اللي جربته ولا لا؟ أنك تخليها أبيض أسود ويشيل كل الألوان لأن اللون الأحمر والتنبيهات يشتت كل الألوان هذه تخليك قابلية أنك تضغط عليها أسرع أكثر فاليوم أحسن فيه سلوكيات كثيرة من يسار تخلي الواحد يتشتت بسهولة هل لهذا طبيعة حياتنا الي",
+   "B_text": "بصراحة، وأنا ما أحب التحديات والأشياء الصعبة وصلت تقريبًا 7 ساعات فعلًا 7 ساعات؟ نعم، نعم، وأنت تسأل للغاد؟ نعم، شوف خلني أكون دقيق أنا ما أنصح الناس بهذه الطريقة لكن تعرف أن الإنسان كائن فضولي يودّه أن يشوف وراء الستار، والكواليس هذه الأشياء أيش يصير؟"
+  },
+  {
+   "label": "ar_podcast",
+   "rank": 5,
+   "A": [
+    1507.44,
+    1551.985
+   ],
+   "B": [
+    716.855,
+    767.75
+   ],
+   "B_score": 0.0,
+   "A_text": "اليوم وأنا بالطريق جالس واحد يلف ومع الجوال جالس يطاقتك شيء مخيف جدًّا مخيف وأنت في الطريق جالس يطاقتك، لف فيه سيارات، جالس يطاقتك في الجوال هذا شيء مرعب جدًّا صراحة ممكن أن تؤدي حوادث كبيرة جدًّا على نفسك وعلى الآخرين أصلًا فاللي أنا أطلبه أن أنت تقلل من هذه الأشياء في القيادة، في الأكل والشرب حتى في الوضوء الحين بجيبها لك اللي هو الأشياء الروتينية اللي أنت تسويها حولناها إلى أشياء غير روتينية",
+   "B_text": "فنيات، فيها تطبيقات، فيها أشياء، غصط فيها أكثر، والحمد لله، بشكل كبير لما تقول التركيز والانتباه، تخليها شغلتين منفصلة هل التركيز يختلف عن الانتباه؟ الانتباه عام، التركيز خاص مثلًا واحد جالس ينتبه للطلاب لكنه يركز على الطالب فهي عام وبعدين خاص فيعتبر الانتباه أيضًا أن هو الرئيسي هو اللي تحت العمليات التنفيذية من ضمنها التركيز أيش العلامات اللي على أن الواحد عنده ضعف تركيز أو ضعف انتباه؟"
+  },
+  {
+   "label": "ar_podcast",
+   "rank": 6,
+   "A": [
+    2748.78,
+    2794.465
+   ],
+   "B": [
+    457.28,
+    499.315
+   ],
+   "B_score": 0.0,
+   "A_text": "منصة إكس، نتائجهم دائمًا أنا أنزلها قد ما نقدر نكون جدًّا واقعيين قد ما نقدر نكون أحذرهم من المبالغة أحذرهم من النتائج الوهمية ما يحس أن هذا وهم قلتِ لين يطلع بشكل حقيقي فعلًا أنك أنت طلعت ذاكرت أنت مثلًا مادة، وفعلًا جيت بالاختبار وطلعت لك نتيجة جيدة هذا اللي أنا أبيه وهذه هي العلامة الحقيقية من ضمنها وهذا هو الطالب هو اللي يبيه أصلًا هذا هو اللي يبيه يبي أن ما يبيه الأشياء المحقّدة العلمية والعم",
+   "B_text": "وياليت، لو فيه مقاطع علي يمكن تقريبًا 2016 أو بتحصل فيه ثلاثم واضح أصلًا في الحديث واختفى؟ نعم، اختفت، الحمد لله، يا رب لك الحمد في 2016 2014 جزء من المشاكل اللي اليوم أغلب الناس تطيحين هذه النتائج اللي قبل صارت نتائج المدرسة بعد المدرسة أشياء كثيرة جدًّا فأيش الحل؟ أيش"
+  },
+  {
+   "label": "en_business",
+   "rank": 1,
+   "A": [
+    3737.095,
+    3779.74
+   ],
+   "B": [
+    827.845,
+    874.03
+   ],
+   "B_score": 1.0,
+   "A_text": "Do have to do I have to stop doing stuff that I do want to do? And most decisions don't actually affect my day which then means that it's actually not... There's no real stakes here. It's all made up. It's literally just... It's it's in the air. Now, every once in a while, there are some things that when I actually run it through that that filter, for example, if your wife's pissed at you, that is",
+   "B_text": "We're not gonna stop now. Yeah. Like, let's let's run up the score. I think my team was even surprised when I like took a water break seven, eight hours in. Mhmm. And they're like, okay, so you know, what are we gonna do now? I was like, we're gonna keep going. Mhmm. And they're like, had no celebration. Yes. But part of it was because I was like, I'm not going to waste this. Like we put all of th"
+  },
+  {
+   "label": "en_business",
+   "rank": 2,
+   "A": [
+    3087.745,
+    3118.595
+   ],
+   "B": [
+    3737.095,
+    3779.74
+   ],
+   "B_score": 0.0,
+   "A_text": "not to sound trite here, but, like, failure and success are on the exact same road. It's just that failure is an earlier And so one is a requisite for the other. But the thing is that thinking about success leads you to failure. Failure leads you to success. Yeah. And so it... Yes. So failure is closer to success than thinking about successes. Wow. Which is ironic. Right. Ironic. And so the idea i",
+   "B_text": "Do have to do I have to stop doing stuff that I do want to do? And most decisions don't actually affect my day which then means that it's actually not... There's no real stakes here. It's all made up. It's literally just... It's it's in the air. Now, every once in a while, there are some things that when I actually run it through that that filter, for example, if your wife's pissed at you, that is"
+  },
+  {
+   "label": "en_business",
+   "rank": 3,
+   "result": "same clip"
+  },
+  {
+   "label": "en_business",
+   "rank": 4,
+   "result": "same clip"
+  },
+  {
+   "label": "en_business",
+   "rank": 5,
+   "A": [
+    2569.07,
+    2605.325
+   ],
+   "B": [
+    2304.305,
+    2348.425
+   ],
+   "B_score": 1.0,
+   "A_text": "Am I gonna get a vendor that's gonna be a legit vendor that's gonna cost real money? And I think there's... One, there's the emotions of like, well, I'm already comfortable. So we're sacrificing something that I know I I need to achieve all my personal goals to get money that I don't need in the future which is a big... It's a big... They're like, it doesn't necessarily mean it's rational to do th",
+   "B_text": "Do know what I'm talking about? Okay. I heard you say something recently where you said, my ability to take on risk is almost connected to the fact that I'm better and better and in order to continue to grow and expand, I have to take on more risk. Yeah. For sure. So the... I'd I'd never even heard this before. So... Well, what... So I've... I don't read it, so I don't wanna pretend like I read al"
+  },
+  {
+   "label": "en_business",
+   "rank": 6,
+   "A": [
+    827.845,
+    874.03
+   ],
+   "B": [
+    3298.67,
+    3336.055
+   ],
+   "B_score": 0.0,
+   "A_text": "We're not gonna stop now. Yeah. Like, let's let's run up the score. I think my team was even surprised when I like took a water break seven, eight hours in. Mhmm. And they're like, okay, so you know, what are we gonna do now? I was like, we're gonna keep going. Mhmm. And they're like, had no celebration. Yes. But part of it was because I was like, I'm not going to waste this. Like we put all of th",
+   "B_text": "I had to change my language because I was like, I'm not really building this business. I'm just putting the... We're just assembling. We're putting all the pieces. I know this is gonna work. And also, which one of the advantages that you don't we don't talk about as much because it only applies to a small percentage of people is that the longer you do business and if you if you do business well an"
+  }
+ ]
+}

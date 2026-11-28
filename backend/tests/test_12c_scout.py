@@ -6,7 +6,11 @@ from psycopg.types.json import Jsonb
 from clipping import moments_scout
 from clipping.adapters import fake_llm
 from clipping.db import Actor
-from test_12_moments import find, make_source, speech
+from test_12_moments import find as _find, make_source, speech
+
+
+def find(db, source, profile=None):
+    return _find(db, source, profile, classic=False)
 
 
 def _scout_route(db):

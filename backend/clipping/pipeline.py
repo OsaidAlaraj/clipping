@@ -286,11 +286,9 @@ def _portfolio_room(conn, owner, campaign_id, made: int, room: int, wanted: int)
         """select count(*) as n from clips cl join campaigns c on c.id = cl.campaign_id
            where cl.owner_operator_id = %s and cl.version_no = 1 and cl.created_at > now() - interval '7 days' and not c.is_practice""",
         (owner,)).fetchone()["n"]
-    # Largest n with (made + n) <= share * (week + n), and always at least one clip so a new campaign can start.
-    allowed = int((share * week - made) // (1 - share)) if share < 1 else wanted
-    allowed = max(allowed, 1 if made == 0 else 0)
+    allowed = portfolio_allowance(share, week, made, wanted, room)
     if allowed < room:
-        return max(allowed, 0), f"spreading risk: one campaign takes at most {round(share * 100)}% of the week's clips"
+        return allowed, f"spreading risk: one campaign takes at most {round(share * 100)}% of the week's clips"
     return room, None
 
 
@@ -298,7 +296,7 @@ PORTFOLIO_MIN_WEEK = 8   # a share of fewer clips than this means nothing: 40 % 
 
 
 def portfolio_allowance(share: float, week: int, made: int, wanted: int, room: int, min_week: int = PORTFOLIO_MIN_WEEK) -> int:
-    """PROPOSED replacement for the share arithmetic in `_portfolio_room` (not wired in: the owner decides). Same maths, but the share
+    """The share arithmetic of `_portfolio_room`: largest n with (made + n) <= share * (week + n). The share
     only limits a campaign once the week has `min_week` clips; before that the weekly cap alone applies, so a second campaign can
     no longer squeeze a quiet week down to one clip. Never starves: with no history the answer is `room`."""
     if share >= 1 or week + made < min_week:

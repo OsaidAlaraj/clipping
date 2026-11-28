@@ -29,3 +29,25 @@ scout win-rate **0.60 over 15 judged pairs** (3 pairs were the same clip). Cost 
 
 ## Proposed portfolio rule
 `pipeline.portfolio_allowance` (tests in `test_12d_portfolio_allowance.py`): the 40 % share only limits a campaign once the week has 8 clips; before that only the weekly cap applies. Not wired in; the existing rule and its test stay until the owner decides.
+
+## Round 2 (2026-11-28): five YouTube episodes, hybrid, position red flag, decisions
+
+Episodes: Theo Von #489 (en podcast), Markiplier (en gaming), Kai Cenat (en stream), Finjan (ar podcast), Ed Mylett/Hormozi (en business). Tables: `score.md`, `metrics.json`, judge files `judge_*.json`.
+
+**Why the position baseline beat both engines on podcasts (red flag explained).** YouTube's Most Replayed curve slopes down with the video: everyone starts, few finish, so the first minutes always have the highest replay values. "First k windows" therefore scores heat@3 = 1.00 on both podcasts while saying nothing about taste (Text Barely Beats Timing makes the same point). Fix: `local@k`, the replay minus its own local median (+-12 bins), so a hit means a LOCAL peak. After detrending, position falls to the engines' level:
+
+| mean over 5 episodes | @3 | @5 | @8 |
+|---|---|---|---|
+| base (old route) local peaks | 0.20 | 0.20 | 0.17 |
+| scout route | 0.33 | 0.28 | 0.25 |
+| hybrid (union, consensus rank) | 0.40 | 0.28 | 0.25 |
+| position baseline (detrended) | 0.40 | 0.32 | 0.25 |
+| random | 0.21 | 0.21 | 0.20 |
+
+The old route is at random level; scout and hybrid are above it; none beats position clearly, so heat alone does not prove a winner (n = 5 episodes, 8 to 12 windows each: wide error bars).
+
+**Blind judge (both orders, ties half, gpt-5-mini, same family as the engine's rater):** scout beats base 0.73 over 28 pairs (2 identical). Hybrid vs base 0.50 over 22 (8 identical): no gain. Scout beats hybrid 0.59 over 23. So the hybrid is NOT adopted; scout alone is the winner.
+
+**Official Shorts as labels:** audio of each channel's Shorts was transcribed and located in the episode. Matched 5 on Theo Von, 1 on Kai Cenat, 0 on the other three (too few to score: short@k is 0.00 for every variant, random about 0.05). Failure reported, not hidden: the label set is too small to prove anything either way. Needs the Data API key plus Chrome-read replays to grow it.
+
+**Decisions.** (1) Scout joins the default route of podcast, lifestyle and general (migration 027); stream/gaming unchanged (mixed). (2) Portfolio rule wired in: the share only limits a campaign once the week has 8 clips, so a quiet week is no longer squeezed to 1 clip. (3) Hybrid and heatmap-prior ranking not adopted. Not done: learning from swipes (needs the owner's accept/reject data), comedy and more episodes (need a YouTube key).

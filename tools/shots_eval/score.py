@@ -24,6 +24,16 @@ def heat_pct(heat, a, b):
     return sum(v <= mean for v in vals) / len(vals)
 
 
+def detrend(heat, half=12):
+    """Replay minus its own local median (+-12 bins): removes the video-wide 'early is hot' slope, so a hit means a LOCAL peak."""
+    v = [h["value"] for h in heat]
+    out = []
+    for i, h in enumerate(heat):
+        loc = sorted(v[max(0, i - half): i + half + 1])
+        out.append(dict(h, value=h["value"] - loc[len(loc) // 2]))
+    return out
+
+
 def share(a, b):
     inter = max(0.0, min(a[1], b[1]) - max(a[0], b[0]))
     return inter / max(min(a[1] - a[0], b[1] - b[0]), 1e-6)
@@ -36,6 +46,8 @@ def metrics(windows, truth):
         top = windows[:k]
         if heat:
             out[f"heat@{k}"] = sum(heat_pct(heat, *w) >= HEAT_PCT for w in top) / max(len(top), 1)
+            dh = detrend(heat)
+            out[f"local@{k}"] = sum(heat_pct(dh, *w) >= HEAT_PCT for w in top) / max(len(top), 1)
         if shorts:
             out[f"short@{k}"] = sum(any(share(w, (s["start_s"], s["end_s"])) >= MATCH for s in shorts) for w in top) / max(len(top), 1)
             out[f"recall@{k}"] = sum(any(share(w, (s["start_s"], s["end_s"])) >= MATCH for w in top) for s in shorts) / len(shorts)
@@ -68,7 +80,7 @@ for tf in sorted((ROOT / "benchmark" / "shots").glob("*/truth.json")):
     if variants and (label, variants[0]) in rows:
         lengths = [b - a for a, b in wins] or [45.0]
         rows[(label, "position")], rows[(label, "random")] = baselines(lengths, truth, rng)
-keys = [f"{m}@{k}" for m in ("heat", "short") for k in KS] + [f"recall@{k}" for k in KS]
+keys = [f"{m}@{k}" for m in ("heat", "local", "short") for k in KS] + [f"recall@{k}" for k in KS]
 print("| video | variant | n | " + " | ".join(keys) + " |\n|---|---|---|" + "---|" * len(keys))
 for (label, v), m in rows.items():
     print(f"| {label} | {v} | {m.get('n', '')} | " + " | ".join(f"{m[k]:.2f}" if k in m else "-" for k in keys) + " |")
