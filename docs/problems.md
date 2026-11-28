@@ -90,3 +90,9 @@ Ours for the same video: 7 clips ready (one extra archived duplicate), each 47 t
 
 ### P17. No ranked list with a score and a descriptive title per clip
 - Opus shows 31 clips sorted by a score with a title each; ours shows one clip at a time (1 of 7) with a "Strong hook" label. The swipe flow is by design (decision 31), but the owner cannot see the whole batch at once. open, design
+
+### P18. Some of the clips that were filtered out were really good (owner's note, 2026-11-29)
+- Evidence: the owner's own viewing of the Max Amini run next to OpusClip's list; the review screen shows a "Filtered 40" chip and "1 of 7". Which clips were filtered and by which rule was not looked up yet; the owner can point at examples. observation by the owner, cause unknown
+- Hypotheses (not checked): a quality gate or hook-score threshold removes clips the owner would keep; the per-campaign or portfolio caps cut candidates by rank (17 candidates became 7 clips, P6); filtered-out clips are not visible, so the owner cannot rescue them.
+- What a fix would need to answer: what exactly "Filtered" hides, why each clip was hidden (one plain sentence per clip), and a way to see and bring back a filtered clip. Related: P6, P17.
+- Status: open
