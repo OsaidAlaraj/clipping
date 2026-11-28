@@ -2,6 +2,9 @@
 
 Goal: lowest cost for the same quality. Each task goes to the cheapest model that can do it, and every session hands a short, complete baton to the next one so nobody re-derives context and the owner does not repeat anything.
 
+## Naming
+All session titles, branch names and baton file names are in English (short, role first: "Engine lab: ...", "Builder: ...", "Release: ...").
+
 ## Roles
 | Role | Does | Model / effort |
 |---|---|---|
