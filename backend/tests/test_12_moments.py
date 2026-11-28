@@ -139,7 +139,7 @@ def test_a_profile_with_missing_or_broken_fields_uses_the_defaults(db):
             '{"clips": "many", "length_min_s": 90, "length_max_s": 10, "weights": {"hook": "x", "payoff": -4}, "route": [], "min_clips": 99}')""")
     with db.session(Actor.worker()) as conn:
         thin, broken = profiles.get(conn, "thin"), profiles.get(conn, "broken")
-    assert (thin.clips, thin.length_min_s, thin.length_max_s, thin.route, thin.crop) == (5, 20, 60, ("own", "topic"), "follow_speaker")
+    assert (thin.clips, thin.length_min_s, thin.length_max_s, thin.route, thin.crop) == (10, 15, 60, ("own", "topic"), "follow_speaker")
     assert broken.length_min_s < broken.length_max_s and broken.route == ("own", "topic")
     assert broken.min_clips <= broken.clips <= broken.max_clips and abs(sum(broken.weights.values()) - 1) > -1 and min(broken.weights.values()) >= 0
 

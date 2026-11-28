@@ -114,3 +114,16 @@ Ours for the same video: 7 clips ready (one extra archived duplicate), each 47 t
 
 ### P22. The social media connection has stalled and the lead was passive
 - State: Instagram account `clipmind.official` is Creator with a bio; Meta app `ClipMind Poster` and a Business portfolio exist but new Meta apps only offer Facebook Login for Business; the chosen route is Buffer with a new account (owner step pending); YouTube and TikTok plans are written in `docs/social-accounts-plan.md`. New accounts need 3 to 5 days of warm-up before the first post anyway. open
+
+## Filters loosened on 2026-11-29 (owner: "loosen the filters a bit so I can use it in the meantime")
+What decided the number of clips (verified from the code and the database for the Max Amini run):
+1. The per-niche profile in `content_profiles.config` sets clips per 30-minute episode, the maximum, the minimum and the length range. The podcast profile was 6 clips per episode, maximum 12, length 30 to 60 s. A 33-minute video gives round(6 x 33 / 30) = 7 clips: this is why the run produced 7 clips, and why almost every clip is 47 to 59 s. (Resolves the cause of P6 and P16 as design values, not a bug.)
+2. A soft-score cut-off per episode at the 55th percentile (`THRESHOLD_PERCENTILE` in `moment_rank.py`): of the moments the engine rated, only the upper 45 percent were kept. Many dropped moments missed by a hair ("Scored 0.69, below this episode's cut-off of 0.69"). 77 moments were filtered in the database; most by this cut-off, some by "Ranked #13; this type keeps the top 12".
+3. Hard gates (deal-breakers in `hard_gate`): brief terms to avoid, length outside the campaign's range, starts mid-sentence, starts by pointing back to something said earlier, already published, silent audio, almost no speech. Not changed.
+4. Correction to P18: the review screen DOES have a "Filtered N" sheet with a rescue action (`FilteredSheet` in `web/components/Feed.tsx`); the owner's point that good clips were filtered stands, the problem is the sharp cut-off, not invisibility.
+
+Changes made (all reversible):
+- `THRESHOLD_PERCENTILE` 55 -> 30 (keep about the top 70 percent), `RATE_TOP` 12 -> 18 (the engine rates more candidates), general profile defaults in `profiles.py`: clips 5 -> 10, minimum 3 -> 4, maximum 10 -> 20, minimum length 20 -> 15 s. One test that asserted the old defaults was updated.
+- Live database, `content_profiles` (backup of the old values in `.data/backups/content_profiles-20261129.json`): podcast clips 6 -> 15, max 12 -> 30, min 3 -> 5, min length 30 -> 20 s; stream, lifestyle, sports, film and tv: clips 5 -> 10, max 10 -> 20 (film and tv 16), min 3 -> 4, min length 20 or 15 -> 15 or 12; music and promo: clips 4 -> 8, max 8 -> 16, min 2 -> 3, min length 15 -> 12. These were edited by hand in the live database; the seed migration `012_moments.sql` still has the old values, so a rebuilt database goes back to them until this is made a migration or a control (P19).
+- Effect: a 33-minute podcast now targets about 16 clips instead of 7. With one worker (P1) more clips means a longer run.
+- The code constants take effect after the app restarts; the profile values apply to the next source immediately.

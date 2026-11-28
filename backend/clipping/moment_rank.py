@@ -16,7 +16,7 @@ from . import moments_pilot, signals, transcripts
 MAX_OVERLAP = 0.3             # two moments sharing more than this of the shorter one are the same moment
 TOPIC_JACCARD = 0.6           # ... or the same topic: this share of their content words in common
 THRESHOLD_FLOOR = 0.35        # the soft-score cut-off never goes below this, and never above the episode's percentile
-THRESHOLD_PERCENTILE = 55
+THRESHOLD_PERCENTILE = 30
 SILENT_LUFS = -60.0
 MIN_SPEECH_WORDS = 6
 BREATH_BEFORE, BREATH_AFTER = 0.05, 0.15     # the same breathing room pipeline.snap leaves around a sentence

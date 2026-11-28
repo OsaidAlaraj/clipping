@@ -14,8 +14,8 @@ MIN_LENGTH_S, MAX_LENGTH_S = 5.0, 180.0
 SHORT_FLOOR_S = 8.0          # a short source never shrinks a window below this
 
 DEFAULTS: dict = {
-    "label": "General", "clips": 5, "min_clips": 3, "max_clips": 10, "full_episode_min": 30,
-    "length_min_s": 20, "length_max_s": 60,
+    "label": "General", "clips": 10, "min_clips": 4, "max_clips": 20, "full_episode_min": 30,
+    "length_min_s": 15, "length_max_s": 60,
     "weights": {"hook": 0.18, "standalone": 0.17, "payoff": 0.15, "emotion": 0.15, "value": 0.10, "energy": 0.05,
                 "peaks": 0.08, "laughter": 0.05, "length_fit": 0.07},
     "moments": ["a standalone moment with a payoff"],
