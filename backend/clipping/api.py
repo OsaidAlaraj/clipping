@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Respon
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from . import alerts, auth, brand_checks, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
+from . import alerts, auth, brand_assets, brand_checks, brief_reader, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
 from .adapters import vendors
 from .core import AppError, get_settings, kill_switch, set_kill_switch, set_setting
 from .db import Actor, get_db
@@ -124,6 +124,7 @@ class IntakeIn(BaseModel):
     category: str = "podcast"
     deadline: str | None = None
     licence_ref: str | None = None
+    spec: dict | None = None   # the owner-confirmed campaign spec from the review screen
 
 
 class PracticeIn(BaseModel):
@@ -175,6 +176,12 @@ class EditIn(BaseModel):
     trim: dict | None = None
     hook_id: str | None = None
     caption: str | None = None
+    hook: dict | None = None   # the owner's own hook: {text, from_s, for_s, position}
+    layout: str | None = None  # this clip's layout: auto, single, gaming, split or reaction
+
+
+class HookRatingIn(BaseModel):
+    value: str
 
 
 class CaptionVariantIn(BaseModel):
@@ -269,6 +276,7 @@ class LinkIn(BaseModel):
     language: str = "en"
     permission_ref: str | None = None
     youtube_permitted: bool = False
+    override_whitelist: bool = False   # the owner knowingly adds footage that is not on the brief's list
 
 
 class AddListingIn(BaseModel):
@@ -353,7 +361,30 @@ def reference(actor: Actor = Depends(current_actor)):
 @app.post("/api/campaigns")
 def post_campaign(body: IntakeIn, actor: Actor = Depends(current_actor)):
     return run(actor, campaigns.intake, actor, body.marketplace, body.name, body.brief_text, body.url, body.category,
-               body.deadline, body.licence_ref)
+               body.deadline, body.licence_ref, spec=body.spec)
+
+
+class SpecIn(BaseModel):
+    brief_text: str
+    read_links: bool = True
+
+
+class SpecPasteIn(BaseModel):
+    spec: dict
+    url: str
+    text: str
+
+
+@app.post("/api/campaigns/spec")
+def read_brief_spec(body: SpecIn, actor: Actor = Depends(current_actor)):
+    """Brief text (Markdown with its links) to a typed spec for the review screen. Nothing is stored."""
+    return run(actor, brief_reader.read_brief, alerts.registry, body.brief_text, actor.operator_id, body.read_links)
+
+
+@app.post("/api/campaigns/spec/paste")
+def paste_link_text(body: SpecPasteIn, actor: Actor = Depends(current_actor)):
+    """The owner pasted the text of a link that needed it: its rules are merged into the spec."""
+    return run(actor, brief_reader.add_pasted_text, alerts.registry, body.spec, body.url, body.text, actor.operator_id)
 
 
 @app.post("/api/campaigns/practice")
@@ -772,9 +803,69 @@ def get_persona(account_id: str, actor: Actor = Depends(current_actor)):
 
 @app.post("/api/campaigns/{campaign_id}/sources/upload")
 def upload_source(campaign_id: str, file: UploadFile = File(...), language: str = Form("en"), permission_ref: str = Form(""),
-                  actor: Actor = Depends(current_actor)):
+                  override_whitelist: bool = Form(False), actor: Actor = Depends(current_actor)):
     path = sources.save_upload(file.file, file.filename)
-    return run(actor, sources.register_upload, actor, campaign_id, path, language, permission_ref or None, file.filename)
+    return run(actor, sources.register_upload, actor, campaign_id, path, language, permission_ref or None, file.filename,
+               override_whitelist=override_whitelist)
+
+
+# ------------------------------------------------------------------ brand-supplied assets (logo, overlay video, end card, required text)
+
+class BrandAssetIn(BaseModel):
+    label: str | None = None
+    kind: str | None = None
+    chroma_on: bool | None = None
+    similarity: float | None = None
+    blend: float | None = None
+    despill: bool | None = None
+    corner: str | None = None
+    size_pct: int | None = None
+    margin_pct: int | None = None
+    mode: str | None = None
+    seconds: float | None = None
+    loop_mode: str | None = None
+    keep_audio: bool | None = None
+    body_text: str | None = None
+    required: bool | None = None
+    key_color: str | None = None
+
+
+class BrandTextIn(BaseModel):
+    text: str
+    label: str | None = None
+    required: bool = True
+
+
+@app.get("/api/campaigns/{campaign_id}/brand-assets")
+def list_brand_assets(campaign_id: str, actor: Actor = Depends(current_actor)):
+    return {"assets": run(actor, brand_assets.listing, campaign_id)}
+
+
+@app.post("/api/campaigns/{campaign_id}/brand-assets/upload")
+def upload_brand_asset(campaign_id: str, file: UploadFile = File(...), kind: str = Form(""), label: str = Form(""), required: bool = Form(True),
+                       actor: Actor = Depends(current_actor)):
+    path = brand_assets.save_upload(file.file, file.filename)
+    return run(actor, brand_assets.add_from_upload, actor, campaign_id, path, file.filename, kind or None, label or None, required)
+
+
+@app.post("/api/campaigns/{campaign_id}/brand-assets/text")
+def add_brand_text(campaign_id: str, body: BrandTextIn, actor: Actor = Depends(current_actor)):
+    return run(actor, brand_assets.add_text, actor, campaign_id, body.text, body.label, body.required)
+
+
+@app.patch("/api/brand-assets/{asset_id}")
+def change_brand_asset(asset_id: str, body: BrandAssetIn, actor: Actor = Depends(current_actor)):
+    return run(actor, brand_assets.update, actor, asset_id, body.model_dump(exclude_unset=True))
+
+
+@app.get("/api/brand-assets/{asset_id}/preview")
+def preview_brand_asset(asset_id: str, actor: Actor = Depends(current_actor)):
+    return run(actor, brand_assets.preview, asset_id)
+
+
+@app.delete("/api/brand-assets/{asset_id}")
+def remove_brand_asset(asset_id: str, actor: Actor = Depends(current_actor)):
+    return run(actor, brand_assets.delete, actor, asset_id)
 
 
 @app.post("/api/capture/screenshot")
@@ -798,7 +889,8 @@ def capture_screenshot(image: UploadFile = File(...), actor: Actor = Depends(cur
 
 @app.post("/api/campaigns/{campaign_id}/sources/link")
 def link_source(campaign_id: str, body: LinkIn, actor: Actor = Depends(current_actor)):
-    return run(actor, sources.queue_link, actor, campaign_id, body.url, body.language, body.permission_ref, body.youtube_permitted)
+    return run(actor, sources.queue_link, actor, campaign_id, body.url, body.language, body.permission_ref, body.youtube_permitted,
+               override_whitelist=body.override_whitelist)
 
 
 # ------------------------------------------------------------------ passkey sign-in
@@ -952,13 +1044,19 @@ def undo(body: UndoIn, actor: Actor = Depends(current_actor)):
 
 @app.post("/api/clips/{clip_id}/edit")
 def edit(clip_id: str, body: EditIn, actor: Actor = Depends(current_actor)):
-    return run(actor, review.edit, actor, clip_id, body.trim, body.hook_id, body.caption)
+    return run(actor, review.edit, actor, clip_id, body.trim, body.hook_id, body.caption, body.hook, body.layout)
 
 
 @app.post("/api/clips/{clip_id}/hooks/regenerate")
 def regenerate_hooks(clip_id: str, actor: Actor = Depends(current_actor)):
     """New hook variants for the editor; the owner's own words for any failure."""
     return {"hooks": run(actor, pipeline.regenerate_hooks, clip_id)}
+
+
+@app.post("/api/hooks/{hook_id}/rating")
+def rate_hook(hook_id: str, body: HookRatingIn, actor: Actor = Depends(current_actor)):
+    """The owner's thumb up or down on a hook (value: up, down or none); it also re-weights the hook's format."""
+    return run(actor, review.rate_hook, hook_id, body.value)
 
 
 @app.post("/api/clips/{clip_id}/caption-variant")

@@ -10,7 +10,8 @@ import math
 import re
 from pathlib import Path
 
-from .. import faces, ffmpeg, gaming_layout, hook_rules, music, polish
+from .. import brand_overlay, faces, ffmpeg, gaming_layout, hook_rules, layouts, music, polish
+from ..caption_text import repair_stray_tokens
 from ..core import AppError
 from .base import Adapter, register
 
@@ -126,6 +127,8 @@ def layout_graph(style: str, src_w: int, src_h: int, out_w: int, out_h: int, foc
     if style == "gaming_stack" and stack and stack.get("layout") == "stack":
         from .. import gaming_layout
         return gaming_layout.stack_graph(stack, src_w, src_h, out_w, out_h, label)
+    if style in ("split", "reaction") and stack and stack.get("layout") == style:
+        return layouts.graph(stack, out_w, out_h, label, stack.get("feed_input", 1))
     if style == "blur_pad":
         return (f"[0:v]split=2[bga][fga];[bga]scale={out_w}:{out_h}:force_original_aspect_ratio=increase,crop={out_w}:{out_h},"
                 f"boxblur=luma_radius=30:luma_power=2,eq=brightness=-0.18[bg];[fga]scale={out_w}:{out_h}:force_original_aspect_ratio=decrease:flags=lanczos[fg];"
@@ -186,7 +189,7 @@ def zoom_graph(times: list[float], out_w: int, out_h: int, source: str = "lay", 
 
 
 ZOOM_IN_S, ZOOM_HOLD_S, ZOOM_OUT_S = 0.60, 0.90, 1.00     # punch-in: ease in, hold, ease back out
-ZOOM_FLAT_STYLES = ("facecam_over_game", "stacked_facecam_over_gameplay", "stacked")   # the gameplay half never zooms
+ZOOM_FLAT_STYLES = ("facecam_over_game", "stacked_facecam_over_gameplay", "stacked", "split", "reaction")   # the gameplay half never zooms
 
 
 def _smoother(x: str) -> str:
@@ -277,6 +280,10 @@ def fit_size(text: str, avail_w: float, base: int, max_lines: int = 3, floor: fl
     return int(max(size, base * floor))
 
 
+# libass reads a style's Encoding as the paragraph direction: 0 and 1 mean left to right, -1 means detect it from the first strong
+# letter. With 1 every colour change inside an Arabic line cut it into segments laid out left to right (measured: a three-word
+# line came out as words 2-3-1 when the first was highlighted), so each caption style carries -1.
+AUTO_DIRECTION = -1
 SOCIAL_PLATFORMS = ("tiktok", "instagram_reels")   # R6: social-style captions; the words themselves are never changed
 _LIGHT = str.maketrans("", "", ".,;:،؛")
 _EMPH_WINDOW_S = 0.5
@@ -286,7 +293,7 @@ def caption_chunks(words: list[dict], clip_start: float, clip_end: float, max_wo
     """Group words into short caption lines, timed relative to the clip. Each chunk keeps its words."""
     groups: list[list[dict]] = []
     current: list[dict] = []
-    for word in words:
+    for word in repair_stray_tokens(words):     # older transcripts still hold lone punctuation and cut-off articles
         if word["end"] <= clip_start or word["start"] >= clip_end:
             continue
         if current and (len(current) >= max_words or word["end"] - current[0]["start"] > max_s
@@ -365,7 +372,8 @@ def _box(size: int) -> int:
 
 
 def build_ass(width: int, height: int, duration: float, events: list[dict], label: str | None, rtl: bool, template: dict,
-              hook: str | None = None, caption_style: str | None = None) -> str:
+              hook: str | None = None, caption_style: str | None = None, hook_show_s: float | None = None,
+              hook_from_s: float | None = None, hook_position: str | None = None) -> str:
     """One subtitle script for the whole clip: captions, the disclosure label (top right for Arabic, top left otherwise, the
     whole clip), the title card with the hook and the progress bar."""
     t = normalize_template(template)
@@ -374,6 +382,7 @@ def build_ass(width: int, height: int, duration: float, events: list[dict], labe
     title_size = fit_size(_esc(hook or ""), width * 0.8, int(height * 0.036), max_lines=2)
     primary, accent = _ass_colour(t["primary"]), _ass_colour(t["accent"])
     lower = t["caption_position"] == "lower"
+    hook_align, hook_margin = {"middle": (5, 0), "bottom": (2, int(height * 0.3))}.get(hook_position or "", (8, int(height * 0.1)))   # top (the default), middle, or above the captions
     font = t["font"]
     from . import caption_render
     look = caption_render.ass_style_fields(caption_style, cap) if caption_style else {"bold": 1, "outline": max(cap // 12, 2), "shadow": 0}
@@ -383,21 +392,22 @@ def build_ass(width: int, height: int, duration: float, events: list[dict], labe
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         f"Style: Caption,{font},{cap},{primary},{primary},&H00000000,&H80000000,{look['bold']},0,0,0,100,100,0,0,1,{look['outline']},{look['shadow']},"
-        f"{2 if lower else 5},{width // 12},{width // 12},{int(height * 0.16) if lower else 0},1",
+        f"{2 if lower else 5},{width // 12},{width // 12},{int(height * 0.16) if lower else 0},{AUTO_DIRECTION}",
         f"Style: Label,{font},{label_size},&H00FFFFFF,&H00FFFFFF,&H00000000,&HC0000000,1,0,0,0,100,100,0,0,3,{_box(label_size)},0,"
-        f"{9 if rtl else 7},{width // 24},{width // 24},{int(height * 0.035)},1",
+        f"{9 if rtl else 7},{width // 24},{width // 24},{int(height * 0.035)},{AUTO_DIRECTION}",
         f"Style: Title,{font},{title_size},{_ass_colour(_contrast(t['accent']))},&H00FFFFFF,{accent},{accent},1,0,0,0,100,100,0,0,3,"
-        f"{_box(title_size)},0,8,{width // 10},{width // 10},{int(height * 0.1)},1",
+        f"{_box(title_size)},0,{hook_align},{width // 10},{width // 10},{hook_margin},{AUTO_DIRECTION}",
         f"Style: Speaker,{font},{max(int(cap * 0.62), 14)},{_ass_colour(_contrast(t['accent']))},&H00FFFFFF,{accent},{accent},1,0,0,0,100,100,0,0,3,"
-        f"{_box(cap // 3)},0,5,0,0,0,1",
+        f"{_box(cap // 3)},0,5,0,0,0,{AUTO_DIRECTION}",
         f"Style: Bar,{font},20,{accent},{accent},{accent},{accent},0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
     if label:
         lines.append(f"Dialogue: 5,{_ts(0)},{_ts(duration + 1.0)},Label,,0,0,0,,{_esc(label)}")   # runs past the last frame: the full clip
     if hook and t["title_card"]:
-        shown = hook_rules.show_seconds(hook) + 0.6   # long enough to read (3 to 5 s) plus the fades
-        lines.append(f"Dialogue: 3,{_ts(0)},{_ts(min(shown, duration))},Title,,0,0,0,,{{\\fad(150,200)}}{_esc(hook)}")
+        begin = min(max(float(hook_from_s or 0), 0.0), max(duration - 0.5, 0.0))   # the owner can start the hook later than the first frame
+        shown = (hook_show_s if hook_show_s and hook_show_s > 0 else hook_rules.show_seconds(hook)) + 0.6   # the owner's own time, or 3 to 5 s from the word count, plus the fades
+        lines.append(f"Dialogue: 3,{_ts(begin)},{_ts(min(begin + shown, duration))},Title,,0,0,0,,{{\\fad(150,200)}}{_esc(hook)}")
     if t["progress_bar"]:
         lines.append(f"Dialogue: 4,{_ts(0)},{_ts(duration + 1.0)},Bar,,0,0,0,,{{\\an7\\pos(0,{height - bar})\\fscx0.1"
                      f"\\t(0,{int(duration * 1000)},\\fscx100)\\p1}}m 0 0 l {width} 0 {width} {bar} 0 {bar}")
@@ -431,7 +441,7 @@ def build_cover_ass(width: int, height: int, hook: str | None, template: dict) -
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         f"Style: Cover,{t['font']},{size},{colour},{colour},{fill},{fill},1,0,0,0,100,100,0,0,{3 if band else 1},"
-        f"{max(size // 5, 2) if band else max(size // 10, 3)},0,2,{width // 12},{width // 12},{int(height * 0.18)},1",
+        f"{max(size // 5, 2) if band else max(size // 10, 3)},0,2,{width // 12},{width // 12},{int(height * 0.18)},{AUTO_DIRECTION}",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
     if text:
@@ -522,12 +532,45 @@ class FFmpegRender(Adapter):
         info = ffmpeg.probe(src_path)
         width, height = int(self.cfg.get("width", 1080)), int(self.cfg.get("height", 1920))
         start, end = float(clip["start_s"]), float(clip["end_s"])
+        if info["has_audio"] and self.force_crop is None and polish.EDGE_SNAP and tpl["tighten"]:
+            near = [w for w in words if w["end"] > start - 1 and w["start"] < end + 1]
+            new_start, new_end = polish.snap_edges(src_path, start, end, near)
+            story = clip.get("story")
+            if story and new_start != start:    # the Story Director's times count from the old start
+                shift = start - new_start
+                if story.get("cold_open"):
+                    story = {**story, "cold_open": {**story["cold_open"], "clip": [t + shift for t in story["cold_open"]["clip"]]}}
+                if story.get("rehook"):
+                    story = {**story, "rehook": {**story["rehook"], "at_s": story["rehook"]["at_s"] + shift}}
+                clip = {**clip, "story": story}
+            clip = {**clip, "start_s": new_start, "end_s": new_end}
+            start, end = new_start, new_end
         duration, style = end - start, self.force_crop or clip.get("crop") or "follow_speaker"
         niche = NICHE_OF_CROP.get(style)
         wanted = tpl["layout"] if (isinstance(template, dict) and "layout" in template) else niche_defaults(niche).get("layout", "auto")
+        # the layout of this clip: the owner's pick for it, else the suggestion when it is a split or a reaction, else the template's
+        override = clip.get("layout") if clip.get("layout") in layouts.KINDS else None
+        suggestion, seen, lay_note = None, None, {}
+        if self.force_crop is None and info["width"] > info["height"] and override is None:
+            seen = layouts.look(src_path, start, end)
+            suggestion = layouts.suggest(niche, info["width"], info["height"], seen, clip.get("layout_hints"), bool(clip.get("feed")))
+        want = override or (suggestion["layout"] if suggestion and suggestion["layout"] in ("split", "reaction") else None)
+        if self.force_crop is None and want == "single":
+            wanted = "auto"
+            if style in ("facecam_over_game", "gaming_stack", "blur_pad"):
+                style = "follow_speaker"
+        elif self.force_crop is None and want == "gaming":
+            wanted = "gaming_stack"
         if self.force_crop is None and wanted in ("blur_pad", "gaming_stack"):
             style = wanted
         stack = None
+        if self.force_crop is None and want in ("split", "reaction"):
+            stack = layouts.plan(want, src_path, clip, info["width"], info["height"], width, height, seen, clip.get("feed") if want == "split" else None)
+            if stack["layout"] == want:
+                style = want
+            else:
+                lay_note["fallback"] = stack.get("reason")
+                stack = None
         if style in ("gaming_stack", "facecam_over_game"):
             style = "gaming_stack"
             stack = gaming_layout.plan(src_path, clip, info["width"], info["height"], width, height)
@@ -535,6 +578,8 @@ class FFmpegRender(Adapter):
         cell = niche_defaults(niche, clip.get("language"))
         if not (isinstance(template, dict) and "caption_position" in template) and cell.get("caption_position") in CAPTION_POSITIONS:
             tpl["caption_position"] = cell["caption_position"]
+        if style == "split":
+            tpl["caption_position"], cell = "middle", {**cell, "caption_y": None}   # the captions sit on the seam between the two panels
         size = cell.get("caption_font_pct")
         if not (isinstance(template, dict) and "font_size" in template) and isinstance(size, (int, float)) and FONT_SIZE_RANGE[0] <= size <= FONT_SIZE_RANGE[1]:
             tpl["font_size"] = float(size)
@@ -565,7 +610,11 @@ class FFmpegRender(Adapter):
                                     cell.get("caption_y") if isinstance(cell.get("caption_y"), (int, float)) else None, max(1, math.ceil(float(cell.get("caption_words") or KARAOKE_WORDS))))
         else:
             events = caption_events(shown_words, c0, c1, social, shown_emphasis, tpl["accent"])
-        ass = build_ass(width, height, c1 - c0, events, label, rtl, tpl, clip.get("hook_text"), chosen if chosen != caption_render.DEFAULT_STYLE else None)
+        ass = build_ass(width, height, c1 - c0, events, label, rtl, tpl, clip.get("hook_text"), chosen if chosen != caption_render.DEFAULT_STYLE else None,
+                        clip.get("hook_show_s"), clip.get("hook_from_s"), clip.get("hook_position"))
+        brand_text, text_applied = brand_overlay.text_events(clip.get("brand_assets") or [], c1 - c0, width, height)   # the brand's required line, in the same subtitle pass
+        if brand_text:
+            ass += "\n".join(brand_text) + "\n"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         ass_path = out_path.with_suffix(".ass")
         ass_path.write_text(ass, encoding="utf-8-sig")
@@ -577,24 +626,40 @@ class FFmpegRender(Adapter):
             hook_zoom = (story.get("rehook") or {}) if story else {}
             if hook_zoom and all(abs(hook_zoom["at_s"] - 0.3 - t) >= 4.0 for t, _ in moments):
                 moments = sorted(moments + [(round(hook_zoom["at_s"] - 0.3, 2), float(hook_zoom["depth"]))])
+        bed = clip.get("music") if has_audio else None      # {"path", "offset_s", "gain_db"}: the chosen, licence-checked bed
+        if bed and not Path(bed["path"]).is_file():
+            bed = None
+        if stack:
+            stack["feed_input"] = 2 if bed else 1          # the music is input 1 when there is a bed, the second feed comes after it
         graph = layout_graph(style, info["width"], info["height"], width, height, focus, path=path, stack=stack)
         graph += (";" + punch_graph(moments, width, height)) if moments else ""
         last = "zm" if moments else "lay"
         if plan:
             graph += ";" + tighten_graphs(plan, last, has_audio, info.get("fps") or 30.0)
             last = "cutv"
+        feed_inputs = 1 if (style == "split" and stack and stack.get("feed")) else 0      # the second feed comes right after the bed
+        brand_in, brand_graph, last, brand_applied, brand_audio = brand_overlay.build(   # the brand's logo / overlay / end card: after the reframe, before the captions
+            [a for a in clip.get("brand_assets") or [] if a.get("path") and Path(a["path"]).is_file()], 1 + (1 if bed else 0) + feed_inputs, last, c1 - c0, width, height,
+            clip.get("platform"), clip.get("hook_text"), clip.get("hook_position"), clip.get("hook_show_s"), clip.get("hook_from_s"), has_audio)
+        graph += brand_graph
         graph += f";[{last}]ass={ass_path.name},format=yuv420p[v]"   # the file name only: no user text in the graph
-        bed = clip.get("music") if has_audio else None      # {"path", "offset_s", "gain_db"}: the chosen, licence-checked bed
-        if bed and not Path(bed["path"]).is_file():
-            bed = None
-        audio = music.audio_graph(bed, clip.get("platform"), clip.get("audio") == "natural", speech_in="cuta" if plan else "0:a:0", duration_s=c1 - c0) if has_audio else None
+        speech = "cuta" if plan else "0:a:0"
+        if brand_audio:   # a brand video whose own sound the owner chose to keep: mixed into the voice before loudness
+            graph += ";" + ";".join(f"[{b['index']}:a:0]adelay={int(b['start'] * 1000)}:all=1[bam{b['index']}]" for b in brand_audio)
+            graph += f";[{speech}]" + "".join(f"[bam{b['index']}]" for b in brand_audio) + f"amix=inputs={len(brand_audio) + 1}:duration=first:normalize=0[spm]"
+            speech = "spm"
+        audio = music.audio_graph(bed, clip.get("platform"), clip.get("audio") == "natural", speech_in=speech, duration_s=c1 - c0) if has_audio else None
         if audio:
             graph += ";" + audio
 
         def args_for(encoder: str) -> list[str]:
             args = ["-ss", f"{start:.3f}", "-i", str(src_path)]
+            feed = stack.get("feed") if style == "split" and stack else None
             if bed:   # looped from the chosen bar line, so a track shorter than the clip still fills it
                 args += ["-stream_loop", "-1", "-ss", f"{float(bed['offset_s']):.3f}", "-i", str(Path(bed["path"]).resolve())]
+            if feed:   # the second feed loops from its own offset; its sound is never used
+                args += ["-stream_loop", "-1", "-ss", f"{float(feed['offset_s']):.3f}", "-i", str(Path(feed["path"]).resolve())]
+            args += brand_in
             args += ["-t", f"{c1 - c0 + 0.05:.3f}", "-filter_complex", graph, "-map", "[v]"]
             if has_audio:
                 args += ["-map", "[a]", "-c:a", "aac", "-ar", "44100", "-b:a", "160k"]
@@ -607,9 +672,13 @@ class FFmpegRender(Adapter):
         return {"path": str(out_path), "ass_path": str(ass_path), "encodes": 1, "encoder": encoder, "cover_path": cover,
                 "duration_s": finished["duration_s"], "captions": len(events), "zooms": len(moments),
                 "tightened": {"removed_s": round(plan.removed, 2), "cuts": plan.cuts} if plan else None,
+                "layout": style if style in ("split", "reaction") else ("gaming" if style == "gaming_stack" else "single"),
+                "layout_suggested": suggestion, "layout_fallback": lay_note.get("fallback"),
+                "layout_problems": layouts.violations(stack, width, height) if stack else [],
                 "reframe": "face" if focus is not None else "centre_crop", "loudness_normalised": bool(info["has_audio"]),
                 "music": bed["record"] if bed and bed.get("record") else None, "loudness_target": music.target_loudness(clip.get("platform"))[0],
-                "overlay": {"text": label, "start_s": 0.0, "end_s": finished["duration_s"]}, "width": width, "height": height}
+                "overlay": {"text": label, "start_s": 0.0, "end_s": finished["duration_s"]}, "width": width, "height": height,
+                "brand_assets": brand_applied + text_applied}
 
     def _cover(self, src: Path, clip: dict, tpl: dict, style: str, info: dict, size: tuple[int, int], focus, out: Path, stack: dict | None = None) -> str | None:
         """The cover PNG: the sharpest of the best candidate frames, reframed like the clip, with the short hook line. A cover is a
@@ -619,8 +688,10 @@ class FFmpegRender(Adapter):
             at = sharpest_time(src, cover_times(clip))
             ass_path = out.with_suffix(".ass")
             ass_path.write_text(build_cover_ass(width, height, clip.get("hook_text"), tpl), encoding="utf-8-sig")
-            graph = layout_graph(style, info["width"], info["height"], width, height, focus, stack=stack) + f";[lay]ass={ass_path.name}[v]"
-            ffmpeg.run(["-ss", f"{at:.3f}", "-i", str(src), "-filter_complex", graph, "-map", "[v]", "-frames:v", "1", str(out)], cwd=out.parent)
+            feed = stack.get("feed") if style == "split" and stack else None
+            graph = layout_graph(style, info["width"], info["height"], width, height, focus, stack={**stack, "feed_input": 1} if stack else None) + f";[lay]ass={ass_path.name}[v]"
+            extra = ["-ss", f"{float(feed['offset_s']):.3f}", "-i", str(feed["path"])] if feed else []
+            ffmpeg.run(["-ss", f"{at:.3f}", "-i", str(src), *extra, "-filter_complex", graph, "-map", "[v]", "-frames:v", "1", str(out)], cwd=out.parent)
         except Exception:
             return None
         return str(out)

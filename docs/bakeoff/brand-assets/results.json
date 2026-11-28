@@ -1,0 +1,107 @@
+{
+  "before": {
+    "encodes": 1,
+    "brand_assets": [],
+    "fringe_green_dominance": null,
+    "leftover_green_pixels": null
+  },
+  "naive": {
+    "encodes": 1,
+    "brand_assets": [
+      {
+        "id": "sample-green-logo",
+        "kind": "overlay_video",
+        "label": "sample-green-logo",
+        "required": true,
+        "box": {
+          "x": 124,
+          "y": 243,
+          "w": 324,
+          "h": 182,
+          "adjusted": true
+        },
+        "keyed": true,
+        "key_color": "#00FE01",
+        "window_s": [
+          0.0,
+          8.0
+        ],
+        "mode": "whole",
+        "safe_box": [
+          32,
+          67,
+          464,
+          748
+        ]
+      }
+    ],
+    "fringe_green_dominance": 3.67,
+    "leftover_green_pixels": 0
+  },
+  "keyed": {
+    "encodes": 1,
+    "brand_assets": [
+      {
+        "id": "sample-green-logo",
+        "kind": "overlay_video",
+        "label": "sample-green-logo",
+        "required": true,
+        "box": {
+          "x": 124,
+          "y": 243,
+          "w": 324,
+          "h": 182,
+          "adjusted": true
+        },
+        "keyed": true,
+        "key_color": "#00FE01",
+        "window_s": [
+          0.0,
+          8.0
+        ],
+        "mode": "whole",
+        "safe_box": [
+          32,
+          67,
+          464,
+          748
+        ]
+      }
+    ],
+    "fringe_green_dominance": 0.08,
+    "leftover_green_pixels": 0
+  },
+  "alpha": {
+    "encodes": 1,
+    "brand_assets": [
+      {
+        "id": "alpha-logo",
+        "kind": "logo",
+        "label": "alpha-logo",
+        "required": true,
+        "box": {
+          "x": 48,
+          "y": 265,
+          "w": 140,
+          "h": 140,
+          "adjusted": true
+        },
+        "keyed": false,
+        "key_color": null,
+        "window_s": [
+          0.0,
+          8.0
+        ],
+        "mode": "whole",
+        "safe_box": [
+          32,
+          67,
+          464,
+          748
+        ]
+      }
+    ],
+    "fringe_green_dominance": 0.42,
+    "leftover_green_pixels": 0
+  }
+}

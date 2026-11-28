@@ -10,7 +10,7 @@ from pathlib import Path
 
 from psycopg.types.json import Jsonb
 
-from . import ad_label, brand_checks, config, ffmpeg, hook_patterns, hook_rules, job_progress, language_check, music, packaging, quality_gate, signals, templates, transcripts
+from . import ad_label, brand_assets, brand_checks, brief_wiring, config, ffmpeg, hook_patterns, hook_rules, job_progress, layouts, language_check, music, packaging, quality_gate, signals, templates, transcripts
 from .adapters import music as _music_adapters  # noqa: F401  (registers the music stage providers)
 from .adapters.base import AdapterPaused
 from .adapters.vendors import ContentFiltered
@@ -342,6 +342,25 @@ def _with_pattern_hook(conn, candidate: dict, source: dict, hooks: list[dict]) -
     return merged
 
 
+def _hook_context(conn, source: dict) -> tuple[str | None, list[str]]:
+    """(niche, hook_constraints) of this source's campaign: the category name ("business", "gaming", "podcast" ...) and the campaign's
+    own hook rules when its approved version lists them (`rules_json["hook_constraints"]`, written by the brief extractor)."""
+    campaign = conn.execute("select category_id, approved_version_id from campaigns where id = %s", (source["campaign_id"],)).fetchone()
+    cat = conn.execute("select name from categories where id = %s", (campaign["category_id"],)).fetchone() if campaign and campaign["category_id"] else None
+    version = conn.execute("select rules_json from campaign_versions where id = %s", (campaign["approved_version_id"],)).fetchone() if campaign else None
+    constraints = ((version or {}).get("rules_json") or {}).get("hook_constraints") or []
+    return (str(cat["name"]).lower() if cat else None), [str(c) for c in constraints if str(c).strip()]
+
+
+def _neighbour_formats(conn, source: dict, candidate: dict) -> list[str]:
+    """Formats the top hook of the nearest other moments of this source opened with, so two clips in a row never start alike."""
+    rows = conn.execute(
+        """select h.pattern from candidates c join hooks h on h.candidate_id = c.id and h.rank = 1
+           where c.source_id = %s and c.id <> %s and h.pattern is not null order by abs(c.start_s - %s) limit 2""",
+        (source["id"], candidate["id"], candidate["start_s"])).fetchall()
+    return [r["pattern"] for r in rows]
+
+
 def regenerate_hooks(conn, clip_id) -> list[dict]:
     """New hook variants for a clip's moment (the hook editor's Regenerate button): never a text the moment already has, each
     one passing hook_rules. They are added after the existing hooks; nothing is re-rendered until the owner picks one."""
@@ -355,10 +374,12 @@ def regenerate_hooks(conn, clip_id) -> list[dict]:
     owner = source["owner_operator_id"]
     words = [w for w in _words(conn, source) if w["start"] >= float(candidate["start_s"]) - 0.1 and w["end"] <= float(candidate["end_s"]) + 0.1]
     existing = conn.execute("select text, rank from hooks where candidate_id = %s", (candidate["id"],)).fetchall()
-    picked = hook_patterns.pick(conn, source["language"], "default", 3, f"{clip_id}:{time.time()}", owner)
+    niche, constraints = _hook_context(conn, source)
+    picked = hook_patterns.pick(conn, source["language"], "default", agent_b.CANDIDATES, f"{clip_id}:{time.time()}", owner, niche or "general")
     try:
         fresh, _cost = agent_b.run(conn, registry, " ".join(w["text"] for w in words), source["language"], candidate["score"], owner,
-                                   avoid=[h["text"] for h in existing], patterns=[p["name"] for p in picked])
+                                   avoid=[h["text"] for h in existing], patterns=[p["name"] for p in picked], niche=niche,
+                                   avoid_formats=_neighbour_formats(conn, source, candidate), hook_constraints=constraints)
     except (ContentFiltered, AdapterPaused, KillSwitchOn):
         raise
     except AppError:
@@ -371,11 +392,11 @@ def regenerate_hooks(conn, clip_id) -> list[dict]:
     top = max([h["rank"] for h in existing], default=0)
     for offset, hook in enumerate(fresh, start=1):
         conn.execute(
-            """insert into hooks (candidate_id, clip_id, owner_operator_id, text, hook_type, chosen, rank, score)
-               values (%s, %s, %s, %s, %s, false, %s, %s)""",
-            (candidate["id"], clip["id"], owner, hook["text"], hook["hook_type"], top + offset, hook["score"]))
+            """insert into hooks (candidate_id, clip_id, owner_operator_id, text, hook_type, chosen, rank, score, pattern)
+               values (%s, %s, %s, %s, %s, false, %s, %s, %s)""",
+            (candidate["id"], clip["id"], owner, hook["text"], hook["hook_type"], top + offset, hook["score"], hook.get("pattern")))
     return [dict(r) | {"id": str(r["id"])} for r in conn.execute(
-        "select id, text, hook_type, chosen, rank, score from hooks where candidate_id = %s order by rank", (candidate["id"],)).fetchall()]
+        "select id, text, hook_type, chosen, rank, score, rating from hooks where candidate_id = %s order by rank", (candidate["id"],)).fetchall()]
 
 
 def stage_hooks(conn, job: dict) -> Decimal:
@@ -385,7 +406,10 @@ def stage_hooks(conn, job: dict) -> Decimal:
     words = [w for w in _words(conn, source) if w["start"] >= float(candidate["start_s"]) - 0.1 and w["end"] <= float(candidate["end_s"]) + 0.1]
     segment = " ".join(w["text"] for w in words)
     try:
-        hooks, cost = agent_b.run(conn, registry, segment, source["language"], candidate["score"], owner)
+        niche, constraints = _hook_context(conn, source)
+        picked = hook_patterns.pick(conn, source["language"], "default", agent_b.CANDIDATES, str(candidate["id"]), owner, niche or "general")
+        hooks, cost = agent_b.run(conn, registry, segment, source["language"], candidate["score"], owner, patterns=[p["name"] for p in picked],
+                                  niche=niche, avoid_formats=_neighbour_formats(conn, source, candidate), hook_constraints=constraints)
     except ContentFiltered as exc:
         # The AI safety filter refused this moment (e.g. graphic violence): not brand-safe either, so the moment is
         # set aside with its reason and the other moments carry on. Never retried, never a failed job.
@@ -443,9 +467,12 @@ def _render_request(conn, clip: dict, source: dict, platform: str | None, hook_t
     from the signals the loud moments (zooms, highlighted words) and the face, laughter, scene and loudness around it."""
     candidate = conn.execute("select style from candidates where id = %s", (clip["candidate_id"],)).fetchone()
     style = (candidate or {}).get("style") or {}
+    meta = clip.get("render_meta") or {}
     start, end = float(clip["start_s"]), float(clip["end_s"])
     request = {"start_s": start, "end_s": end, "language": clip["language"], "platform": platform, "crop": style.get("crop"),
                "audio": style.get("audio"), "hook_text": hook_text, "emphasis": [],
+               "hook_show_s": float(meta.get("hook_for_s") or get_setting(conn, "hook_show_s") or 0) or None,   # this clip's own hook time, else the global one; none = automatic
+               "hook_from_s": meta.get("hook_from_s"), "hook_position": meta.get("hook_position"),
                "min_s": float(get_setting(conn, "clip_min_duration_s"))}      # tightening never takes the clip below the campaign minimum
     try:
         request["speaker_names"] = {str(k): str(v) for k, v in (transcripts.load(conn, source["id"]).get("speakers") or {}).items()}
@@ -525,6 +552,19 @@ def stage_render(conn, job: dict) -> Decimal:
     out = storage.path(key)
     words = _words(conn, source)
     render_clip = _render_request(conn, clip, source, platform, meta.get("hook_text"))
+    render_clip["min_s"] = brief_wiring.min_clip_s(version["rules_json"], render_clip["min_s"])   # the brief's own minimum length (brief_spec)
+    if meta.get("layout") in layouts.KINDS:
+        render_clip["layout"] = meta["layout"]       # the owner's pick for this clip; without one the render suggests
+    render_clip["layout_hints"] = " ".join(brief_wiring.edit_style(version["rules_json"]))    # "split screens and over-the-top reactions work"
+    render_clip["feed"] = layouts.pick_feed(config.data_dir() / "feeds", str(clip["id"]))     # a second feed (gameplay, a reaction file) when the owner added one
+    needed = brand_assets.missing(conn, campaign["id"], version["rules_json"])   # the brief asks for a logo / end card / overlay and none is attached
+    if needed:
+        raise_alert(conn, owner, "brand_asset_missing", "block", "clips", clip["id"], f"{campaign['name']}: {brand_assets.missing_sentence(needed)} The clip is blocked.")
+        raise AppError(brand_assets.missing_sentence(needed), "brand_asset_missing")
+    attached = brand_assets.for_render(conn, campaign["id"])
+    render_clip["brand_assets"] = attached
+    account_row = conn.execute("select niche from accounts where id = %s", (account_id,)).fetchone() if account_id else None
+    meta["account_warnings"] = brief_wiring.account_warnings(version["rules_json"], account_row)   # shown to the owner before posting
     story = _story(conn, clip, campaign, version, words)
     if story:
         render_clip["story"] = story
@@ -546,17 +586,20 @@ def stage_render(conn, job: dict) -> Decimal:
         caption, hashtags, mentions = build_caption(disclosure["caption_text"], meta.get("hook_text") or "", version["rules_json"])
     try:   # the gate only reports: a failure here must never stop the render
         gate = quality_gate.run(Path(str(out)), words, float(clip["start_s"]), float(clip["end_s"]), language=clip["language"], caption=caption,
-                                disclosure=None if disclosure.get("label_off") else disclosure.get("caption_text"), niche=media.NICHE_OF_CROP.get(render_clip.get("crop")))
+                                disclosure=None if disclosure.get("label_off") else disclosure.get("caption_text"), niche=media.NICHE_OF_CROP.get(render_clip.get("crop")),
+                                brand=brand_assets.compliance(brand_assets.requirements(version["rules_json"]), attached, result.get("brand_assets")))
     except Exception:
         gate = None
     meta["gate"] = gate
+    meta["brand_assets"] = result.get("brand_assets") or []   # what the render laid on the picture (id, box, window, key colour)
     credit = music.credit_line(result.get("music"))
     if credit and credit not in caption and not meta.get("caption_edited"):
         caption = caption + "\n" + credit
     meta["music"] = result.get("music") or ({"track_id": None, "skipped": bed.get("skipped")} if bed else None)
     meta.update(loudness_target_lufs=result.get("loudness_target"), music_credit_in_caption=bool(credit and credit in caption))
     meta.update(template_id=template["id"], template_version=template["version"], encoder=result["encoder"], encodes=result["encodes"],
-                reframe=result["reframe"], loudness_normalised=result["loudness_normalised"], overlay_burned=True,
+                reframe=result["reframe"], layout_used=result.get("layout"), layout_suggested=result.get("layout_suggested"),
+                layout_fallback=result.get("layout_fallback"), layout_problems=result.get("layout_problems"), loudness_normalised=result["loudness_normalised"], overlay_burned=True,
                 captions=result["captions"], zooms=result.get("zooms", 0), caption_language=clip["language"],
                 disclosure_template_id=str(disclosure["id"]) if disclosure.get("id") else None, cover_key=cover_key)
     conn.execute(
@@ -582,7 +625,8 @@ def stage_captions(conn, job: dict) -> Decimal:
 def run_compliance(conn, clip: dict, campaign: dict, version: dict) -> tuple[dict, Decimal]:
     template = disclosure_for(conn, campaign, version, clip["language"]) or {}
     category = conn.execute("select banned_words from categories where id = %s", (campaign["category_id"],)).fetchone()
-    limits = {"min_s": get_setting(conn, "clip_min_duration_s"), "max_s": get_setting(conn, "clip_max_duration_s")}
+    limits = {"min_s": brief_wiring.min_clip_s(version["rules_json"], get_setting(conn, "clip_min_duration_s")),
+              "max_s": get_setting(conn, "clip_max_duration_s")}
     report, cost = agent_c.run(conn, registry, clip, template, limits, (category or {}).get("banned_words") or [],
                                version["rules_json"].get("content_rules") or [],
                                (clip["render_meta"] or {}).get("hook_text") or "", clip["owner_operator_id"],
