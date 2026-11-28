@@ -59,3 +59,34 @@ Status: `verified` = measured on the real system, `hypothesis` = plausible cause
 - Problem: the same kind of choice (for example hook time) exists at two levels without a stated rule for which wins; some choices have no level at all; some are invisible. The owner cannot predict what will happen to a clip or where to change it.
 - Questions to settle in a design session (not now): which level owns which decision (global, campaign, account, clip), one place in the UI that shows the effective value and where it comes from ("music: automatic, off for speech-heavy clips, set by: default"), which automatic decisions need an override, and which hidden adapter settings need a screen.
 - Status: open, design
+
+## Round 1 of the blind-ish comparison, read in Chrome on 2026-11-29 (Max Amini stand-up, 33 min). Read-only; nothing was changed or downloaded.
+
+Reference facts about OpusClip for this video (from the project page): 31 clips in the list, each with a virality score from 99 down to 89 and a descriptive title ("A Surprise Proposal Takes an Unexpected Turn on Stage"), lengths in the first row 19 to 54 s, a boxed headline at the top of each clip written in an editor's third-person voice ("THIS PROPOSAL CAME WITH UNEXPECTED CONDITIONS", "A MOUNTAIN MEAL BECAME A MARRIAGE", "IS HE HER DATE, DAD, OR FUTURE HUSBAND?", "HER JEALOUSY EXPOSES THE JUST-FRIENDS ACT"), captions with a highlighted word, framing that changes per clip (one clip shows a two-person stacked layout), an "Edited" tag, search by keyword or moment, Post button, credit counter (their processing cost 33 credits).
+
+Ours for the same video: 7 clips ready (one extra archived duplicate), each 47 to 59 s, spread over the video (starts at 328, 519, 554, 998, 1375, 1713, 1890 s). Hooks on screen are the speaker's own words ("She followed me to Palestine", "Convert to Islam tonight or no proposal", "Indians are so nice", "You need to fuck him more 100%"). Moments overlap with Opus' by topic at least twice (the Palestine meeting, the Vancouver story); timestamps of Opus clips were not read, so the overlap is by title only.
+
+### P12. The source video's own burned-in subtitles stay in our clips and double with our captions
+- Evidence: in the review screen of clip 1 a condensed grey subtitle line from the source ("I'M GONNA GIVE YOU THE RECIPE") sits at the bottom, cut off at the edges, while our own caption ("recipe here.") is in the middle. verified on one clip, visually
+- No step detects hard-coded subtitles in the source. hypothesis (not searched in code)
+- Status: open
+
+### P13. Our hook is a quote; Opus' hook is a narrated headline about the tension of the story
+- Evidence: the list above. This is what the owner asked for earlier ("an angle in the editor's voice, not a quote"). The angle arm was tried in the hook bake-off and invented claims, so it was not adopted. verified difference, the right fix is open
+- Status: open
+
+### P14. The "Why this moment" text in the review screen shows an unrelated "Hook: 3 things nobody says about your husband's future" next to a clip whose real on-screen hook is "You need to fuck him more 100%"
+- Evidence: review screen, clip 1. The old suggested hook text from the hooks table is still shown as the hook. verified, source of the string not traced
+- The same text says the moment "ends abruptly into a new story": the engine knows the clip ends badly and still ships it. verified quote
+- Status: open
+
+### P15. Review screen: the metadata block overlaps the bottom of the video and the source subtitles, hard to read
+- Evidence: screenshot of /review at desktop width. verified visually
+- Status: open (UI)
+
+### P16. Clip lengths are almost all 47 to 59 s; Opus varies 19 to 54 s
+- Evidence: DB for the run. The length range is decided by the engine and the campaign minimum and maximum; whether a stronger shorter cut exists for each moment was not tested. hypothesis
+- Status: open
+
+### P17. No ranked list with a score and a descriptive title per clip
+- Opus shows 31 clips sorted by a score with a title each; ours shows one clip at a time (1 of 7) with a "Strong hook" label. The swipe flow is by design (decision 31), but the owner cannot see the whole batch at once. open, design
