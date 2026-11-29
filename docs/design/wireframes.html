@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipMind wireframes: spine, controls, clip modal (2026-11-29)</title>
+<style>
+:root{--bg:#F3F3EF;--surface:#fff;--line:#DCDCD5;--fg:#0E0E10;--muted:#5C5C66;--accent:#CCF24A;--ink:#0E0E10;--on-ink:#fff;--danger:#B4321A;--danger-fill:#FDE7E1;--warn:#6B4300;--warn-fill:#FFF1D6;--ok:#2D3A06;--ok-fill:#EEF8D2;--info:#1F4E99;--info-fill:#E3EEFF;--r:18px}
+*{box-sizing:border-box}
+body{margin:0;background:#e6e6e0;color:var(--fg);font:15px/1.4 Inter,"IBM Plex Sans Arabic",system-ui,Tahoma,sans-serif}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+.top{position:sticky;top:0;z-index:9;background:var(--ink);color:#fff;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.top a{color:#fff;opacity:.75;text-decoration:none;font-size:13px}.top a:hover{opacity:1}
+.top button{margin-inline-start:auto;background:var(--accent);color:#0E0E10;border:0;border-radius:99px;padding:7px 16px;font-weight:700;cursor:pointer}
+main{max-width:1500px;margin:0 auto;padding:20px}
+section{margin:0 0 56px}
+section>h2{font-size:26px;margin-bottom:4px}
+section>p.lead{margin:0 0 18px;color:#444;max-width:860px}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.col{width:390px}
+.note{margin-top:10px;font-size:13px;color:#333;background:#fff8c9;border-radius:10px;padding:9px 12px;border:1px solid #e6dc8a}
+.note b{display:block;margin-bottom:2px}
+.cap{font-weight:700;margin:0 0 8px;font-size:14px}
+/* phone */
+.ph{width:390px;height:780px;background:var(--bg);border-radius:34px;border:8px solid #111;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.ph.dark{background:#000;color:#fff}
+.scroll{flex:1;overflow:hidden;padding:14px 16px 90px}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.logo{width:26px;height:26px;border-radius:8px;background:var(--ink);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:13px}
+.wm{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:20px}
+.bell{margin-inline-start:auto;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:16px}
+h3.t{font-size:26px;margin:4px 0 4px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 12px}
+.nav{position:absolute;inset-inline:12px;bottom:12px;height:58px;background:var(--ink);border-radius:30px;display:flex;align-items:center;justify-content:space-around;color:#fff;font-size:18px}
+.nav i{font-style:normal;opacity:.7}.nav i.on{opacity:1;background:#fff;color:#000;border-radius:50%;width:40px;height:40px;display:grid;place-items:center}
+.nav i.plus{background:var(--accent);color:#000;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;font-weight:700;opacity:1;font-size:24px}
+.nav i small{position:absolute;margin:-26px -26px 0 0;background:var(--accent);color:#000;border-radius:9px;font-size:10px;padding:1px 5px;font-weight:700}
+.card{background:var(--surface);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card.ink{background:var(--ink);color:#fff}
+.btn{display:block;width:100%;text-align:center;border:0;border-radius:99px;padding:13px;font-weight:700;font-size:15px;background:var(--accent);color:#000}
+.btn.ghost{background:#fff;border:1px solid var(--line)}
+.btn.sm{display:inline-block;width:auto;padding:8px 16px;font-size:13px}
+.chip{display:inline-block;border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font-size:13px;font-weight:600;margin:0 6px 6px 0}
+[dir=rtl] .chip{margin:0 0 6px 6px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.ok{background:var(--ok-fill);color:var(--ok);border-color:transparent}
+.chip.warn{background:var(--warn-fill);color:var(--warn);border-color:transparent}
+.chip.bad{background:var(--danger-fill);color:var(--danger);border-color:transparent}
+.chip.info{background:var(--info-fill);color:var(--info);border-color:transparent}
+.lbl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 6px}
+.field{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:#777;font-size:14px}
+.seg{display:flex;background:#e9e9e3;border-radius:99px;padding:3px}
+.seg span{flex:1;text-align:center;padding:7px 4px;border-radius:99px;font-size:12px;font-weight:700;color:#555}
+.seg span.on{background:#fff;color:#000;box-shadow:0 1px 2px #0002}
+.thumb{width:56px;height:74px;border-radius:12px;background:linear-gradient(160deg,#2a2e35,#0E0E10);flex:none;position:relative;overflow:hidden}
+.thumb:after{content:"";position:absolute;inset-inline:6px;bottom:8px;height:6px;border-radius:3px;background:var(--accent);opacity:.9}
+.proj{display:flex;gap:12px;align-items:center;background:#fff;border-radius:var(--r);padding:10px;margin-bottom:10px}
+.proj .m{flex:1;min-width:0}.proj b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj small{color:var(--muted);font-size:12.5px;display:block}
+.pips{display:flex;gap:3px;margin:6px 0 3px}.pips i{flex:1;height:5px;border-radius:3px;background:#e1e1da}.pips i.d{background:var(--ink)}.pips i.a{background:var(--accent);outline:1px solid var(--ink)}
+.rule{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.rule:first-child{border-top:0}
+.rule .m{flex:1;min-width:0}.rule b{font-size:14px}.rule small{display:block;color:var(--muted);font-size:12.5px}
+.src{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;background:#eee;color:#555;margin-inline-start:6px}
+.src.you{background:var(--info-fill);color:var(--info)}.src.lock{background:var(--warn-fill);color:var(--warn)}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--accent);outline:1px solid #0003;position:relative;flex:none}
+.sw:after{content:"";position:absolute;inset-block:3px;inset-inline-end:3px;width:22px;height:22px;border-radius:50%;background:#000}
+.sw.x{background:#ccc}.sw.x:after{inset-inline-end:auto;inset-inline-start:3px}
+.sheet{position:absolute;inset-inline:0;bottom:0;background:var(--bg);border-radius:26px 26px 0 0;padding:10px 16px 24px;box-shadow:0 -10px 30px #0006}
+.grab{width:42px;height:5px;border-radius:3px;background:#bbb;margin:0 auto 12px}
+.scrim{position:absolute;inset:0;background:#0007}
+.big{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:34px;letter-spacing:-.02em}
+.rank{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--accent);display:grid;place-items:center;font-weight:800;flex:none}
+.bar{height:8px;border-radius:4px;background:#e1e1da;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+/* video screens */
+.vid{position:absolute;inset:0;background:radial-gradient(120% 60% at 50% 25%,#3a3f48,#050506)}
+.vtop{position:absolute;inset-inline:0;top:12px;padding:0 10px;display:flex;gap:6px;overflow:hidden}
+.vtop .chip{background:#0009;color:#fff;border-color:#fff3;margin:0}
+.rail{position:absolute;inset-inline-end:10px;bottom:150px;display:flex;flex-direction:column;gap:10px}
+.rail i{width:44px;height:44px;border-radius:50%;background:#0008;border:1px solid #fff3;display:grid;place-items:center;font-style:normal;color:#fff}
+.rail i.ok{background:var(--accent);color:#000}.rail i.no{border-color:#E8492B;color:#ff9a86}
+.cap2{position:absolute;inset-inline:16px;bottom:96px;padding-inline-end:60px;font-size:14px}
+.cap2 .h{font-weight:700;font-size:15px;margin-bottom:3px}
+.cap2 small{opacity:.8;display:block}
+.score{display:flex;align-items:center;gap:14px}
+.ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--ink) 0 88%,#e1e1da 0);display:grid;place-items:center;flex:none}
+.ring b{width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;font-family:"Space Grotesk";font-size:26px}
+.crit{margin:9px 0}.crit .l{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:3px}
+.crit small{color:var(--muted);font-size:12.5px;display:block;margin-top:3px}
+table.t{border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:13.5px;width:100%;max-width:1100px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top}
+table.t th{background:var(--ink);color:#fff}
+.legend{font-size:13px;color:#333;max-width:860px}
+.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.flow span{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:600;font-size:13px}
+.flow em{font-style:normal;opacity:.5}
+.asktag{display:inline-block;background:#B4321A;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;margin-inline-end:6px}
+</style>
+</head>
+<body>
+<div class="top">
+  <b>ClipMind wireframes</b>
+  <a href="#new">1 New project</a><a href="#home">2 Home</a><a href="#explore">3 Explore</a><a href="#recipe">4 Recipe and controls</a><a href="#clip">5 Clip modal</a><a href="#wait">6 Waiting states</a><a href="#levels">7 Where settings live</a>
+  <button id="lang" type="button">العربية</button>
+</div>
+<main>
+
+<!-- ============ 1 NEW PROJECT ============ -->
+<section id="new">
+  <h2><t en="1. New project: one flow, no redirect" ar="١. مشروع جديد: مسار واحد بدون تنقّل"></t></h2>
+  <p class="lead"><t en="The big plus opens this sheet from anywhere. Campaign, video and Recipe on one screen; Create is always visible. The campaign can be created right here (paste, link or the browser clipper). After Create you stay where you were and a new project row appears with its waiting state." ar="زر + الكبير يفتح هذه الورقة من أي شاشة. الحملة والفيديو والوصفة في شاشة واحدة، وزر الإنشاء ظاهر دائماً. يمكن إنشاء الحملة هنا مباشرة (لصق أو رابط أو إضافة المتصفح). بعد الإنشاء تبقى في مكانك ويظهر صف المشروع الجديد بحالة الانتظار."></t></p>
+  <div class="row">
+    <div class="col">
+      <p class="cap"><t en="A. Default (Auto)" ar="أ. الوضع الافتراضي (تلقائي)"></t></p>
+      <div class="ph"><div class="scroll" style="opacity:.35"></div><div class="scrim"></div>
+        <div class="sheet" style="top:46px;display:flex;flex-direction:column">
+          <div class="grab"></div>
+          <div class="head" style="margin-bottom:4px"><h3 style="font-size:22px"><t en="New project" ar="مشروع جديد"></t></h3><span class="bell" style="width:32px;height:32px">✕</span></div>
+          <div class="lbl" style="margin-top:6px"><t en="Campaign" ar="الحملة"></t></div>
+          <div><span class="chip on">Jake Maddock’s clips</span><span class="chip">AWWAL MARRA</span><span class="chip">BEN LAMM</span><span class="chip" style="border-style:dashed">＋ <t en="New campaign" ar="حملة جديدة"></t></span><span class="chip" style="background:transparent">🧪 <t en="Practice" ar="تجريبي"></t></span></div>
+          <div class="card" style="padding:10px 12px;margin:2px 0 0;background:var(--ok-fill)"><small><b><t en="Rules OK to start" ar="القواعد جاهزة"></t></b> · $2.00 / 1,000 <t en="views" ar="مشاهدة"></t> · <t en="min 600 views" ar="الحد الأدنى ٦٠٠ مشاهدة"></t> · <t en="20 days left" ar="باقي ٢٠ يوماً"></t></small></div>
+          <div class="lbl"><t en="Video" ar="الفيديو"></t></div>
+          <div class="field">🔗 <t en="Paste a link (YouTube, Drive, Dropbox)" ar="الصق رابطاً (يوتيوب، درايف، دروبوكس)"></t></div>
+          <div style="text-align:center;color:var(--muted);font-size:12px;margin:5px 0"><t en="or" ar="أو"></t> <b style="color:#000"><t en="Choose a file from this device" ar="اختر ملفاً من هذا الجهاز"></t></b></div>
+          <div class="lbl"><t en="Recipe" ar="الوصفة"></t></div>
+          <div class="card" style="display:flex;align-items:center;gap:10px;padding:12px;margin:0"><div class="m" style="flex:1"><b><t en="Auto" ar="تلقائي"></t></b><small style="display:block;color:var(--muted);font-size:12.5px"><t en="Podcast · about 12 clips · 20 to 60 s · captions and hook on" ar="بودكاست · نحو ١٢ مقطعاً · من ٢٠ إلى ٦٠ ث · ترجمة وجملة افتتاح"></t></small></div><span style="color:var(--muted)">›</span></div>
+          <div style="flex:1"></div>
+          <button class="btn" type="button" style="opacity:.45"><t en="Create project" ar="إنشاء المشروع"></t></button>
+          <p style="text-align:center;font-size:12px;color:var(--muted);margin:6px 0 0"><t en="Clips show up one by one as they are ready" ar="تظهر المقاطع واحداً تلو الآخر عند جاهزيتها"></t></p>
+        </div>
+      </div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="Create stays grey until a campaign and a video are set; when ready it turns lime, the one primary action. The Recipe row shows the effective choice in one line, never a blank page." ar="يبقى الزر رمادياً حتى تحديد الحملة والفيديو، ثم يصبح ليموني وهو الإجراء الرئيسي الوحيد. صف الوصفة يعرض الاختيار الفعلي في سطر واحد."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="B. New campaign, inline" ar="ب. حملة جديدة داخل نفس الشاشة"></t></p>
+      <div class="ph"><div class="scroll" style="opacity:.35"></div><div class="scrim"></div>
+        <div class="sheet" style="top:46px">
+          <div class="grab"></div>
+          <div class="head" style="margin-bottom:4px"><h3 style="font-size:22px"><t en="New project" ar="مشروع جديد"></t></h3><span class="bell" style="width:32px;height:32px">✕</span></div>
+          <div class="lbl" style="margin-top:6px"><t en="Campaign" ar="الحملة"></t></div>
+          <div><span class="chip">Jake Maddock’s clips</span><span class="chip on">＋ <t en="New campaign" ar="حملة جديدة"></t></span></div>
+          <div class="card" style="padding:12px;margin:2px 0 0">
+            <div class="seg"><span class="on"><t en="Paste brief" ar="لصق الوصف"></t></span><span><t en="Link" ar="رابط"></t></span><span><t en="Screenshot" ar="لقطة شاشة"></t></span></div>
+            <div class="field" style="height:84px;margin-top:10px"><t en="Paste the brief text here" ar="الصق نص الوصف هنا"></t></div>
+            <p style="font-size:12px;color:var(--muted);margin:8px 0 0"><t en="Using the browser clipper? The brief arrives here by itself." ar="تستخدم إضافة المتصفح؟ يصل الوصف إلى هنا تلقائياً."></t></p>
+          </div>
+          <div class="card" style="padding:10px 12px;margin:10px 0 0;background:var(--info-fill)"><small><b><t en="We read the brief" ar="قرأنا الوصف"></t></b><br>$3.00 / 1,000 · <t en="2,000 views minimum" ar="الحد الأدنى ٢٠٠٠ مشاهدة"></t> · <t en="Logo required" ar="الشعار إلزامي"></t> · <t en="#ad required" ar="وسم #ad إلزامي"></t> · <a style="text-decoration:underline"><t en="Check rules" ar="راجع القواعد"></t></a></small></div>
+          <div class="lbl"><t en="Video" ar="الفيديو"></t></div>
+          <div class="field">🔗 <t en="Paste a link" ar="الصق رابطاً"></t></div>
+          <div class="lbl"><t en="Recipe" ar="الوصفة"></t></div>
+          <div class="card" style="padding:12px;margin:0"><b><t en="Auto" ar="تلقائي"></t></b> ›</div>
+          <button class="btn" type="button" style="margin-top:14px"><t en="Create project" ar="إنشاء المشروع"></t></button>
+        </div>
+      </div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="Creating the campaign no longer sends you to a campaign page. The brief is read in place and the rules show before you commit. Practice stays here as a small chip, not a third tab." ar="إنشاء الحملة لا ينقلك إلى صفحة الحملة. يُقرأ الوصف في مكانه وتظهر القواعد قبل الالتزام. التجريبي يبقى شريحة صغيرة وليس تبويباً ثالثاً."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="C. After Create (stay where you were)" ar="ج. بعد الإنشاء (تبقى في مكانك)"></t></p>
+      <div class="ph"><div class="scroll">
+        <div class="head"><div class="logo">C</div><span class="wm">ClipMind</span><span class="bell">🔔</span></div>
+        <div class="proj" style="outline:2px solid var(--accent)"><div class="thumb"></div><div class="m"><b>Jake Maddock · episode 41</b><small>Jake Maddock’s clips</small><div class="pips"><i class="a"></i><i></i><i></i><i></i></div><small><t en="Getting the video" ar="جارٍ جلب الفيديو"></t></small></div></div>
+        <div class="card"><small><t en="Project created. Come back any time; you can close the app." ar="تم إنشاء المشروع. يمكنك الرجوع في أي وقت أو إغلاق التطبيق."></t></small></div>
+        <p style="color:var(--muted);font-size:13px"><t en="(the rest of the screen is unchanged)" ar="(بقية الشاشة كما هي)"></t></p>
+      </div>
+      <div class="nav"><i class="on">⌂</i><i>⌕</i><i class="plus">+</i><i>▶</i><i>☺</i></div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="No redirect. The new project is the first row with its waiting state; one toast says it was created. Tapping the row opens the project page." ar="لا تحويل. المشروع الجديد أول صف بحالة الانتظار، وإشعار واحد يؤكد الإنشاء. الضغط على الصف يفتح صفحة المشروع."></t></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 HOME ============ -->
+<section id="home">
+  <h2><t en="2. Home: projects, with what needs you on top" ar="٢. الرئيسية: المشاريع وما يحتاجك في الأعلى"></t></h2>
+  <p class="lead"><t en="Question for the owner (assumed answer drawn here): in the first second you need to see WHAT TO DO NOW (clips waiting for your swipe) and WHAT IS RUNNING. Money is one thin line, shown only when it has a real number. Campaigns become a filter row, not a second list. Story rings, the second ‘Needs you’ block and the ‘Your videos’ block are removed: they all become projects." ar="سؤال للمالك (الجواب المفترض مرسوم هنا): في الثانية الأولى تريد أن ترى ماذا تفعل الآن (مقاطع تنتظر سحبتك) وما الذي يعمل. المال سطر رفيع يظهر فقط عندما يكون الرقم حقيقياً. الحملات تصبح صف تصفية وليست قائمة ثانية. حلقات القصص وكتلة «يحتاجك» الثانية وكتلة «فيديوهاتك» تُحذف وتصبح كلها مشاريع."></t></p>
+  <div class="row">
+    <div class="col">
+      <p class="cap"><t en="A. Normal day" ar="أ. يوم عادي"></t></p>
+      <div class="ph"><div class="scroll">
+        <div class="head"><div class="logo">C</div><span class="wm">ClipMind</span><span class="bell">🔔</span></div>
+        <div class="card ink" style="padding:16px"><small style="opacity:.7"><t en="NEXT" ar="التالي"></t></small><div class="big" style="font-size:28px;margin:2px 0 4px"><t en="14 clips wait for you" ar="١٤ مقطعاً بانتظارك"></t></div><small style="opacity:.8"><t en="Swipe right to post, left to skip." ar="اسحب لليمين للنشر ولليسار للتخطي."></t></small><button class="btn" type="button" style="margin-top:12px"><t en="Review 14 clips" ar="راجع ١٤ مقطعاً"></t></button></div>
+        <div class="card" style="padding:10px 12px;display:flex;gap:8px;align-items:center;background:var(--danger-fill)"><small style="color:var(--danger);flex:1"><b><t en="1 clip blocked:" ar="مقطع واحد موقوف:"></t></b> <t en="shorter than the campaign minimum" ar="أقصر من الحد الأدنى للحملة"></t></small><b>›</b></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 6px"><h3 style="font-size:19px"><t en="Projects" ar="المشاريع"></t></h3><small style="color:var(--muted)"><t en="This week" ar="هذا الأسبوع"></t> · <b style="color:#000">$14.20</b></small></div>
+        <div style="white-space:nowrap;overflow:hidden"><span class="chip on"><t en="All" ar="الكل"></t></span><span class="chip">Jake M.</span><span class="chip">AWWAL</span><span class="chip">BEN L.</span></div>
+        <div class="proj"><div class="thumb"></div><div class="m"><b>Jake Maddock · episode 41</b><small>Jake Maddock’s clips</small><div class="pips"><i class="d"></i><i class="d"></i><i class="d"></i><i class="a"></i><i></i><i></i><i></i></div><small><b style="color:#000">3 <t en="of 7 clips ready" ar="من ٧ مقاطع جاهزة"></t></b></small></div><span class="chip info" style="margin:0"><t en="Making" ar="قيد العمل"></t></span></div>
+        <div class="proj"><div class="thumb"></div><div class="m"><b>Max Amini · stand-up</b><small>AWWAL MARRA</small><small><t en="15 clips · 7 approved" ar="١٥ مقطعاً · ٧ موافق عليها"></t></small></div><span class="chip ok" style="margin:0"><t en="Review" ar="مراجعة"></t></span></div>
+        <div class="proj"><div class="thumb"></div><div class="m"><b>Colossal · Ben Lamm</b><small>BEN LAMM</small><small><t en="4 posted · ~$9.80 so far" ar="٤ منشورة · نحو ٩٫٨٠$ حتى الآن"></t></small></div><span class="chip" style="margin:0"><t en="Posted" ar="منشور"></t></span></div>
+      </div>
+      <div class="nav"><i class="on">⌂</i><i>⌕</i><i class="plus">+</i><i>▶<small>14</small></i><i>☺</i></div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="One list, one noun: Project (like OpusClip’s project list). Each row says one state in one word and one fact (3 of 7, 15 clips, 4 posted). The top card is the single primary action. Alerts appear only if something is blocked, as one row." ar="قائمة واحدة واسم واحد: المشروع (مثل قائمة مشاريع أوبس كليب). كل صف يذكر حالة واحدة بكلمة واحدة وحقيقة واحدة. البطاقة العليا هي الإجراء الرئيسي الوحيد. التنبيه يظهر فقط عند وجود شيء موقوف، كصف واحد."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="B. Nothing yet (first run)" ar="ب. لا شيء بعد (أول استخدام)"></t></p>
+      <div class="ph"><div class="scroll">
+        <div class="head"><div class="logo">C</div><span class="wm">ClipMind</span><span class="bell">🔔</span></div>
+        <div class="card" style="padding:22px 18px;text-align:center"><div class="big" style="font-size:26px"><t en="Make your first project" ar="أنشئ مشروعك الأول"></t></div><p class="sub" style="margin:8px 0 14px"><t en="Pick a paid campaign, add a video, and we find the best moments." ar="اختر حملة مدفوعة وأضف فيديو وسنجد أفضل اللحظات."></t></p><button class="btn" type="button">＋ <t en="New project" ar="مشروع جديد"></t></button><button class="btn ghost" type="button" style="margin-top:8px"><t en="See the best campaigns for you" ar="شاهد أفضل الحملات لك"></t></button></div>
+      </div>
+      <div class="nav"><i class="on">⌂</i><i>⌕</i><i class="plus">+</i><i>▶</i><i>☺</i></div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="The empty state has two doors only: start a project, or go see what pays." ar="الحالة الفارغة فيها بابان فقط: ابدأ مشروعاً أو شاهد ما يدفع."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="Removed from Home / moved" ar="ما أُزيل من الرئيسية أو نُقل"></t></p>
+      <table class="t"><tr><th><t en="Was on Home" ar="كان في الرئيسية"></t></th><th><t en="Now" ar="الآن"></t></th></tr>
+      <tr><td><t en="Story rings" ar="حلقات القصص"></t></td><td><t en="Campaign filter chips" ar="شرائح تصفية الحملات"></t></td></tr>
+      <tr><td><t en="‘Needs you’ block" ar="كتلة «يحتاجك»"></t></td><td><t en="Top card + one blocked row" ar="البطاقة العليا + صف الموقوف"></t></td></tr>
+      <tr><td><t en="‘Your videos’ progress" ar="تقدّم «فيديوهاتك»"></t></td><td><t en="Project rows (3 of 7)" ar="صفوف المشاريع (٣ من ٧)"></t></td></tr>
+      <tr><td><t en="Net pay per hour card" ar="بطاقة صافي الأجر بالساعة"></t></td><td><t en="One line ‘This week $’; detail in You > Earnings" ar="سطر واحد «هذا الأسبوع»؛ والتفاصيل في أنت > الأرباح"></t></td></tr>
+      <tr><td><t en="Campaign list rows" ar="صفوف قائمة الحملات"></t></td><td><t en="Campaign page via the filter chip long-press or Explore" ar="صفحة الحملة من الشريحة (ضغطة مطوّلة) أو من استكشاف"></t></td></tr></table>
+      <div class="note"><span class="asktag">ASK</span><t en="Owner: is ‘what to do now’ the right first second, or do you want money first? (one question; both layouts use the same parts)" ar="للمالك: هل «ماذا أفعل الآن» هو الصحيح في الثانية الأولى أم تريد المال أولاً؟ (سؤال واحد، والتصميمان من نفس الأجزاء)"></t></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3 EXPLORE ============ -->
+<section id="explore">
+  <h2><t en="3. Explore: the best 5 for you" ar="٣. استكشاف: أفضل ٥ لك"></t></h2>
+  <p class="lead"><t en="Default view is five cards ranked by estimated NET pay per hour of your time (rate x chance to reach the minimum x clips you can make, minus the work). Two questions (language, niche) on top; everything else (search, sort, table, hidden ones, Inbox) behind one ‘More’ button. Every card says why it ranks and how sure we are." ar="العرض الافتراضي خمس بطاقات مرتبة حسب صافي الأجر المقدّر لكل ساعة من وقتك (السعر × احتمال بلوغ الحد الأدنى × عدد المقاطع الممكنة، بعد خصم الجهد). سؤالان في الأعلى (اللغة والتخصص) وكل شيء آخر (بحث، ترتيب، جدول، المخفي، الوارد) خلف زر «المزيد». كل بطاقة تقول لماذا ترتيبها وما مدى ثقتنا."></t></p>
+  <div class="row">
+    <div class="col">
+      <p class="cap"><t en="A. Default" ar="أ. الافتراضي"></t></p>
+      <div class="ph"><div class="scroll">
+        <div class="head"><div class="logo">C</div><span class="wm">ClipMind</span><span class="bell">🔔</span></div>
+        <h3 class="t"><t en="Best 5 for you" ar="أفضل ٥ لك"></t></h3>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span class="chip on">🌐 <t en="Arabic + English" ar="عربي + إنجليزي"></t> ▾</span><span class="chip on"><t en="Podcast, Streams" ar="بودكاست، بث"></t> ▾</span><span class="chip" style="margin-inline-start:auto"><t en="More" ar="المزيد"></t> ⋯</span></div>
+        <div class="proj" style="align-items:flex-start"><span class="rank">1</span><div class="m"><b style="white-space:normal">Jake Maddock’s clips</b><small>Content Rewards · <t en="20 days left" ar="باقي ٢٠ يوماً"></t></small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="chip ok" style="margin:0">✓ <t en="Fits Arabic clips" ar="يناسب المقاطع العربية"></t></span><span class="chip" style="margin:0">$2.00 / 1k</span><span class="chip" style="margin:0">90% <t en="reach minimum" ar="يبلغون الحد الأدنى"></t></span></div></div><div style="text-align:end"><div class="big" style="font-size:24px">~$11</div><small style="color:var(--muted)"><t en="per hour" ar="في الساعة"></t></small><br><small class="chip warn" style="margin:4px 0 0;padding:2px 8px"><t en="low confidence" ar="ثقة منخفضة"></t></small></div></div>
+        <div class="proj" style="align-items:flex-start"><span class="rank">2</span><div class="m"><b style="white-space:normal">$20,000 Social Media Justice</b><small>Content Rewards · <t en="no end date" ar="بلا تاريخ انتهاء"></t></small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="chip" style="margin:0">$3.00 / 1k</span><span class="chip warn" style="margin:0">27% <t en="reach minimum" ar="يبلغون الحد الأدنى"></t></span></div></div><div style="text-align:end"><div class="big" style="font-size:24px">~$8</div><small style="color:var(--muted)"><t en="per hour" ar="في الساعة"></t></small></div></div>
+        <div class="proj" style="align-items:flex-start"><span class="rank">3</span><div class="m"><b style="white-space:normal">Joey x Streetbike Tommy</b><small>Content Rewards · <t en="31 days left" ar="باقي ٣١ يوماً"></t></small></div><div style="text-align:end"><div class="big" style="font-size:24px">~$7</div><small style="color:var(--muted)"><t en="per hour" ar="في الساعة"></t></small></div></div>
+        <button class="btn" type="button" style="margin-top:4px"><t en="Start a project with #1" ar="ابدأ مشروعاً مع الأول"></t></button>
+      </div>
+      <div class="nav"><i>⌂</i><i class="on">⌕</i><i class="plus">+</i><i>▶</i><i>☺</i></div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="The number that decides (net pay per hour) is the biggest thing on the card; rate, reach and fit are three small facts. The button feeds New project with that campaign preselected." ar="الرقم الحاسم (صافي الأجر بالساعة) هو الأكبر في البطاقة، والسعر والبلوغ والملاءمة ثلاث حقائق صغيرة. الزر يفتح مشروعاً جديداً والحملة محددة مسبقاً."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="B. ‘More’ sheet" ar="ب. ورقة «المزيد»"></t></p>
+      <div class="ph"><div class="scroll" style="opacity:.3"></div><div class="scrim"></div>
+        <div class="sheet" style="top:150px">
+          <div class="grab"></div>
+          <h3 style="font-size:20px;margin-bottom:8px"><t en="More ways to look" ar="طرق أخرى للبحث"></t></h3>
+          <div class="field">⌕ <t en="Search brands, campaigns, agencies" ar="ابحث عن علامات وحملات ووكالات"></t></div>
+          <div class="lbl"><t en="Sort by" ar="الترتيب"></t></div>
+          <div><span class="chip on"><t en="Net pay per hour" ar="صافي الأجر بالساعة"></t></span><span class="chip"><t en="Ending soon" ar="تنتهي قريباً"></t></span><span class="chip"><t en="New" ar="جديد"></t></span><span class="chip"><t en="Highest rate" ar="أعلى سعر"></t></span></div>
+          <div class="lbl"><t en="Show" ar="عرض"></t></div>
+          <div><span class="chip on"><t en="Top 5" ar="أفضل ٥"></t></span><span class="chip"><t en="All" ar="الكل"></t></span><span class="chip"><t en="Table" ar="جدول"></t></span><span class="chip"><t en="Hidden (1)" ar="المخفي (١)"></t></span></div>
+          <div class="lbl"><t en="Source" ar="المصدر"></t></div>
+          <div><span class="chip on"><t en="Marketplaces" ar="الأسواق"></t></span><span class="chip" style="opacity:.55"><t en="Inbox (soon)" ar="الوارد (قريباً)"></t></span></div>
+          <button class="btn" type="button" style="margin-top:14px"><t en="Show results" ar="اعرض النتائج"></t></button>
+        </div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="Seven controls collapse into one button. Hidden ones keep their reason (‘your clips would rarely reach their minimum’)." ar="سبعة عناصر تحكم تُطوى في زر واحد. المخفي يحتفظ بسببه («مقاطعك نادراً ما تبلغ الحد الأدنى»)."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="C. First time (the two questions)" ar="ج. أول مرة (السؤالان)"></t></p>
+      <div class="ph"><div class="scroll">
+        <div class="head"><div class="logo">C</div><span class="wm">ClipMind</span><span class="bell">🔔</span></div>
+        <h3 class="t"><t en="Two quick questions" ar="سؤالان سريعان"></t></h3>
+        <p class="sub"><t en="Then we show the five best campaigns for you." ar="ثم نعرض لك أفضل خمس حملات."></t></p>
+        <div class="lbl"><t en="Which language do you clip in?" ar="بأي لغة تصنع المقاطع؟"></t></div>
+        <div><span class="chip on"><t en="Arabic" ar="عربي"></t></span><span class="chip on"><t en="English" ar="إنجليزي"></t></span></div>
+        <div class="lbl"><t en="What footage do you enjoy?" ar="أي محتوى تحب العمل عليه؟"></t></div>
+        <div><span class="chip on"><t en="Podcast" ar="بودكاست"></t></span><span class="chip"><t en="Streams" ar="بث مباشر"></t></span><span class="chip"><t en="Gaming" ar="ألعاب"></t></span><span class="chip"><t en="Sports" ar="رياضة"></t></span><span class="chip"><t en="Film & TV" ar="أفلام ومسلسلات"></t></span><span class="chip"><t en="Music" ar="موسيقى"></t></span></div>
+        <button class="btn" type="button" style="margin-top:16px"><t en="Show my best 5" ar="اعرض أفضل ٥ لي"></t></button>
+      </div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="Replaces the nine chips plus a disabled ‘Save’ button. One tap saves and answers at once; the answers stay editable in the two chips on the default screen." ar="يستبدل ٩ شرائح وزر «حفظ» معطّلاً. ضغطة واحدة تحفظ وتجيب معاً، وتبقى الإجابات قابلة للتعديل في الشريحتين بالشاشة الافتراضية."></t></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4 RECIPE ============ -->
+<section id="recipe">
+  <h2><t en="4. Recipe and controls: Auto on top, a control for every decision" ar="٤. الوصفة والتحكم: تلقائي في الأعلى ولكل قرار مفتاح"></t></h2>
+  <p class="lead"><t en="One sheet, used at New project, on the project page and (for one clip) in the clip editor. Auto is a master switch: when on, every row shows what the system chose and why, read-only. Turn Auto off and each row becomes Auto / On / Off or a value. Rows you changed are marked and can reset to Auto." ar="ورقة واحدة تُستخدم عند إنشاء المشروع وفي صفحة المشروع و(لمقطع واحد) في محرر المقطع. تلقائي مفتاح رئيسي: عند تشغيله يعرض كل صف ما اختاره النظام ولماذا، للقراءة فقط. أطفئه فيصبح كل صف تلقائي / تشغيل / إيقاف أو قيمة. الصفوف التي غيّرتها تُعلَّم ويمكن إرجاعها إلى تلقائي."></t></p>
+  <div class="row">
+    <div class="col">
+      <p class="cap"><t en="A. Auto on (default)" ar="أ. تلقائي مفعّل (الافتراضي)"></t></p>
+      <div class="ph"><div class="scroll" style="padding-bottom:20px">
+        <div class="head" style="margin-bottom:6px"><span style="font-size:20px">‹</span><h3 style="font-size:21px"><t en="Recipe" ar="الوصفة"></t></h3></div>
+        <div class="seg" style="margin-bottom:8px"><span class="on"><t en="Podcast" ar="بودكاست"></t></span><span><t en="Stream" ar="بث"></t></span><span><t en="Gaming" ar="ألعاب"></t></span><span><t en="Mine…" ar="وصفاتي…"></t></span></div>
+        <div class="card" style="display:flex;align-items:center;gap:12px;padding:12px"><div class="m" style="flex:1"><b style="font-size:16px"><t en="Auto" ar="تلقائي"></t></b><small style="display:block;color:var(--muted);font-size:12.5px"><t en="The system chooses everything for this video" ar="النظام يختار كل شيء لهذا الفيديو"></t></small></div><div class="sw"></div></div>
+        <div class="card" style="padding:4px 14px;opacity:.95">
+          <div class="lbl" style="margin:8px 0 0"><t en="Find" ar="الاختيار"></t></div>
+          <div class="rule"><div class="m"><b><t en="Number of clips" ar="عدد المقاطع"></t></b><small><t en="About 12 · 33 min video x podcast profile" ar="نحو ١٢ · فيديو ٣٣ د × ملف البودكاست"></t></small></div><span class="chip" style="margin:0"><t en="Auto" ar="تلقائي"></t></span></div>
+          <div class="rule"><div class="m"><b><t en="Clip length" ar="مدة المقطع"></t></b><small><t en="20 to 60 s · campaign allows 15 to 90 s" ar="من ٢٠ إلى ٦٠ ث · الحملة تسمح بـ ١٥ إلى ٩٠ ث"></t></small></div><span class="chip" style="margin:0"><t en="Auto" ar="تلقائي"></t></span></div>
+          <div class="rule"><div class="m"><b><t en="Score cut-off" ar="حد الدرجة"></t></b><small><t en="Keeps the top 45% · 6 hidden, shown in Filtered" ar="يُبقي أفضل ٤٥٪ · ٦ مخفية وتظهر في «المُرشَّح»"></t></small></div><span class="chip" style="margin:0"><t en="Auto" ar="تلقائي"></t></span></div>
+          <div class="lbl" style="margin:8px 0 0"><t en="Edit" ar="التحرير"></t></div>
+          <div class="rule"><div class="m"><b><t en="Tighten pauses" ar="قصّ الفراغات"></t></b><small><t en="On · gaps over 0.6 s removed" ar="مفعّل · حذف الفجوات فوق ٠٫٦ ث"></t></small></div><span class="chip" style="margin:0"><t en="Auto" ar="تلقائي"></t></span></div>
+          <div class="rule"><div class="m"><b><t en="Zoom and camera" ar="التقريب والكاميرا"></t></b><small><t en="Follow the speaker · slow push on punchlines" ar="تتبّع المتحدث · تقريب بطيء عند الإفيه"></t></small></div><span class="chip" style="margin:0"><t en="Auto" ar="تلقائي"></t></span></div>
+          <div class="lbl" style="margin:8px 0 0"><t en="Sound" ar="الصوت"></t></div>
+          <div class="rule"><div class="m"><b><t en="Music" ar="الموسيقى"></t></b><small><t en="Off for speech-heavy clips (5 of 7)" ar="مطفأة للمقاطع الكلامية (٥ من ٧)"></t></small></div><span class="chip" style="margin:0"><t en="Auto" ar="تلقائي"></t></span></div>
+        </div>
+        <button class="btn" type="button"><t en="Done" ar="تم"></t></button>
+      </div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="Rows are read-only while Auto is on, but they still say what will happen and why. Nothing is hidden. Presets on top (Podcast, Stream, Gaming, Mine) are OpusClip’s ‘Recipes’: pick a ready one, no blank page." ar="الصفوف للقراءة فقط أثناء تفعيل تلقائي، لكنها تذكر ما سيحدث ولماذا. لا شيء مخفي. القوالب في الأعلى (بودكاست، بث، ألعاب، وصفاتي) هي «وصفات» أوبس كليب: اختر جاهزة بلا صفحة فارغة."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="B. Auto off: you set values" ar="ب. تلقائي مطفأ: أنت تحدد القيم"></t></p>
+      <div class="ph"><div class="scroll" style="padding-bottom:20px">
+        <div class="head" style="margin-bottom:6px"><span style="font-size:20px">‹</span><h3 style="font-size:21px"><t en="Recipe" ar="الوصفة"></t></h3></div>
+        <div class="card" style="display:flex;align-items:center;gap:12px;padding:12px"><div class="m" style="flex:1"><b style="font-size:16px"><t en="Auto" ar="تلقائي"></t></b><small style="display:block;color:var(--muted);font-size:12.5px"><t en="Off: you choose below" ar="مطفأ: أنت تختار أدناه"></t></small></div><div class="sw x"></div></div>
+        <div class="card" style="padding:4px 14px">
+          <div class="rule" style="display:block"><div style="display:flex;justify-content:space-between"><b><t en="Music" ar="الموسيقى"></t></b><span class="src you"><t en="you set" ar="من اختيارك"></t></span></div><div class="seg" style="margin:6px 0 3px"><span><t en="Auto" ar="تلقائي"></t></span><span class="on"><t en="On" ar="تشغيل"></t></span><span><t en="Off" ar="إيقاف"></t></span></div><small style="color:var(--muted);font-size:12.5px"><t en="On for every clip. Was: Auto (off for speech-heavy)." ar="مفعّلة لكل المقاطع. كانت: تلقائي (مطفأة للكلامي)."></t> <a style="text-decoration:underline"><t en="Reset to Auto" ar="إرجاع إلى تلقائي"></t></a></small></div>
+          <div class="rule" style="display:block"><div style="display:flex;justify-content:space-between"><b><t en="Number of clips" ar="عدد المقاطع"></t></b><span class="src you"><t en="you set" ar="من اختيارك"></t></span></div><div style="display:flex;align-items:center;gap:10px;margin:6px 0 3px"><span class="chip" style="margin:0">−</span><b style="font-size:20px">20</b><span class="chip" style="margin:0">＋</span><span class="chip" style="margin:0 auto 0 0"><t en="Auto" ar="تلقائي"></t></span></div><small style="color:var(--muted);font-size:12.5px"><t en="Auto would make about 12" ar="التلقائي كان سيصنع نحو ١٢"></t></small></div>
+          <div class="rule" style="display:block"><div style="display:flex;justify-content:space-between"><b><t en="Clip length" ar="مدة المقطع"></t></b><span class="src lock">🔒 <t en="campaign rule" ar="قاعدة الحملة"></t></span></div><div class="seg" style="margin:6px 0 3px;opacity:.5"><span class="on">15 – 90 s</span></div><small style="color:var(--muted);font-size:12.5px"><t en="The campaign only accepts 15 to 90 s. You can narrow it inside that range." ar="الحملة تقبل ١٥ إلى ٩٠ ث فقط. يمكنك تضييقها داخل هذا النطاق."></t></small></div>
+          <div class="rule" style="display:block"><div style="display:flex;justify-content:space-between"><b><t en="Brand assets (logo)" ar="عناصر العلامة (الشعار)"></t></b><span class="src lock">🔒 <t en="campaign rule" ar="قاعدة الحملة"></t></span></div><small style="color:var(--muted);font-size:12.5px"><t en="Logo required by this campaign: always on." ar="الشعار إلزامي في هذه الحملة: دائماً مفعّل."></t></small></div>
+          <div class="rule" style="display:block"><div style="display:flex;justify-content:space-between"><b><t en="Score cut-off" ar="حد الدرجة"></t></b><span class="src">Auto</span></div><div class="seg" style="margin:6px 0 3px"><span class="on"><t en="Auto" ar="تلقائي"></t></span><span><t en="Looser" ar="أخفّ"></t></span><span><t en="Stricter" ar="أشدّ"></t></span></div></div>
+        </div>
+        <div class="card" style="display:flex;justify-content:space-between;padding:12px"><b><t en="Filtered clips" ar="المقاطع المُرشَّحة"></t></b><span><t en="6 hidden" ar="٦ مخفية"></t> ›</span></div>
+      </div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="Every row names its source: Auto, you set, or a campaign rule (locked, with the reason). A locked row can narrow but never break a campaign rule. ‘Filtered’ lists every hidden clip with a one-line reason and a Bring back button." ar="كل صف يذكر مصدره: تلقائي أو من اختيارك أو قاعدة الحملة (مقفلة مع السبب). الصف المقفل يمكن تضييقه لكن لا يمكنه كسر قاعدة الحملة. «المُرشَّح» يسرد كل مقطع مخفي بسبب من سطر واحد وزر «أعِده»."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="C. Filtered clips (bring back)" ar="ج. المقاطع المُرشَّحة (أعِدها)"></t></p>
+      <div class="ph"><div class="scroll">
+        <div class="head" style="margin-bottom:6px"><span style="font-size:20px">‹</span><h3 style="font-size:21px"><t en="Filtered clips" ar="المقاطع المُرشَّحة"></t></h3></div>
+        <p class="sub"><t en="Hidden by your Recipe. Nothing is deleted." ar="مخفية بسبب وصفتك. لا شيء محذوف."></t></p>
+        <div class="proj"><div class="thumb"></div><div class="m"><b>1:14:03 · 38 s</b><small><t en="Scored 0.69, cut-off was 0.69" ar="الدرجة ٠٫٦٩ والحد ٠٫٦٩"></t></small></div><button class="btn sm" type="button"><t en="Bring back" ar="أعِده"></t></button></div>
+        <div class="proj"><div class="thumb"></div><div class="m"><b>0:52:40 · 44 s</b><small><t en="Ranked #13; this type keeps the top 12" ar="الترتيب ١٣؛ هذا النوع يُبقي أفضل ١٢"></t></small></div><button class="btn sm" type="button"><t en="Bring back" ar="أعِده"></t></button></div>
+        <div class="proj"><div class="thumb"></div><div class="m"><b>0:07:15 · 12 s</b><small><t en="Too short for this campaign (min 15 s)" ar="أقصر من اللازم لهذه الحملة (الحد ١٥ ث)"></t></small></div><span class="chip warn" style="margin:0">🔒</span></div>
+        <button class="btn ghost" type="button"><t en="Loosen the cut-off" ar="خفّف حد الدرجة"></t></button>
+      </div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="Reuses today’s Filtered sheet (it already rescues). New: the reason is one line, hard-rule clips show a lock instead of a button, and one shortcut loosens the cut-off." ar="يعيد استخدام ورقة «المُرشَّح» الحالية. الجديد: السبب في سطر واحد، والمقاطع المخالفة لقاعدة صارمة تعرض قفلاً بدل الزر، واختصار واحد لتخفيف الحد."></t></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5 CLIP MODAL ============ -->
+<section id="clip">
+  <h2><t en="5. The clip modal: a score you can read" ar="٥. نافذة المقطع: درجة تفهمها"></t></h2>
+  <p class="lead"><t en="Opens from a project’s clip list and from the ‘i’ button in Videos. The video stays on top. Score out of 100 with four graded lines, each with one sentence of reason (Hook, Flow, Value, Fit; ‘Trend’ only when we have real trend data). Then Rules, expected earnings, and four named actions." ar="تُفتح من قائمة مقاطع المشروع ومن زر «i» في الفيديوهات. الفيديو يبقى في الأعلى. درجة من ١٠٠ بأربعة أسطر كل منها بسبب من جملة (افتتاح، تدفّق، قيمة، ملاءمة؛ و«ترند» فقط عند توفر بيانات حقيقية). ثم القواعد والأرباح المتوقعة وأربعة إجراءات مسمّاة."></t></p>
+  <div class="row">
+    <div class="col">
+      <p class="cap"><t en="A. Clip modal" ar="أ. نافذة المقطع"></t></p>
+      <div class="ph"><div class="vid" style="height:240px;bottom:auto"><div style="position:absolute;inset-inline:30px;top:24px;background:#fff;color:#000;font-weight:800;padding:6px 8px;font-size:13px;text-align:center">YOU NEED TO LEARN WHAT HE DID FOR A LIVING</div><div style="position:absolute;bottom:14px;inset-inline:0;text-align:center;color:#fff;font-weight:800;font-size:18px">We were <span style="color:var(--accent)">selling</span> drugs</div></div>
+        <div style="margin-top:240px;background:var(--bg);flex:1;border-radius:24px 24px 0 0;padding:14px 16px;overflow:hidden;position:relative;top:-14px">
+          <div class="score"><div class="ring"><b>88</b></div><div style="flex:1"><b style="font-size:16px">A blunt confession that flips the story</b><div style="margin-top:4px"><span class="chip ok" style="margin:0">✓ <t en="Rules OK" ar="القواعد سليمة"></t></span> <span class="chip" style="margin:0">41 s</span></div></div></div>
+          <div class="crit"><div class="l"><span><t en="Hook" ar="الافتتاح"></t></span><span>95</span></div><div class="bar"><i style="width:95%"></i></div><small><t en="Opens on the surprise, in the first 2 seconds." ar="يبدأ بالمفاجأة في أول ثانيتين."></t></small></div>
+          <div class="crit"><div class="l"><span><t en="Flow" ar="التدفّق"></t></span><span>84</span></div><div class="bar"><i style="width:84%"></i></div><small><t en="One idea, ends on the answer; one slow pause left." ar="فكرة واحدة تنتهي بالجواب؛ بقيت وقفة بطيئة واحدة."></t></small></div>
+          <div class="crit"><div class="l"><span><t en="Value" ar="القيمة"></t></span><span>86</span></div><div class="bar"><i style="width:86%"></i></div><small><t en="Makes the viewer rethink a judgement." ar="تجعل المشاهد يعيد التفكير في حكم مسبق."></t></small></div>
+          <div class="crit"><div class="l"><span><t en="Fit" ar="الملاءمة"></t></span><span>87</span></div><div class="bar"><i style="width:87%"></i></div><small><t en="Within length, no avoided terms, #ad added." ar="ضمن المدة، بلا كلمات ممنوعة، وسم #ad مضاف."></t></small></div>
+          <div class="card" style="margin:10px 0 8px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center"><div><small style="color:var(--muted)"><t en="Expected" ar="المتوقع"></t></small><div class="big" style="font-size:22px">~$4.20</div></div><small style="max-width:190px;color:var(--muted);text-align:end"><t en="if it reaches about 2,100 views (campaign minimum 600). Confidence: low." ar="إذا بلغ نحو ٢١٠٠ مشاهدة (الحد الأدنى ٦٠٠). الثقة: منخفضة."></t></small></div>
+          <div style="display:flex;gap:8px"><button class="btn" type="button" style="flex:2"><t en="Approve" ar="وافق"></t></button><button class="btn ghost" type="button" style="flex:1"><t en="Edit" ar="تعديل"></t></button><button class="btn ghost" type="button" style="flex:1">⋯</button></div>
+        </div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="Score reasons come from the stored ‘why this moment’ and the rules check, not invented text. Primary action is one: Approve (the owner’s confirm bar and 10 s undo still apply before anything posts). Edit opens hook, layout and the clip-level Recipe. ⋯ holds Download, Duplicate, Review later, Reject." ar="أسباب الدرجة مصدرها «لماذا هذه اللحظة» المخزّنة ونتيجة فحص القواعد، وليست نصاً مخترعاً. الإجراء الرئيسي واحد: وافق (يبقى شريط التأكيد وتراجع ١٠ ثوانٍ قبل أي نشر). تعديل يفتح الافتتاح والتخطيط ووصفة المقطع. ⋯ فيه تنزيل ونسخ ومراجعة لاحقاً ورفض."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="B. Rules check opened" ar="ب. فحص القواعد مفتوحاً"></t></p>
+      <div class="ph"><div class="scroll" style="opacity:.3"></div><div class="scrim"></div>
+        <div class="sheet" style="top:230px">
+          <div class="grab"></div>
+          <h3 style="font-size:20px;margin-bottom:6px">✓ <t en="Rules OK" ar="القواعد سليمة"></t></h3>
+          <div class="rule"><div class="m"><b><t en="Length" ar="المدة"></t></b></div><span class="chip ok" style="margin:0">41 s · 15–90</span></div>
+          <div class="rule"><div class="m"><b><t en="Avoided terms" ar="الكلمات الممنوعة"></t></b></div><span class="chip ok" style="margin:0"><t en="none found" ar="لا يوجد"></t></span></div>
+          <div class="rule"><div class="m"><b><t en="Ad label" ar="وسم الإعلان"></t></b></div><span class="chip ok" style="margin:0">#ad <t en="added" ar="مضاف"></t></span></div>
+          <div class="rule"><div class="m"><b><t en="Logo" ar="الشعار"></t></b></div><span class="chip ok" style="margin:0"><t en="shown" ar="ظاهر"></t></span></div>
+          <div class="rule"><div class="m"><b><t en="Source whitelist" ar="المصدر المسموح"></t></b></div><span class="chip warn" style="margin:0"><t en="check" ar="تحقق"></t></span></div>
+          <p style="font-size:12.5px;color:var(--muted)"><t en="If any line fails, the chip turns red, says which rule, and Approve becomes ‘Fix first’." ar="إذا فشل أي سطر يتحول الوسم إلى الأحمر ويذكر القاعدة، ويصبح زر «وافق» «أصلح أولاً»."></t></p>
+        </div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="The Rules chip already exists in Videos; here it explains itself. Our layer OpusClip does not have." ar="وسم القواعد موجود في الفيديوهات؛ هنا يشرح نفسه. هذه طبقتنا التي لا يملكها أوبس كليب."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="C. Videos feed gets the same two things" ar="ج. شاشة الفيديوهات تأخذ الشيئين نفسيهما"></t></p>
+      <div class="ph dark"><div class="vid"></div>
+        <div class="vtop"><span class="chip">Rules OK</span><span class="chip">1 of 14</span><span class="chip">Filtered 6</span></div>
+        <div class="rail"><i>ⓘ</i><i>✎</i><i class="no">✕</i><i class="ok">✓</i></div>
+        <div class="cap2"><div class="h">88 · <t en="A blunt confession that flips the story" ar="اعتراف صريح يقلب القصة"></t></div><small><t en="Hook 95 · Flow 84 · Value 86 · Fit 87" ar="افتتاح ٩٥ · تدفّق ٨٤ · قيمة ٨٦ · ملاءمة ٨٧"></t></small><small>~$4.20 · 41 s</small></div>
+      </div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="The feed keeps its feel. The chip row is cut to three (Rules, count, Filtered); Mute, Shuffle and Stop move under ⓘ so nothing is cropped. Score and earnings replace the long ‘why’ paragraph; tap ⓘ for the modal." ar="تحتفظ شاشة الفيديوهات بإحساسها. صف الشرائح يُختصر إلى ثلاث (القواعد، العدّاد، المُرشَّح)، وتنتقل «كتم» و«خلط» و«توقف» تحت ⓘ كي لا يُقص شيء. الدرجة والأرباح تحل محل فقرة «لماذا» الطويلة، وزر ⓘ يفتح النافذة."></t></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6 WAITING ============ -->
+<section id="wait">
+  <h2><t en="6. Waiting states: facts, never an invented time" ar="٦. حالات الانتظار: حقائق، لا وقت مخترع"></t></h2>
+  <p class="lead"><t en="Rule: show only what is counted (clips ready of clips planned, step name, place in the queue). No ‘3 minutes left’ until the estimate has been right in measured runs (P3). Clips become reviewable one by one, so waiting never blocks swiping." ar="القاعدة: نعرض فقط ما هو محسوب (مقاطع جاهزة من المخطط، اسم المرحلة، الدور في الطابور). لا «باقي ٣ دقائق» حتى يثبت التقدير صحته في تشغيلات مقاسة (P3). المقاطع تصبح قابلة للمراجعة واحداً تلو الآخر فلا يمنع الانتظار السحب."></t></p>
+  <div class="row">
+    <div class="col">
+      <p class="cap"><t en="A. Project page while making" ar="أ. صفحة المشروع أثناء العمل"></t></p>
+      <div class="ph"><div class="scroll">
+        <div class="head" style="margin-bottom:6px"><span style="font-size:20px">‹</span><div style="flex:1;min-width:0"><b>Jake Maddock · episode 41</b><small style="display:block;color:var(--muted)">Jake Maddock’s clips</small></div><span class="chip" style="margin:0"><t en="Recipe" ar="الوصفة"></t></span></div>
+        <div class="card"><div class="big" style="font-size:26px">3 <t en="of 7 clips ready" ar="من ٧ مقاطع جاهزة"></t></div><div class="pips" style="margin:8px 0"><i class="d"></i><i class="d"></i><i class="d"></i><i class="a"></i><i></i><i></i><i></i></div><small style="color:var(--muted)"><t en="Making clip 4: adding captions" ar="جارٍ صنع المقطع ٤: إضافة الترجمة"></t></small><button class="btn" type="button" style="margin-top:10px"><t en="Review the 3 ready" ar="راجع الـ ٣ الجاهزة"></t></button></div>
+        <div class="lbl"><t en="Clips" ar="المقاطع"></t></div>
+        <div class="proj"><div class="thumb"></div><div class="m"><b>88 · A blunt confession…</b><small>41 s · <t en="Rules OK" ar="القواعد سليمة"></t></small></div><span class="chip ok" style="margin:0"><t en="Ready" ar="جاهز"></t></span></div>
+        <div class="proj"><div class="thumb"></div><div class="m"><b>84 · The doctor’s warning</b><small>52 s · <t en="Rules OK" ar="القواعد سليمة"></t></small></div><span class="chip ok" style="margin:0"><t en="Ready" ar="جاهز"></t></span></div>
+        <div class="proj" style="opacity:.7"><div class="thumb" style="background:#ddd"></div><div class="m"><b><t en="Clip 4" ar="المقطع ٤"></t></b><small><t en="Adding captions" ar="إضافة الترجمة"></t></small></div><span class="chip info" style="margin:0">…</span></div>
+      </div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="Steps are one sentence, not four pills. The ready clips already carry a score and are reviewable now." ar="المراحل جملة واحدة وليست أربع حبات. المقاطع الجاهزة لها درجة وقابلة للمراجعة الآن."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="B. All the states, one word each" ar="ب. كل الحالات بكلمة واحدة"></t></p>
+      <table class="t"><tr><th><t en="State" ar="الحالة"></t></th><th><t en="Row says" ar="الصف يقول"></t></th><th><t en="Chip" ar="الوسم"></t></th></tr>
+      <tr><td><t en="Waiting" ar="الانتظار"></t></td><td><t en="Waiting for its turn · 2 projects ahead" ar="بانتظار دوره · أمامه مشروعان"></t></td><td><span class="chip" style="margin:0"><t en="Queued" ar="في الطابور"></t></span></td></tr>
+      <tr><td><t en="Fetching" ar="الجلب"></t></td><td><t en="Getting the video (62%)" ar="جارٍ جلب الفيديو (٦٢٪)"></t></td><td><span class="chip info" style="margin:0"><t en="Making" ar="قيد العمل"></t></span></td></tr>
+      <tr><td><t en="Finding" ar="البحث"></t></td><td><t en="Listening to the video, finding the best moments" ar="نستمع للفيديو ونبحث عن أفضل اللحظات"></t></td><td><span class="chip info" style="margin:0"><t en="Making" ar="قيد العمل"></t></span></td></tr>
+      <tr><td><t en="Making" ar="الصنع"></t></td><td><b>3 <t en="of 7 clips ready" ar="من ٧ مقاطع جاهزة"></t></b></td><td><span class="chip info" style="margin:0"><t en="Making" ar="قيد العمل"></t></span></td></tr>
+      <tr><td><t en="Done" ar="اكتمل"></t></td><td><t en="7 clips · ready to review" ar="٧ مقاطع · جاهزة للمراجعة"></t></td><td><span class="chip ok" style="margin:0"><t en="Review" ar="مراجعة"></t></span></td></tr>
+      <tr><td><t en="Nothing found" ar="لا نتيجة"></t></td><td><t en="No strong moments. Try a looser cut-off." ar="لا لحظات قوية. جرّب حداً أخفّ."></t></td><td><span class="chip warn" style="margin:0"><t en="Check" ar="تحقق"></t></span></td></tr>
+      <tr><td><t en="Failed" ar="فشل"></t></td><td><t en="Could not get the video: the link is private. Open it to anyone and retry." ar="تعذّر جلب الفيديو: الرابط خاص. اجعله متاحاً للجميع ثم أعد المحاولة."></t></td><td><span class="chip bad" style="margin:0"><t en="Fix" ar="أصلح"></t></span></td></tr>
+      </table>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="Errors are a plain sentence plus the fix, with one Retry button. The old ‘time left’ stays removed until measured (P3)." ar="الأخطاء جملة واضحة مع الحل وزر «أعِد المحاولة» واحد. «الوقت المتبقي» يبقى محذوفاً حتى يُقاس (P3)."></t></div>
+    </div>
+    <div class="col">
+      <p class="cap"><t en="C. Failed project row" ar="ج. صف مشروع فاشل"></t></p>
+      <div class="ph"><div class="scroll">
+        <div class="head"><div class="logo">C</div><span class="wm">ClipMind</span><span class="bell">🔔</span></div>
+        <div class="proj" style="outline:2px solid #E8492B"><div class="thumb"></div><div class="m"><b>Jake Maddock · episode 42</b><small style="color:var(--danger)"><t en="The link is private. Open it to anyone and retry." ar="الرابط خاص. اجعله متاحاً للجميع ثم أعد المحاولة."></t></small></div><button class="btn sm" type="button"><t en="Retry" ar="أعِد"></t></button></div>
+        <div class="proj" style="opacity:.8"><div class="thumb"></div><div class="m"><b>Max Amini · stand-up</b><small><t en="Waiting for its turn · 1 ahead" ar="بانتظار دوره · أمامه واحد"></t></small></div><span class="chip" style="margin:0"><t en="Queued" ar="في الطابور"></t></span></div>
+      </div></div>
+      <div class="note"><b><t en="Why" ar="السبب"></t></b><t en="A failed project floats to the top, red, with the fix inside the row." ar="المشروع الفاشل يصعد إلى الأعلى بالأحمر والحل داخل الصف."></t></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7 LEVELS ============ -->
+<section id="levels">
+  <h2><t en="7. Where settings live (answers P11 and P19)" ar="٧. أين تعيش الإعدادات (جواب P11 وP19)"></t></h2>
+  <p class="lead"><t en="Five nouns only: Campaign (the rules), Project (one video and its clips), Recipe (what runs), Look (how it looks), Clip. One place per kind of setting, one resolution order, and the screen always shows the winner and its source." ar="خمسة أسماء فقط: الحملة (القواعد)، المشروع (فيديو ومقاطعه)، الوصفة (ما الذي يعمل)، المظهر (كيف يبدو)، المقطع. مكان واحد لكل نوع إعداد وترتيب حسم واحد، والشاشة تعرض دائماً الفائز ومصدره."></t></p>
+  <div class="flow"><span><t en="Campaign rule (locks)" ar="قاعدة الحملة (قفل)"></t></span><em>›</em><span><t en="Clip override" ar="تخصيص المقطع"></t></span><em>›</em><span><t en="Project Recipe" ar="وصفة المشروع"></t></span><em>›</em><span><t en="Account default Recipe" ar="وصفة الحساب الافتراضية"></t></span><em>›</em><span><t en="System Auto" ar="تلقائي النظام"></t></span></div>
+  <p class="legend"><t en="Read left to right: a campaign rule always wins and shows a lock; below it the most specific choice wins; if nobody set anything, Auto decides and says why." ar="اقرأ من اليسار لليمين: قاعدة الحملة تفوز دائماً وتظهر بقفل؛ ثم يفوز الأكثر تحديداً؛ وإن لم يحدد أحد شيئاً يقرر «تلقائي» ويذكر السبب."></t></p>
+  <table class="t">
+    <tr><th><t en="Kind of setting" ar="نوع الإعداد"></t></th><th><t en="Lives in (one place)" ar="مكانه (واحد)"></t></th><th><t en="Can be overridden at" ar="يمكن تخصيصه في"></t></th><th><t en="Today (code)" ar="اليوم (في الكود)"></t></th></tr>
+    <tr><td><t en="What runs: clips, length, cut-off, tighten, zoom, music, hook, captions on/off, layout" ar="ما الذي يعمل: العدد، المدة، الحد، القص، التقريب، الموسيقى، الافتتاح، الترجمة، التخطيط"></t></td><td><b><t en="Recipe" ar="الوصفة"></t></b> (You > Recipes)</td><td><t en="Project, then Clip" ar="المشروع ثم المقطع"></t></td><td><t en="content_profiles, system settings, render_meta" ar="content_profiles وإعدادات النظام وrender_meta"></t></td></tr>
+    <tr><td><t en="How it looks: logo, caption styles, fonts, intro/outro, censored words" ar="كيف يبدو: الشعار، أنماط الترجمة، الخطوط، المقدمة والخاتمة، الكلمات المحجوبة"></t></td><td><b><t en="Look" ar="المظهر"></t></b> (You > Look)</td><td><t en="Campaign brand assets, then Clip" ar="عناصر علامة الحملة ثم المقطع"></t></td><td><t en="account Look, campaign brand assets" ar="مظهر الحساب وعناصر علامة الحملة"></t></td></tr>
+    <tr><td><t en="Rules: lengths, avoided terms, #ad, logo, whitelist, deadlines" ar="القواعد: المدد، الكلمات الممنوعة، #ad، الشعار، المصادر، المواعيد"></t></td><td><b><t en="Campaign" ar="الحملة"></t></b></td><td><t en="never (only narrowed)" ar="أبداً (التضييق فقط)"></t></td><td><t en="campaign brief" ar="وصف الحملة"></t></td></tr>
+    <tr><td><t en="Technical: render size, preset, concurrency" ar="تقني: حجم التصيير، القالب، التوازي"></t></td><td><b><t en="You > Settings > Quality" ar="أنت > الإعدادات > الجودة"></t></b></td><td><t en="no" ar="لا"></t></td><td><t en="adapter config rows with no screen (P2)" ar="صفوف إعداد بلا شاشة (P2)"></t></td></tr>
+  </table>
+  <div class="note"><b><t en="Rule of thumb for developers" ar="قاعدة للمطوّر"></t></b><t en="Every automatic decision must return value + reason + source (auto / you / campaign). The UI shows those three, nothing else." ar="كل قرار تلقائي يجب أن يعيد قيمة + سبباً + مصدراً (تلقائي / أنت / الحملة). الواجهة تعرض هذه الثلاثة فقط."></t></div>
+</section>
+
+</main>
+<script>
+(function(){
+  var lang='en';
+  function apply(){
+    document.documentElement.lang=lang;
+    document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+    document.querySelectorAll('t').forEach(function(e){e.textContent=e.getAttribute(lang)});
+    document.getElementById('lang').textContent=lang==='ar'?'English':'العربية';
+  }
+  document.getElementById('lang').onclick=function(){lang=lang==='en'?'ar':'en';apply()};
+  apply();
+})();
+</script>
+</body>
+</html>
