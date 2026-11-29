@@ -15,6 +15,23 @@ All session titles, branch names and baton file names are in English (short, rol
 | Browser operator | Chrome tasks (Meta, Buffer, marketplaces); stops at secrets, passwords, codes, payments, IDs | Sonnet medium |
 | Docs and housekeeping | open-work.md, summaries, cleanup | Haiku |
 
+## Model and effort by role (tuned 2026-11-29)
+What the evidence says: Sonnet at medium effort delivered the engine lab, the product spec, the UX wireframes, the layouts, the brand assets and the Arabic fix with real measurements. No role was measured against a stronger or a cheaper model, so these are defaults with clear escalation rules, not proven optima. Cost is driven more by context length and tool output than by the model: keep briefs short, send heavy output to files, start a fresh session per phase.
+
+| Role | Default | Escalate when |
+|---|---|---|
+| Lead | Sonnet medium, renewed between rounds | a decision with money or architecture consequences: ask Opus once, in a short side question |
+| Analyst | Sonnet, effort high (root cause is where a wrong answer is expensive) | two hypotheses stay tied after measuring |
+| Product owner | Sonnet medium | the buy-versus-build decision and any spec that changes the spine: Opus once |
+| UX designer | Sonnet medium | none; quality is judged by the owner on the wireframes |
+| Developer | Sonnet medium; effort high for concurrency, rendering and migrations | a bug survives two fix attempts |
+| Tester | Sonnet medium, never Haiku (review-shaped work needs recall) | a visual verdict the owner disputes: re-check with effort high |
+| Polisher | Sonnet low | none |
+| Release | Sonnet low (merging conflicts needs judgment; running the suite does not) | a conflict in render or pipeline code: effort medium |
+| Docs keeper | Haiku | never |
+| Browser operator | Sonnet medium | none; it stops at secrets and codes anyway |
+Rule: Haiku only for work that cannot be wrong in a way that matters (docs, tidying, listing). Opus only for a few high-leverage decisions, asked once with a short brief, never as the default.
+
 ## The chain (each stage delivers to the next)
 Lab -> Builder -> Release -> Docs. The Lead only sees the final report of the chain, plus any stop.
 

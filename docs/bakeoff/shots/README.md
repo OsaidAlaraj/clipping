@@ -63,8 +63,8 @@ Opus labels: `opus_maxamini.csv` (31 clips, scores 99..78, read from the owner's
 
 ## Round 4: six new episodes, current vs recommended knobs
 Episodes: two English stand-up, one Arabic stand-up, one Arabic podcast, one gaming, one stream. `cur` = clips 15, PER_MINUTE 0.8, RATE_TOP default. `rec` = clips 18, PER_MINUTE 2.5, RATE_TOP 30, percentile 30. Cost per episode about 0.06 to 0.09 USD for both.
-- Replay heat@8 (mean of six): cur 0.17, rec 0.15, random 0.19. Neither beats random; position beats both on 4 of 6 (P29). Replay is not a usable label here.
-- Blind judge, rec vs cur, win-rate of rec: en_comedy1 0.67, ar_comedy 0.83, ar_podcast2 0.80, en_gaming 0.58 (mean 0.72, 23 pairs). en_comedy2 and en_stream could not be judged: the safety filter blocked the pairs (P28). Same judge family as the rater, so a hint, not proof.
+- Replay heat@8 (mean of six): cur 0.17, rec 0.15, random 0.19. Neither beats random; position beats both on 4 of 6 (P33). Replay is not a usable label here.
+- Blind judge, rec vs cur, win-rate of rec: en_comedy1 0.67, ar_comedy 0.83, ar_podcast2 0.80, en_gaming 0.58 (mean 0.72, 23 pairs). en_comedy2 and en_stream could not be judged: the safety filter blocked the pairs (P32). Same judge family as the rater, so a hint, not proof.
 - Max Amini (earlier): rec precision 0.75 vs random 0.67, recall 0.58 vs 0.51.
 - Recommendation: YES, raise to the lab values (about 18 clips per 30 min, PER_MINUTE 2.0 to 2.5, RATE_TOP 30, percentile 30). Reason: the judge prefers the larger pool in all four judgeable episodes at about 0.002 USD extra, and no metric says it is worse. Caveat: the gain is small, unproven on viewers, and rests on the judge; keep the old values one config change away.
 - API view-count labels: the Shorts listing is slow (about 5 min per episode) and was only finished for en_comedy2: official-short precision@5 is 0.20 for both cur and rec (random 0.07, position 0.00). One episode, so no verdict. Benchmark downloads of the six new episodes are deleted; Max Amini is kept.

@@ -139,7 +139,97 @@ Opus's 31 clips cover 61 % of the 33 minutes, so random 45 s windows already sco
 `YOUTUBE_API_KEY` is not in `.env`. Without it the lab cannot list a channel's Shorts or view counts at scale (YouTube blocks the unauthenticated route). The five earlier episodes matched only 6 official Shorts. Needed from the owner: create a free key and add one line, `YOUTUBE_API_KEY=...`, to `L:\Projects\Clipping\.env`.
 ### P27. The throwaway lab database does not carry the owner's live profile values
 The lab run used migration defaults (podcast target 7). Anything measured with the lab must set the target explicitly (`SHOTS_KNOBS`), or it measures the old defaults.
-### P28. The AI safety filter rejects stand-up and stream moments (sexual, self-harm), which crashes the blind judge
+### P32. The AI safety filter rejects stand-up and stream moments (sexual, self-harm), which crashes the blind judge
 Judging `cur` vs `rec` raised `ContentFiltered` on `en_comedy2` (sexual) and `en_stream` (self_harm). The engine run itself finished on both. Stand-up is the owner's niche, so filtered moments are normal there: the compare step and `judge.py` should treat a filtered pair as a tie and go on, and the product should say "skipped by safety filter" instead of failing.
-### P29. Replay heat does not validate comedy, Arabic or stream picks
+### P33. Replay heat does not validate comedy, Arabic or stream picks
 Across the six new episodes the mean heat@8 is 0.17 (`cur`) and 0.15 (`rec`) against 0.19 random, and the position baseline is higher on four of six. Replay peaks reward intros and recaps, not the best jokes. Only the blind judge and the owner's own swipes separate engines on these shows. Needs real accepted/rejected data, not more replay curves.
+
+## Analyst round 1, 2026-11-29 (measured on the Max Amini 33-minute stand-up, the file of source 9284d93f, real Deepgram and Azure gpt-5-mini; throwaway database `.data/analyst-run`; the live database was only read; no code, setting or live data changed)
+Setup: the owner's live knob values were copied into the throwaway database (podcast 15 clips), render adapter as in live (540x960, ultrafast, crf 23, encoder auto), one worker, sequential. Machine: i7-9750H 6 cores, GTX 1660 Ti, 16 GB. Raw logs: `.data/analyst-run/` (`timings.jsonl`, `eta_poll.jsonl`, `exp_*`). Label: V = verified by a run, H = hypothesis.
+
+### P1 result: where the 43 minutes go (verified)
+One full run, 16 clips, 2567 s (42.8 min), cost 0.39 USD by the app's own estimate:
+
+| stage | jobs | total s | share | per job |
+|---|---|---|---|---|
+| transcribe | 1 | 217 | 8 % | 217 s (Deepgram request 213 s) |
+| signals | 1 | 11 | 0.4 % | 11 s |
+| moments | 1 | 130 | 5 % | 130 s (LLM scout) |
+| hooks | 17 | 648 | 25 % | 38 s (3 LLM calls) |
+| render | 16 | 901 | 35 % | 56 s (29 to 87) |
+| compliance | 16 | 43 | 2 % | 3 s |
+| package | 16 | 618 | 24 % | 39 s (LLM only) |
+
+- 152 LLM calls took 1433 s = 56 % of the whole run (mean 9.4 s, median 6.7 s per call). Render + transcribe = 43 %. V
+- Parallelism, measured; the safe answer is "very little":
+  - LLM stages (hooks; package and moments use the same endpoint): 8 hooks jobs sequential 319 s; 2 threads 276 s; 4 threads 276 s; 8 threads 270 s. Jobs finish about one every 34 s whatever the thread count, and each job gets slower (64, 117, 153 s average). The Azure for Students deployment serves requests one after another or caps tokens per minute. V (cause on the Azure side: H)
+  - Render (4 clips): 1 thread 262 s, 2 threads 260 s, 3 threads 258 s; at 1080x1920 1 thread 262 s, 2 threads 322 s (slower). V. GPU: NVENC utilisation averaged 2 to 8 % (peak 97 % only at 1080p), VRAM max 206 MB of 6 GB. The GPU is not the limit.
+- Cause of the slow render, from a profile of one render job (63 s): face tracking (`faces.face_tracks`, `_face_crop`) = 54 s (86 %): `cv2.copyMakeBorder` 25 s over 17,555 calls, face detection 7.7 s, own Python 6.9 s. The encode itself = 6 s. V. This is why NVENC, resolution and threads barely change the render time.
+- The first live run was slower than today's isolated run on two stages: signals 254 s then vs 10.9 s now (code unchanged since 2026-11-18, nothing else was queued), transcribe 609 s vs 217 s. Cause unknown: machine load from other sessions (P9) or a slower network that night. H
+- Status: open. Levers by measured share: (1) LLM latency per call (P5), (2) face-tracking cost per render, (3) transcription upload (P4).
+
+### P4 result: the transcription time is the upload of an uncompressed WAV (verified)
+The 217 s transcribe job: audio extraction 2.0 s, file hash 1.0 s, Deepgram request 213.3 s (upload of 63.4 MB WAV plus Deepgram time), parsing 0.003 s, database write 0.05 s. So 98 % is one HTTP request.
+- Same audio in other formats (my calls): Opus 24 kbps (5.9 MB, encode 18 s) with the app's params (diarize, utterances): 26.2 s; Opus with basic params 14.7 s; WAV with basic params 140 s; WAV with the app's params 213 s. Words: 4137 (WAV) vs 4126 (Opus), 0.3 % apart. Uplink to a neutral endpoint: 5.9 MB in 14 s, 43.7 MB in 94.5 s, 63.4 MB in 110.6 s, about 0.45 MB/s. So Deepgram's own processing of 33 minutes is about 10 to 25 s; the rest is upload on this home line. V
+- Not our post-processing (0.05 s). Diarization costs about 11 s. Opus encode costs 18 s CPU, total about 44 s instead of 213 s. The 609 s of the first run: the same call on a slower or busier uplink. H
+- Status: open (cause verified; the fix is a Builder task).
+
+### P3 / P3b result: the time-left numbers (verified by replaying the real run every 10 s through `progress.overview`)
+- The per-job estimate in `job_progress.py` does NOT include queue wait: `started` is set when the handler is bound, after the job is claimed. The queue-wait hypothesis is refuted for that file. V
+- The wrong number comes from the clips stage in `progress._step`: `spent` counts from the creation of the first hooks job, but `done` only counts clips that left status 'rendering' (which happens at the compliance step), and the single FIFO worker does all hooks, then all renders, then all compliance jobs (breadth first). The first clip counts as done only after about 1740 s of work, and the estimate is spent / done x remaining.
+- What the owner would have seen in my run: no time left and no percent while transcribing and finding moments (first 5 min); "0 of 17 clips made" with no time left from minute 5 to minute 34 (29 minutes); then 13,114 s (3.6 h) when 526 s were left, 8,379 vs 406, 4,386 vs 346, 2,640 vs 286, 1,644 vs 226, 745 vs 106, 328 vs 46. Transcription shows no progress at all because the Deepgram request reports nothing while it runs. V
+- An estimate by remaining work (remaining jobs per type x mean duration of that type, with the first live batch as prior before a type has run), replayed over the same run: median error 6 %, within +-13 % from minute 7 to 34, over by 50 to 100 % in the last 6 minutes because one package job took 99 s (use the median, not the mean). V
+- P3b: no whole-run figure exists; the same estimate gives "n of m clips ready" and one time left. open
+
+### P5 result: hook cost and wall time with 1, 2, 3 calls (verified on 6 real segments, gpt-5-mini called directly)
+
+| calls | what | mean wall | cost at list price |
+|---|---|---|---|
+| 1 | single "hooks" call (lexicon formats) | 21.5 s | 0.006 USD |
+| 2 | producer + writer | 32.8 s | 0.009 USD |
+| 3 | producer + writer + editor (the app today) | 39.2 s | 0.011 USD |
+
+- Almost all of it is the model thinking: 1900 to 3500 reasoning tokens per call for an answer of about 150 tokens. `reasoning_effort` is not set anywhere in the code; API version 2024-10-21 accepts it. The whole 3-call chain on 2 segments: default 41 s and 53 s, `low` 18 s and 16 s, `minimal` 6.1 s and 5.3 s (0 reasoning tokens, about 330 output tokens instead of 5400 to 7200, so cost falls about 10x). V for time and tokens. Quality at `low` or `minimal` is NOT measured (2 segments; the lines differed but were plausible). The earlier bake-off (56 to 67 %) used the default effort, so a bake-off is needed before any change.
+- Hooks (25 %) and package (24 %) are both pure LLM stages; both would shrink the same way. One call hit the 180 s read timeout once while I ran this, so a tail exists. V
+
+### P2 result: render size and encoder (verified; 4 clips of 33 to 38 s per row, one thread)
+
+| setting | per clip (wall) | bitrate | size per clip |
+|---|---|---|---|
+| 540x960 NVENC (live today) | 65 s | 1.9 Mbit/s | 8.6 MB |
+| 1080x1920 NVENC | 65 s | 5.0 Mbit/s | 22.1 MB |
+| 1080x1920 x264 veryfast crf 20 | 69 s | 3.4 Mbit/s | 15.4 MB |
+| 540x960 x264 ultrafast | 62 s | 3.3 Mbit/s | 14.9 MB |
+
+- Resolution and encoder change the render time by less than 10 % because 86 % of it is face tracking. 1080x1920 on NVENC costs no extra time and 2.6x the disk (16 clips = 350 MB). The live `ultrafast` preset is dead for this machine: NVENC ignores it, and every live clip was encoded by NVENC (`render_meta.encoder` = nvenc on all 22). V
+- The source is 1920x1080, so a 9:16 crop holds 608x1080 real pixels; 1080x1920 is an upscale (as at Opus). One frame side by side (540 / 1080 NVENC / 1080 x264): the 540 file is a little softer with blocking on the shirt, the other two look alike. No VMAF or SSIM run. V by eye, metric not measured.
+- The first group ran at 80 s per clip (cold start or other load); later groups 62 to 69 s; treat +-10 % as noise.
+- Status: open (the owner chose to keep 540x960; these are the numbers for the decision).
+
+### P12 result: burned-in subtitles of the source (verified on the 3 source files still on disk)
+- The Max Amini source has burned-in subtitles: condensed white all-caps text in the lower third, a yellow second voice, and a "MAX AMINI" watermark bottom right. Sampled every 30 s, 45 of 66 frames of the 33-minute video carry a subtitle line; the 14-minute second special carries them on 8 of 16 sampled frames (eyeballed on contact sheets); the third file (a 60 s clip) has none. The other 6 source files of earlier runs are no longer on disk, so no library-wide rate exists; 2 of 3 is a small sample from one channel. V
+- A cheap detector works: take 16 to 66 keyframes, look at the lower band for bright (white or yellow) strokes with a dark rim merged into a wide thin block (OpenCV threshold + morphology, about 6 ms per frame plus 0.1 to 0.3 s to extract each frame). On the 66 frames there was no hit on frames without subtitles; it misses short lines and lines on bright backgrounds (about 8 of 11 per frame on the second video); a video verdict of "3 or more hits in 16 frames" was right on all 3 videos. Needs a bigger test set and a tie to speech timing. V on a small sample.
+- What Opus does: nothing. Its help page "Change or Remove Captions" (help.opus.pro, read in Chrome) says that for burned-in captions there is no way for OpusClip to remove them, the only way is a source without them. I did not check Opus's own output of this video for doubled lines. V (documentation)
+- Status: open.
+
+### P14 result: where the unrelated "Hook: ..." text comes from (verified in code and database)
+- `candidates.reason` is written once by `moments._store` (moments.py lines 315 to 318): the engine's reason sentence plus " (Hook: <the engine's own opener>)". The review screen shows that column as "Why this moment" (`review.py:159`, `Feed.tsx:412`). The opener "3 things nobody says about your husband's future" is the engine's own `hook_text` for that moment, written to the pattern `shocking_number`, whose example in migration 022 is "3 things nobody says about {x}". V (candidate row: engine own, hook_pattern shocking_number).
+- Later the hooks stage writes the real hook and `_with_pattern_hook` lets the engine's line compete; it lost, so the clip shows "You need to fuck him more 100%", but the stored reason text is never updated and never follows an edit by the owner. 6 of 101 live 'own' candidates carry such a suffix (41 have a hook_text). V
+- "Ends abruptly into a new story" is the engine's LLM reason sentence, shown as a fact about a clip that was shipped anyway. V
+- Status: open.
+
+### Other facts found on the way (verified)
+- The live database holds 22 clips for the Max Amini campaign (8 accepted, 13 ready, 1 archived) from two batches; the second batch (16 clips) took about 34 minutes.
+- Source files of earlier runs are missing from `.data/storage/sources` (3 of 9 left) although the retention default is 30 days; nothing of mine deleted them; not investigated.
+- A connection to the live embedded Postgres through `localhost` costs 5 s (IPv6 first); `127.0.0.1` is instant.
+- The Deepgram request has a 600 s timeout; the 609 s transcription of the first run was close to a hard failure.
+
+## Buffer posting build, 2026-11-29 (recorded, not fixed)
+### P28. Buffer GraphQL field names are from the docs, not yet run live
+`needsApproval` (listed non-null in the schema but absent from Buffer's examples), the TikTok metadata block (`isAiGenerated` only), the YouTube `categoryId` "22", and the Instagram `shouldShareToFeed` are unverified. The first dry run checks channels and token only; the first real post is the real test. Buffer's own error text is shown to the owner when a field is rejected.
+### P29. The old `BufferScheduler` (stage `scheduler`, legacy REST) is still in `vendors.py`
+It targets `api.bufferapp.com/1`, retired 2027-02-01. The new route does not use it (it is a `publishing` adapter). Delete or keep it as the manual-scheduling fallback: owner's call.
+### P30. Buffer Free shows 1 or 5 API keys in its own pages
+Buffer's rate-limit page and pricing page disagree. One key is all this needs.
+### P31. R2 clips stay in the bucket until a lifecycle rule removes them
+Only the Funnel host expires links by itself. The R2 path deletes the file once Buffer reports the post sent, but a worker restart forgets which file belongs to which post; the 1-day lifecycle rule is the backstop.

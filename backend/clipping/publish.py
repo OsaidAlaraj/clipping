@@ -14,7 +14,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from . import campaigns, config, connections, ffmpeg, packaging, quality_gate, review
-from .adapters import publishing
+from .adapters import buffer_publishing, publishing  # noqa: F401  (buffer_publishing registers the Buffer provider)
 from .adapters.oauth import PLATFORM_LABEL, PLATFORMS
 from .alerts import raise_alert, registry
 from .core import AppError, GateError, KillSwitchOn, audit, enqueue, get_setting, kill_switch_on, require_kill_switch_off
@@ -29,6 +29,12 @@ STUCK_SENDING_S = 600            # longer than the slowest publish call (Instagr
 PROCESSING_GIVE_UP_S = 3 * 3600
 SUBMIT_WITHIN_MIN = 30           # marketplaces want the public link submitted within 30 minutes of posting
 STATUS_EVERY_S = 300
+
+
+def via_buffer() -> bool:
+    """True when this install posts through Buffer: every account is then sendable (Buffer holds the platform sign-ins) and
+    the worker, not a manual paste, sends it. Off while the fakes are on, so tests and demos behave as before."""
+    return publishing.provider_name() == "buffer"
 
 
 def queue(conn) -> dict:
@@ -274,7 +280,7 @@ def post_options(conn, actor, clip_id) -> dict:
         state = checklist(conn, actor, clip_id, platform)
         account = state["account"]
         connection = connections.for_account(conn, account["id"]) if account else None
-        usable = connection is not None and connection["state"] != "needs_reconnect"
+        usable = via_buffer() or (connection is not None and connection["state"] != "needs_reconnect")
         if not state["platform_allowed"]:
             blocked = "The campaign does not allow this platform."
         elif account is None:
@@ -286,7 +292,7 @@ def post_options(conn, actor, clip_id) -> dict:
         platforms.append({
             "platform": platform, "label": PLATFORM_LABEL[platform],
             "account": {"id": str(account["id"]), "handle": account["handle"]} if account else None,
-            "connection_state": connection["state"] if connection else "not_connected",
+            "connection_state": "buffer" if via_buffer() else connection["state"] if connection else "not_connected",
             "allowed": blocked is None, "blocked_reason": blocked, "manual_only": not usable, "existing_target": held.get(platform),
             "checklist": {"server": state["server"], "owner_ticks": state["owner_ticks"]}, "warnings": state["warnings"]})
     return {"platforms": platforms}
@@ -359,12 +365,13 @@ def confirm_post(conn, actor, clip_id, platforms, ticks, request_id, via: str | 
     for platform, when in zip(platforms, times):
         account = states[platform]["account"]
         connection = connections.for_account(conn, account["id"])
-        manual = connection is None or connection["state"] == "needs_reconnect"
+        manual = not via_buffer() and (connection is None or connection["state"] == "needs_reconnect")
+        connection_id = None if manual or via_buffer() else connection["id"]     # Buffer holds the sign-ins: no connection of ours
         row = conn.execute(
             """insert into post_targets (clip_id, platform, account_id, connection_id, manual, scheduled_at, idempotency_key, request_id,
                    checklist_json, confirmed_by)
                values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict do nothing returning *""",
-            (clip_id, platform, account["id"], None if manual else connection["id"], manual, when,
+            (clip_id, platform, account["id"], connection_id, manual, when,
              _idempotency_key(clip_id, platform, request_id), request_id, Jsonb(records[platform]), actor.operator_id)).fetchone()
         if row is None:     # a concurrent tap won (same id, or the same platform): never add a second
             raise AppError("This clip is already being posted. Check its post status.", "already_targeted")
@@ -631,7 +638,7 @@ def _send_blocker(conn, target: dict) -> str | None:
         return KILLED
     if row["is_practice"]:
         return "Practice campaigns are never posted."
-    if target["connection_id"] is None:
+    if target["connection_id"] is None and not via_buffer():
         return "The account was disconnected. Post by hand and paste the link."
     if row["account_status"] != "active":
         return f"The account is {row['account_status']}."
@@ -672,6 +679,8 @@ def stage_publish(conn, job: dict) -> Decimal:
     request = {"connection_id": target["connection_id"], "platform": target["platform"],
                "file_path": str(registry.get(conn, "storage").path(clip["file_path"])), "caption": packaging.caption_for(clip, target["platform"]),
                "options": {"privacy": "public", "paid_partnership": True}}
+    if via_buffer():
+        request["handle"] = conn.execute("select handle from accounts where id = %s", (target["account_id"],)).fetchone()["handle"]
     cost = ZERO
     try:
         result, cost = registry.call(conn, "publishing", "publish_video", request, target["owner_operator_id"], provider=publishing.provider_name())
@@ -689,14 +698,14 @@ def stage_post_status(conn, job: dict) -> Decimal:
     target = conn.execute("update post_targets set checked_at = now(), attempts = attempts + 1 where id = %s and state = 'processing' "
                           "and (checked_at is null or checked_at < now() - make_interval(secs => %s)) returning *",
                           (job["payload"]["target_id"], STUCK_SENDING_S)).fetchone()
-    if target is None or not target["platform_post_id"] or target["connection_id"] is None:
+    if target is None or not target["platform_post_id"] or (target["connection_id"] is None and not via_buffer()):
         return ZERO
-    if target["platform"] == "instagram_reels" and target["attempts"] > FINISH_CLAIMED:
+    if target["platform"] == "instagram_reels" and not via_buffer() and target["attempts"] > FINISH_CLAIMED:
         # An earlier finish_publish started and never reported back (the worker died): Instagram may have published it already.
         _apply(conn, target, {"state": "needs_check", "reason": WORKER_STOPPED})
         return ZERO
     Database.checkpoint(conn)       # the claim is durable before the platform is called
-    method = "finish_publish" if target["platform"] == "instagram_reels" else "check_status"
+    method = "finish_publish" if target["platform"] == "instagram_reels" and not via_buffer() else "check_status"
     request = {"connection_id": target["connection_id"], "platform": target["platform"], "platform_post_id": target["platform_post_id"]}
     cost = ZERO
     try:

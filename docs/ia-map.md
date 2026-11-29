@@ -126,3 +126,29 @@ Old addresses `/more`, `/more/add`, `/more/alerts`, `/more/ledger`, `/more/setti
 - Settings, Explore filters, Transcript editor and the Feed sheets still carry some English-only strings; the rebuilt screens (Home, Add, campaign page, Profile top, Alerts, Ledger top, Queue head, Explore head) have Arabic. A full string pass for Settings/Explore filters/Transcript is the next step.
 - Explore's Inbox tab is a placeholder with an explanation; the Discord bot is a backend task.
 - No real-device frame pacing; measured in a headless browser on a production build (see `docs/final-review/ui-2/`).
+
+## D. Proposed redesign: spine and controls (UX designer, 2026-11-29; wireframes in `docs/design/wireframes.html`, NOT approved or built)
+
+Five nouns only: **Campaign** (rules), **Project** (one video and its clips), **Recipe** (what runs), **Look** (how it looks), **Clip**.
+
+### D1. Screens (changes against section C)
+
+| Route / surface | Change |
+|---|---|
+| Plus button -> **New project** sheet | One flow: campaign chips (existing, "New campaign" inline with paste / link / screenshot / clipper, Practice chip) + video (link or file) + Recipe row (Auto) + Create. No redirect; the new project row appears at the top of Home. Replaces the two tabs "Add video / Add campaign" and the separate campaign-page step. |
+| `/` **Home** | Top card (clips waiting, the one primary action), one blocked row only when something is blocked, **Projects** list with campaign filter chips and one thin "this week" money line. Removed: story rings, second "Needs you" block, "Your videos" block, Net pay card, campaign rows. |
+| `/project?id` (new) | One project: "3 of 7 clips ready", clip list with score, Recipe button, Filtered clips. |
+| `/explore` | Default "Best 5 for you" ranked by estimated net pay per hour, with reasons and confidence; two questions (language, niche); everything else behind **More** (search, sort, all, table, hidden, Source: Marketplaces / Inbox soon). |
+| Recipe sheet (new, shared) | Auto master switch + a row per automatic decision (Find / Edit / Sound; Look items link to Look). Each row: Auto / On / Off or value, effective value, reason, source (auto / you set / campaign rule lock). Used at New project, on the project, and for one clip. |
+| Filtered clips (existing sheet) | One-line reason per clip, Bring back, lock for hard rules, "Loosen the cut-off". |
+| Clip modal (new) + Videos | Score /100 with Hook, Flow, Value, Fit lines (one sentence each), Rules OK (expands to checks), expected earnings with confidence, actions: Approve, Edit, Download, more. Videos chip row cut to three; Mute/Shuffle/Stop move under the info button. |
+| You | adds **Recipes** (presets, mine), **Look** (existing), Earnings (detail), Settings > Quality (technical settings that have no screen today, P2). |
+
+### D2. One place per kind of setting (P11, P19)
+Resolution order: campaign rule (lock, can only be narrowed) > clip override > project Recipe > account default Recipe > system Auto. Every automatic decision returns value + reason + source; the UI shows those three.
+
+### D3. Waiting states (P3)
+Only counted facts: "n of m clips ready", a step sentence, place in the queue. No time-left estimate. One word per state: Queued, Making, Review, Posted, Check, Fix.
+
+### D4. Taps from Home (target)
+New project from a link with Auto: plus, pick campaign, paste, Create = 4 taps (3 when the campaign is preselected from Explore "Start a project").

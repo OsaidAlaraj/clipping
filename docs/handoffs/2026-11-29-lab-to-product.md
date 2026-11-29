@@ -12,6 +12,6 @@
 **Anything NOT to redo:** the Opus extraction, the five-episode round, the hybrid test (not adopted).
 
 ## Update (round 4, six new episodes)
-- Ran cur (15 clips, PER_MINUTE 0.8) vs rec (18 clips, PER_MINUTE 2.5, RATE_TOP 30) on 2 English stand-up, 1 Arabic stand-up, 1 Arabic podcast, 1 gaming, 1 stream. Blind judge win-rate of rec: 0.67, 0.83, 0.80, 0.58 (mean 0.72); two pairs blocked by the safety filter (P28). Replay heat is no better than random for either (P29).
+- Ran cur (15 clips, PER_MINUTE 0.8) vs rec (18 clips, PER_MINUTE 2.5, RATE_TOP 30) on 2 English stand-up, 1 Arabic stand-up, 1 Arabic podcast, 1 gaming, 1 stream. Blind judge win-rate of rec: 0.67, 0.83, 0.80, 0.58 (mean 0.72); two pairs blocked by the safety filter (P32). Replay heat is no better than random for either (P33).
 - Recommendation: YES, raise to the rec values; Builder does it after the owner OK (first step of the list above). Gain is modest and judge-based, so keep it a one-line config revert.
 - Not done: API view-count labels beyond en_comedy2 (slow listing), swipe learning (still 3 rejects).
