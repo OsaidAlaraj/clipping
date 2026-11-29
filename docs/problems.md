@@ -139,3 +139,13 @@ Opus's 31 clips cover 61 % of the 33 minutes, so random 45 s windows already sco
 `YOUTUBE_API_KEY` is not in `.env`. Without it the lab cannot list a channel's Shorts or view counts at scale (YouTube blocks the unauthenticated route). The five earlier episodes matched only 6 official Shorts. Needed from the owner: create a free key and add one line, `YOUTUBE_API_KEY=...`, to `L:\Projects\Clipping\.env`.
 ### P27. The throwaway lab database does not carry the owner's live profile values
 The lab run used migration defaults (podcast target 7). Anything measured with the lab must set the target explicitly (`SHOTS_KNOBS`), or it measures the old defaults.
+
+## Buffer posting build, 2026-11-29 (recorded, not fixed)
+### P28. Buffer GraphQL field names are from the docs, not yet run live
+`needsApproval` (listed non-null in the schema but absent from Buffer's examples), the TikTok metadata block (`isAiGenerated` only), the YouTube `categoryId` "22", and the Instagram `shouldShareToFeed` are unverified. The first dry run checks channels and token only; the first real post is the real test. Buffer's own error text is shown to the owner when a field is rejected.
+### P29. The old `BufferScheduler` (stage `scheduler`, legacy REST) is still in `vendors.py`
+It targets `api.bufferapp.com/1`, retired 2027-02-01. The new route does not use it (it is a `publishing` adapter). Delete or keep it as the manual-scheduling fallback: owner's call.
+### P30. Buffer Free shows 1 or 5 API keys in its own pages
+Buffer's rate-limit page and pricing page disagree. One key is all this needs.
+### P31. R2 clips stay in the bucket until a lifecycle rule removes them
+Only the Funnel host expires links by itself. The R2 path deletes the file once Buffer reports the post sent, but a worker restart forgets which file belongs to which post; the 1-day lifecycle rule is the backstop.

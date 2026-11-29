@@ -40,9 +40,16 @@ BLOCK = 1 << 20
 TIKTOK_HOST = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)*\.tiktokapis\.com")
 
 
+def buffer_route() -> bool:
+    """True when posts go out through Buffer (CLIPPING_POSTING_ROUTE=buffer) instead of each platform's own API."""
+    return (config.env("CLIPPING_POSTING_ROUTE", "") or "").lower() == "buffer"
+
+
 def provider_name() -> str:
-    """The fake until the developer apps exist (CLIPPING_USE_FAKES stays on), the real endpoints after."""
-    return "fake" if config.use_fakes() else "platforms"
+    """The fake until the real route is switched on (CLIPPING_USE_FAKES stays on), then Buffer or the platforms' own endpoints."""
+    if config.use_fakes():
+        return "fake"
+    return "buffer" if buffer_route() else "platforms"
 
 
 def outcome(state: str, post_id: str | None = None, url: str | None = None, reason: str | None = None) -> dict:

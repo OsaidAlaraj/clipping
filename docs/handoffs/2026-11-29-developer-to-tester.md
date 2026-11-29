@@ -1,0 +1,12 @@
+# Baton: developer -> tester (2026-11-29)
+
+**Branch / commit:** feature/buffer-posting (latest commit on the branch; based on feature/phase-e-posting @ cedd32e)
+**Task in one line:** Post to Instagram/YouTube/TikTok through Buffer's GraphQL API, only after the owner's swipe-right confirm.
+**Done (with the evidence):** `adapters/buffer_publishing.py` (channel lookup, createPost once, status check, plain-sentence failures, dry run); `adapters/media_host.py` (one-file Funnel server with random path, expiry, Range; R2 option); wiring in `publish.py` (`via_buffer()`: targets need no OAuth connection, the existing swipe, Undo window and worker send them, per-platform result on each target); migration 028; docs/buffer-posting.md. Tests: `tests/test_21_buffer_posting.py` (18 pass: fake Buffer server, media host on a real socket, swipe to published end to end, undo, one platform failing); test_17, test_18, test_20 pass.
+**Verified how / not verified:** Only against a fake Buffer server. NOT verified: Buffer's live field names (see P28 in docs/problems.md), Funnel from outside the tailnet, a real Reel appearing on clipmind.official. No full suite was run.
+**Decisions made and why (the owner can reverse):** a `publishing` provider (not the old `scheduler` stage) so the existing target/undo/status machinery is reused; customScheduled due about 60 s ahead as asked (`share_mode: shareNow` in the adapter row config is the alternative); Funnel first, R2 second; Buffer routing is off whenever `CLIPPING_USE_FAKES=1`.
+**Files touched (areas):** backend/clipping/adapters (new buffer_publishing, media_host; publishing.py), publish.py, migrations/028, tests, .env.example, docs.
+**For the next role, do exactly this:** run `pytest tests/test_21_buffer_posting.py tests/test_17_publishing.py tests/test_18_post_targets.py tests/test_20_swipe_confirm.py`; then with the owner's token and CLIPPING_PUBLISH_DRY_RUN=1 do a swipe on a real clip and confirm the card says "Dry run: found the Buffer channel"; then one real post.
+**Gate to pass before you hand on:** the dry run names the right channels; one real Reel is published and its link is recorded on the target.
+**Open risks and what the owner must do (numbered, exact):** see docs/buffer-posting.md steps 1 to 6 (Buffer account and key, .env lines, the one Funnel command, dry run, then real).
+**Anything NOT to redo:** the Meta route (Instagram/Facebook Login) was dropped for Buffer; do not rebuild it.
