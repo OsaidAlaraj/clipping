@@ -127,3 +127,15 @@ Changes made (all reversible):
 - Live database, `content_profiles` (backup of the old values in `.data/backups/content_profiles-20261129.json`): podcast clips 6 -> 15, max 12 -> 30, min 3 -> 5, min length 30 -> 20 s; stream, lifestyle, sports, film and tv: clips 5 -> 10, max 10 -> 20 (film and tv 16), min 3 -> 4, min length 20 or 15 -> 15 or 12; music and promo: clips 4 -> 8, max 8 -> 16, min 2 -> 3, min length 15 -> 12. These were edited by hand in the live database; the seed migration `012_moments.sql` still has the old values, so a rebuilt database goes back to them until this is made a migration or a control (P19).
 - Effect: a 33-minute podcast now targets about 16 clips instead of 7. With one worker (P1) more clips means a longer run.
 - The code constants take effect after the app restarts; the profile values apply to the next source immediately.
+
+## Lab findings, 2026-11-29 (engine lab, round 2; recorded, not fixed)
+### P23. The candidate pool, not the cut-off, limits how many good moments reach the owner
+On the Max Amini stand-up (33 min) the old settings left 15 candidates after the gates; of Opus's 31 clips, 3 were kept, 6 were dropped by the percentile cut-off, 4 by the "top N" cap, and 17 were never proposed at all. Raising only the clip target from 7 to 15 lifted the pool from 15 to 27 and Opus-pick recall from 0.13 to 0.42 at a flat cost (about $0.05). The 55 -> 30 percentile change matters little (10 vs 30: no gain). Numbers: `docs/bakeoff/shots/knobs_maxamini.md`.
+### P24. Opus's clips cannot serve as precision labels on a stand-up show
+Opus's 31 clips cover 61 % of the 33 minutes, so random 45 s windows already score precision 0.67 and recall 0.51 at 20 clips. Our best setting scores 0.75 / 0.58, a small edge on one episode. Opus is a coverage baseline here, not a taste label; the owner's blind side-by-side stays the real test (docs: opus-comparison plan).
+### P25. Learning from swipes has too little data
+50 labels exist (28 accept, 3 reject, 19 rescue), all from the own and topic engines and none from scout. Three rejects cannot train or validate a weighting. Learning should wait for about 100 rejects, and the scout engine needs its own labels first.
+### P26. Ground truth for comedy and Arabic episodes is blocked on a YouTube Data API key
+`YOUTUBE_API_KEY` is not in `.env`. Without it the lab cannot list a channel's Shorts or view counts at scale (YouTube blocks the unauthenticated route). The five earlier episodes matched only 6 official Shorts. Needed from the owner: create a free key and add one line, `YOUTUBE_API_KEY=...`, to `L:\Projects\Clipping\.env`.
+### P27. The throwaway lab database does not carry the owner's live profile values
+The lab run used migration defaults (podcast target 7). Anything measured with the lab must set the target explicitly (`SHOTS_KNOBS`), or it measures the old defaults.
