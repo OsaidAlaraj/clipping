@@ -16,7 +16,7 @@ from .adapters.base import AdapterPaused
 from .alerts import registry
 from .core import AppError, KillSwitchOn
 
-PER_MINUTE = 0.8          # moments asked per minute of speech: a wide net, the ranking layers choose
+PER_MINUTE = 2.5          # moments asked per minute of speech: a wide net, the ranking layers choose
 MAX_PARSED = 40
 MAX_REASON = 200
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")

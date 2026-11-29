@@ -352,11 +352,16 @@ class AzureOpenAILLM(Adapter):
                 "response_format": {"type": "json_object"}}
         if not _reasoning_model(deployment):
             body["temperature"] = 0   # reasoning models (gpt-5 family, o-series) accept only their default
+        effort = (self.cfg.get("effort") or {}).get(task, "low" if task in SLOW_TASKS else None)   # the hook chain does not need long thinking: 41 s to 18 s (analyst, 2026-11-29)
+        if effort and _reasoning_model(deployment):
+            body["reasoning_effort"] = effort
         with http_client(180 if task in REASONING_TASKS or task in SLOW_TASKS else 60) as client:   # a long transcript takes a reasoning model a while
-            response = client.post(
-                f"{endpoint}/openai/deployments/{deployment}/chat/completions", params={"api-version": version},
-                headers={"api-key": config.env("AZURE_OPENAI_API_KEY", "")}, json=body,
-            )
+            url = f"{endpoint}/openai/deployments/{deployment}/chat/completions"
+            headers = {"api-key": config.env("AZURE_OPENAI_API_KEY", "")}
+            response = client.post(url, params={"api-version": version}, headers=headers, json=body)
+            if response.status_code == 400 and "reasoning_effort" in body:   # this deployment or api-version does not know it: ask again without
+                body.pop("reasoning_effort")
+                response = client.post(url, params={"api-version": version}, headers=headers, json=body)
         _raise_if_content_filtered(response)
         data = check_response(response)
         return json.loads(data["choices"][0]["message"]["content"])

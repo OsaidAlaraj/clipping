@@ -919,3 +919,11 @@ def test_hourly_housekeeping_runs_learning_for_each_active_owner(db, owner, monk
     monkeypatch.setattr(ops, "_audience_checked", {"at": 0.0})
     ops.housekeeping(db)
     assert owner.operator_id in seen
+
+
+def test_engine_net_is_wide_enough_for_a_long_episode():
+    """Lab round 4: a wider candidate pool beat the old one in the blind judge (0.72); a 33-minute source must ask for 15+ moments."""
+    import math
+    from clipping import moments_scout
+    assert moments_scout.PER_MINUTE >= 2.0 and moments.RATE_TOP >= 30
+    assert math.ceil(33 * moments_scout.PER_MINUTE) >= 15

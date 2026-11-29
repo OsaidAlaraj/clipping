@@ -20,7 +20,7 @@ from .core import AppError, GateError, KillSwitchOn, audit, enqueue, get_setting
 from .moment_engines import Source
 from .moment_learning import learn, weights_for  # noqa: F401  (learn is part of this module's interface)
 
-RATE_TOP = 18            # candidates the LLM rates one by one
+RATE_TOP = 30            # candidates the LLM rates one by one
 SCOUT_RATE = 8           # extra candidates the LLM rates when its own scout proposed them (heuristic features must not hide them)
 COMPARE_TOP = 8          # candidates compared head to head
 MAX_PAIRS = 12           # pairs per order
