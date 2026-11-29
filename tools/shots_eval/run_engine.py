@@ -29,7 +29,7 @@ def _spy(src, kept, aside, *a, **k):          # every candidate that reached the
 moments._finish = _spy
 VARIANT = os.environ.get("SHOTS_VARIANT", "base")
 LOCAL = {"en_maxamini": "L:/Projects/Clipping/.data/storage/sources/e7c81f1b62b4ccb05ea32adfcce28b72aee800323ae52b5b06790720c71fe15a.mp4", "local_ep377": "L:/Projects/Clipping/.data/samples/en_cordkillers_ep377.mp4", "local_kau": "L:/Projects/Clipping/.data/samples/ar_kau_physiology_l38.mp4", "local_ar": "L:/Projects/Clipping/.data/samples/ar_seif_el_islam_interview.mp4", "local_en": "L:/Projects/Clipping/.data/tmp/en_cordkillers_first10min.mp4"}
-META = {"en_maxamini": ("en", "podcast"), "local_ep377": ("en", "podcast"), "local_kau": ("ar", "podcast"), "local_ar": ("ar", "podcast"), "local_en": ("en", "podcast"), "en_podcast": ("en", "podcast"), "en_business": ("en", "podcast"), "ar_podcast": ("ar", "podcast"),
+META = {"en_comedy1": ("en", "podcast"), "en_comedy2": ("en", "podcast"), "ar_comedy": ("ar", "podcast"), "ar_podcast2": ("ar", "podcast"), "en_maxamini": ("en", "podcast"), "local_ep377": ("en", "podcast"), "local_kau": ("ar", "podcast"), "local_ar": ("ar", "podcast"), "local_en": ("en", "podcast"), "en_podcast": ("en", "podcast"), "en_business": ("en", "podcast"), "ar_podcast": ("ar", "podcast"),
         "en_gaming": ("en", "gaming"), "en_stream": ("en", "gaming")}
 db = get_db(); db.migrate()
 owner = ops.ensure_owner(db)
@@ -48,7 +48,8 @@ if os.environ.get("SHOTS_KNOBS"):   # e.g. {"moments_scout.PER_MINUTE": 1.5, "mo
     for key, val in _k.loads(os.environ["SHOTS_KNOBS"]).items():
         if key == "clips":
             with db.session(Actor.system()) as conn:
-                conn.execute("update content_profiles set config = config || %s where name = 'podcast'", (Jsonb({"clips": val, "max_clips": max(val, 12), "min_clips": min(val, 5)}),))
+                for name in ("podcast", "stream"):
+                    conn.execute("update content_profiles set config = config || %s where name = %s", (Jsonb({"clips": val, "max_clips": max(val, 12), "min_clips": min(val, 5)}), name))
         else:
             mod, attr = key.split("."); setattr(importlib.import_module("clipping." + mod), attr, val)
 out = RUN / "out" / VARIANT; out.mkdir(parents=True, exist_ok=True)

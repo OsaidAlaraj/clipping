@@ -10,3 +10,8 @@
 **Gate to pass before you hand on:** targeted tests for the changed defaults; no full suite (Release runs it).
 **Open risks and what the owner must do:** 1. Add `YOUTUBE_API_KEY=...` to `L:\Projects\Clipping\.env`. 2. Run the blind ClipMind vs OpusClip comparison on one new campaign; Opus's labels cover 61 % of this show so they cannot prove taste. 3. Say when the Max Amini file may be deleted (kept).
 **Anything NOT to redo:** the Opus extraction, the five-episode round, the hybrid test (not adopted).
+
+## Update (round 4, six new episodes)
+- Ran cur (15 clips, PER_MINUTE 0.8) vs rec (18 clips, PER_MINUTE 2.5, RATE_TOP 30) on 2 English stand-up, 1 Arabic stand-up, 1 Arabic podcast, 1 gaming, 1 stream. Blind judge win-rate of rec: 0.67, 0.83, 0.80, 0.58 (mean 0.72); two pairs blocked by the safety filter (P28). Replay heat is no better than random for either (P29).
+- Recommendation: YES, raise to the rec values; Builder does it after the owner OK (first step of the list above). Gain is modest and judge-based, so keep it a one-line config revert.
+- Not done: API view-count labels beyond en_comedy2 (slow listing), swipe learning (still 3 rejects).

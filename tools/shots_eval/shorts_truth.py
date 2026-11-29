@@ -6,7 +6,7 @@ import json, os, re, shutil, sys, time, unicodedata, urllib.parse
 from pathlib import Path
 ROOT = Path(r"L:\Projects\Clipping"); WT = Path(__file__).resolve().parents[2]; RUN = ROOT / ".data" / "shots-run"; BM = ROOT / ".data/benchmark/shots"
 os.environ.update(CLIPPING_DATA_DIR=str(RUN), TMP=str(ROOT / ".data/tmp"), TEMP=str(ROOT / ".data/tmp"), PYTHONIOENCODING="utf-8")
-sys.path.insert(0, str(WT / "backend"))
+sys.path.insert(0, str(WT / "backend")); sys.path.insert(0, str(WT / "tools" / "shots_eval"))
 from clipping import config
 config.load_dotenv(Path("L:/Projects/Clipping/.env")); os.environ.pop("DATABASE_URL", None)
 from clipping import ffmpeg, ops
@@ -31,15 +31,15 @@ for label in sys.argv[1:]:
     for i in range(len(ep) - K):
         index.setdefault(tuple(w for _, w in ep[i:i + K]), []).append(i)
     shorts, seen = [], set()
-    for q in QUERIES[label] + [""]:
-        url = f"https://www.youtube.com/channel/{truth['channel_id']}/" + (f"search?query={urllib.parse.quote(q)}" if q else "shorts")
-        try:
-            with yt_dlp.YoutubeDL({**Q, "extract_flat": True, "playlistend": 30}) as y:
-                for e in (y.extract_info(url, download=False) or {}).get("entries") or []:
-                    if e and e["id"] not in seen and e["id"] != truth["id"] and 0 < (e.get("duration") or 0) <= 65:
-                        seen.add(e["id"]); shorts.append(e)
-        except Exception as exc:
-            print(label, "list failed", str(exc)[:80], flush=True)
+    import yt_api   # Data API: the channel's most-viewed short videos (<= 60 s), with real view counts
+    try:
+        ids = [i["id"]["videoId"] for i in yt_api.api("search", part="snippet", channelId=truth["channel_id"], type="video", videoDuration="short", order="viewCount", maxResults=50)["items"]]
+        for v in yt_api.api("videos", part="contentDetails,statistics", id=",".join(ids))["items"]:
+            d = yt_api.secs(v["contentDetails"]["duration"])
+            if 0 < d <= 65 and v["id"] != truth["id"]:
+                seen.add(v["id"]); shorts.append({"id": v["id"], "view_count": int(v["statistics"].get("viewCount", 0))})
+    except Exception as exc:
+        print(label, "api list failed", str(exc)[:80], flush=True)
     shorts = shorts[:40]
     print(label, "short candidates", len(shorts), flush=True)
     found, tmp = [], ROOT / ".data/tmp" / f"shorts_{label}"
@@ -66,7 +66,7 @@ for label in sys.argv[1:]:
         need = 0.3 * max(len(sw) - K, 1)
         if best and best[0] >= need and len(sw) > 12:
             a, b = ep[max(best[1], 0)][0], ep[min(best[1] + len(sw), len(ep) - 1)][0]
-            found.append({"id": info["id"], "title": info["title"], "views": info.get("view_count") or e.get("view_count"), "start_s": round(a, 2), "end_s": round(b, 2), "dur": info["duration"], "cover": round(best[0] / max(len(sw) - K, 1), 2)})
+            found.append({"id": info["id"], "title": info["title"], "views": e.get("view_count") or info.get("view_count"), "start_s": round(a, 2), "end_s": round(b, 2), "dur": info["duration"], "cover": round(best[0] / max(len(sw) - K, 1), 2)})
             print("  match", e["id"], round(a), round(b), info.get("view_count"), flush=True)
     truth["official_shorts"] = sorted(found, key=lambda r: r["start_s"])
     json.dump(truth, open(BM / label / "truth.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

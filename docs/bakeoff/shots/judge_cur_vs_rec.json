@@ -1,0 +1,99 @@
+{
+ "A": "cur",
+ "B": "rec",
+ "win_rate_B": 0.5833333333333334,
+ "asked": 6,
+ "identical": 0.0,
+ "pairs": [
+  {
+   "label": "en_gaming",
+   "rank": 1,
+   "A": [
+    1927.1,
+    1959.3
+   ],
+   "B": [
+    1975.62,
+    1999.675
+   ],
+   "B_score": 0.0,
+   "A_text": "You go in the basket? Woah. There we go. I'm... Oh my god. The colors. Oh, good. That one's fun now. Hi birds. You're new. I don't remember seeing you here before. What? Oh, it's like a talent show.",
+   "B_text": "You look strong enough to be up here. Wow. Look at you. Oh, my God. Okay. So now you, there's something here for us to do. What if we put you on this ring? Oh, that's fun. Oh, there we go. You in the pool. Okay. We're just missing one more play date."
+  },
+  {
+   "label": "en_gaming",
+   "rank": 2,
+   "A": [
+    2390.205,
+    2429.56
+   ],
+   "B": [
+    683.675,
+    715.155
+   ],
+   "B_score": 1.0,
+   "A_text": "With only a slight delay in what I was supposed to do. So everyone just bear with me. I've got this. I've got it. Oh, hi. That's not right. Hi. No. Come back. Definitely don't do it shadow clone of mine. Oh, wait. You might wanna not go forward. Oh, boy. My dude, my dude, my jam, my dude, my dude, my dude, my dude, my dude, my dude, my dude, dude, my dude.",
+   "B_text": "I hate this soul. I hate it all. I hate it all. Oh my god. Don't do anything to me or I will scream. Okay. This is fine. Okay. This is fine. This is 100% fine. This is so fine."
+  },
+  {
+   "label": "en_gaming",
+   "rank": 3,
+   "A": [
+    2258.69,
+    2293.5
+   ],
+   "B": [
+    1148.87,
+    1182.835
+   ],
+   "B_score": 0.5,
+   "A_text": "Go for it team. Oh. I see. I see. I see. I see. I see. I see. I might have been wrong about that one. Okay. Alright. So your knife, your salt, your fork, because you're gonna cut it first and then season it, and then you're gonna eat it. There you go. There you go. There's that my head, by the way. I should have asked that sooner.",
+   "B_text": "it was that easy. Okay. Got it. Oh, wow. He's really funky now. I don't know when it's gonna happen."
+  },
+  {
+   "label": "en_gaming",
+   "rank": 4,
+   "A": [
+    813.225,
+    840.3
+   ],
+   "B": [
+    1526.55,
+    1562.92
+   ],
+   "B_score": 1.0,
+   "A_text": "I don't know what I just got. Good. Car wind up. Winder up. Where'd you get that? Where'd you get that?",
+   "B_text": "I don't think I'm gonna make it to the last bunny. No. Goddamn it. Of course I did. Of course I didn't make it. Shush. Shush. It's a good thing Lixene's gonna cover all my mistakes. That's a good thing Lixene's not gonna make me look stupid in front of the whole Internet. No. No. No. You come here. You come here, buddy. You come here, buddy, bunny, you sacrificial bunny. Come here. Yeah. Yeah. You"
+  },
+  {
+   "label": "en_gaming",
+   "rank": 5,
+   "A": [
+    1459.025,
+    1488.985
+   ],
+   "B": [
+    1841.93,
+    1877.045
+   ],
+   "B_score": 1.0,
+   "A_text": "I gotta give it to them. I see. I see. I see. I see. I see. I I know what I'm doing. You gotta let me do it. You gotta give me a chance. You gotta give me... Let me understand. I could have Lexia and edit out all my mistakes. I could have it happen. He'd do that for me. He'd do that for me. I know he would. Right? You'd do that for me. You get that one.",
+   "B_text": "How are you doing? Hey. Good to see you. Hey. My name is Markiplier. I run a YouTube channel. I'm a podcast with my bros. I hate it here. I hate it here. Basket? Get in the basket. You're gonna get in the basket? Okay. Woah. Okay. Okay."
+  },
+  {
+   "label": "en_gaming",
+   "rank": 6,
+   "A": [
+    1232.97,
+    1268.3
+   ],
+   "B": [
+    1768.925,
+    1803.265
+   ],
+   "B_score": 0.0,
+   "A_text": "What kind of leap of faith bullshit is this baller? Hi. Wow.",
+   "B_text": "Well, I can't do anything about it right now, so I'm guessing I'm gonna have to chop it up. Come help me. Oh. Alright. Well, imaginative and ambitious. Oh. Oh. Oh. Oh. Oh. Boy. Wow. Okay. I guess we're happy now. I think this might be more than the other... That"
+  }
+ ]
+}

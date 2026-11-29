@@ -58,7 +58,7 @@ print(label, meta["title"][:50], "caption words", len(ep_words), "heat", len(met
 # --- the channel's Shorts
 import urllib.parse
 shorts, seen = [], set()
-for q in (sys.argv[3].split("|") if len(sys.argv) > 3 and not sys.argv[3].startswith("--") else [""]):
+for q in ([] if len(sys.argv) > 3 and sys.argv[3] == "" else (sys.argv[3].split("|") if len(sys.argv) > 3 and not sys.argv[3].startswith("--") else [""])):
     url = f"https://www.youtube.com/channel/{info['channel_id']}/" + (f"search?query={urllib.parse.quote(q)}" if q else "shorts")
     with yt_dlp.YoutubeDL({**Q, "extract_flat": True, "playlistend": 40}) as y:
         for e in (y.extract_info(url, download=False) or {}).get("entries") or []:

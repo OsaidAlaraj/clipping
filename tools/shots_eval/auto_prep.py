@@ -2,8 +2,8 @@
 import subprocess, sys, time
 import yt_dlp
 PY = r"L:\Projects\Clipping\.venv\Scripts\python.exe"
-JOBS = [("QGLvwQX-Aos", "en_podcast", "Druski|Theo Von Druski"), ("6GI89f8TuCc", "ar_podcast", "التشتت|فنجان التركيز"),
-        ("V7WdPpqu9Q8", "en_gaming", "Happy Game"), ("D6EmhvQgBh4", "en_business", "Hormozi|Ed Mylett Hormozi"), ("kX1PASUTrEo", "en_stream", "Avengers|Kai Cenat Avengers")]
+JOBS = [("zKUpf1Vx0vs", "en_comedy1", ""), ("rCZkp023MdY", "en_comedy2", ""), ("rQfpdSZCSsU", "ar_comedy", ""),
+        ("G-IYILvvFtc", "ar_podcast2", ""), ("V7WdPpqu9Q8", "en_gaming", ""), ("kX1PASUTrEo", "en_stream", "")]
 def ok():
     try:
         yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "skip_download": True, "js_runtimes": {"node": {}}}).extract_info("https://www.youtube.com/watch?v=QGLvwQX-Aos", download=False)

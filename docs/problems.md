@@ -139,3 +139,7 @@ Opus's 31 clips cover 61 % of the 33 minutes, so random 45 s windows already sco
 `YOUTUBE_API_KEY` is not in `.env`. Without it the lab cannot list a channel's Shorts or view counts at scale (YouTube blocks the unauthenticated route). The five earlier episodes matched only 6 official Shorts. Needed from the owner: create a free key and add one line, `YOUTUBE_API_KEY=...`, to `L:\Projects\Clipping\.env`.
 ### P27. The throwaway lab database does not carry the owner's live profile values
 The lab run used migration defaults (podcast target 7). Anything measured with the lab must set the target explicitly (`SHOTS_KNOBS`), or it measures the old defaults.
+### P28. The AI safety filter rejects stand-up and stream moments (sexual, self-harm), which crashes the blind judge
+Judging `cur` vs `rec` raised `ContentFiltered` on `en_comedy2` (sexual) and `en_stream` (self_harm). The engine run itself finished on both. Stand-up is the owner's niche, so filtered moments are normal there: the compare step and `judge.py` should treat a filtered pair as a tie and go on, and the product should say "skipped by safety filter" instead of failing.
+### P29. Replay heat does not validate comedy, Arabic or stream picks
+Across the six new episodes the mean heat@8 is 0.17 (`cur`) and 0.15 (`rec`) against 0.19 random, and the position baseline is higher on four of six. Replay peaks reward intros and recaps, not the best jokes. Only the blind judge and the owner's own swipes separate engines on these shows. Needs real accepted/rejected data, not more replay curves.
