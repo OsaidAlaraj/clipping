@@ -27,7 +27,23 @@ def _reason(error: str | None) -> str:
     return text or "The job stopped without a reason. Check Alerts."
 
 
-def _step(stage: str, running: dict | None, planned: int, done: int, clips_started, now) -> dict:
+# Seconds one job of each clip-making type takes, relative to the others (measured on the 33-minute run, 2026-11-29).
+# Only the proportions matter: the speed is taken from this video's own finished jobs.
+JOB_WEIGHT = {"hooks": 38.0, "render": 56.0, "captions": 4.0, "compliance": 3.0, "package": 39.0}
+
+
+def _work(counts: dict | None) -> tuple[float, float]:
+    """(finished, total) clip-making work in weight units, from the job counts per type and status."""
+    finished = total = 0.0
+    for kind, weight in JOB_WEIGHT.items():
+        by_status = (counts or {}).get(kind) or {}
+        done = by_status.get("done", 0)
+        total += weight * sum(n for status, n in by_status.items() if status != "cancelled")
+        finished += weight * done
+    return finished, total
+
+
+def _step(stage: str, running: dict | None, planned: int, done: int, clips_started, now, counts: dict | None = None) -> dict:
     """What is measured about the current step: `pct` (0 to 100) and `eta_s` are None when nothing real is known, and `detail` says
     what the numbers mean. Nothing here is a guess: the numbers come from the running job (seconds transcribed, seconds
     encoded) and from the speed this video's own clips have been made at."""
@@ -38,10 +54,13 @@ def _step(stage: str, running: dict | None, planned: int, done: int, clips_start
         detail = f"{round(live['done'] / 60)} of {max(round(live['total'] / 60), 1)} min of the video heard"
     if stage == "clips" and planned:
         part = share if share is not None else 0.0
-        pct = round(100 * min((done + part) / planned, 1))
-        if done >= 1 and clips_started is not None:
-            spent = (now - clips_started).total_seconds()
-            eta = round(spent / (done + part) * (planned - done - part)) if spent > 0 else None
+        finished, total = _work(counts)
+        if total > 0:   # the hooks, renders and checks of every clip count, not only the clips that are completely finished
+            pct = round(100 * min(finished / total, 1))
+            spent = (now - clips_started).total_seconds() if clips_started is not None else 0
+            eta = round(spent * (total - finished) / finished) if finished > 0 and spent > 0 else None
+        else:
+            pct = round(100 * min((done + part) / planned, 1))
         detail = f"{done} of {planned} clips made"
         return {"pct": pct, "eta_s": eta, "detail": detail}
     return {"pct": None if share is None else round(100 * share), "eta_s": eta, "detail": detail}
@@ -96,6 +115,7 @@ def overview(conn, actor: Actor) -> dict:
     for row in jobs:
         entry = per_source.setdefault(row["source_id"], {"types": {}, "last": None, "error": None, "error_at": None, "running": {}, "clips_at": None})
         entry["types"].setdefault(row["type"], set()).add(row["status"])
+        entry.setdefault("counts", {}).setdefault(row["type"], {})[row["status"]] = int(row["n"])
         if row["progress"] is not None:
             entry["running"][row["type"]] = {"progress": row["progress"]}
         if row["type"] in ("hooks", "render"):
@@ -114,7 +134,7 @@ def overview(conn, actor: Actor) -> dict:
         stage = _stage(info["types"], planned, done)
         finished_at = info["last"] or s["created_at"]
         running = next(iter(info["running"].values()), None) if stage in ("transcribing", "moments", "clips") else None
-        step = _step(stage, running, planned, done, info["clips_at"], now)
+        step = _step(stage, running, planned, done, info["clips_at"], now, info.get("counts"))
         if not failed and stage == "ready" and now - finished_at > dt.timedelta(minutes=READY_WINDOW_MIN):
             continue
         items.append({

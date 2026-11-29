@@ -109,14 +109,15 @@ def test_a_video_whose_moments_are_being_chosen_shows_the_moments_stage(db, owne
     assert item["eta_s"] is None
 
 
-def test_making_clips_counts_finished_clips_of_the_planned_ones(db, owner):
+def test_making_clips_counts_the_work_done_not_only_the_finished_clips(db, owner):
     campaign = _campaign(db, owner)
     source_id = _source(db, owner, campaign)
     _with_hooks(db, owner, source_id, campaign, ["ready_for_review", "rendering", "rendering"])
     _job(db, owner, source_id, "render", "running")
     item = _only(db, owner)
     assert (item["stage"], item["state"], item["clips_done"], item["clips_planned"]) == ("clips", "active", 1, 3)
-    assert item["step_pct"] == 33 and item["detail"] == "1 of 3 clips made"
+    # three finished hooks (38 each) of three hooks plus one running render (56): the work counts, so the bar is not stuck at 0 while hooks run
+    assert item["step_pct"] == 67 and item["detail"] == "1 of 3 clips made"
 
 
 def test_a_set_aside_moment_is_not_a_planned_clip(db, owner):
