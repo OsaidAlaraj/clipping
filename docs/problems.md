@@ -233,3 +233,10 @@ It targets `api.bufferapp.com/1`, retired 2027-02-01. The new route does not use
 Buffer's rate-limit page and pricing page disagree. One key is all this needs.
 ### P31. R2 clips stay in the bucket until a lifecycle rule removes them
 Only the Funnel host expires links by itself. The R2 path deletes the file once Buffer reports the post sent, but a worker restart forgets which file belongs to which post; the 1-day lifecycle rule is the backstop.
+
+## Changes made on 2026-11-30 (owner said: do what is required, work without stop)
+- Engine knobs raised to the lab values: `moments_scout.PER_MINUTE` 0.8 to 2.5, `moments.RATE_TOP` 18 to 30 (test: a 33-minute source asks for at least 15 moments). Revert = those two numbers. Judge win-rate of the new values 0.72 (hint, not proof; P32/P33).
+- P4 (transcription): audio goes to Deepgram as Opus 24 kbps (about 1/15 of the WAV in a test), WAV fallback if ffmpeg fails. Analyst measured 217 s to about 45 s. Words differed by 0.3 % in the analyst's test; not re-measured on the live run yet.
+- P5/P1 (hooks): `reasoning_effort=low` for hook_brief/hook_write/hook_edit (analyst: 41 s to 18 s on 2 segments). Quality at low effort is NOT measured: **needs a hook bake-off before it is trusted**; per-task override in the LLM adapter config `effort` (set `{"hook_write": null}` style entries to undo). A deployment that rejects the parameter is retried without it.
+- P3 (time left): the clips stage now counts the work of every job (hooks, renders, checks) instead of only fully finished clips, and the time left is spent/finished x remaining. Not yet checked on a live run.
+- Still open: P1 render face-tracking cost (A3), P2 half-res render, P12 doubled source subtitles, P13 hook style.
