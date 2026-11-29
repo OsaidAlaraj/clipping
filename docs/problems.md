@@ -219,3 +219,13 @@ The 217 s transcribe job: audio extraction 2.0 s, file hash 1.0 s, Deepgram requ
 - Source files of earlier runs are missing from `.data/storage/sources` (3 of 9 left) although the retention default is 30 days; nothing of mine deleted them; not investigated.
 - A connection to the live embedded Postgres through `localhost` costs 5 s (IPv6 first); `127.0.0.1` is instant.
 - The Deepgram request has a 600 s timeout; the 609 s transcription of the first run was close to a hard failure.
+
+## Buffer posting build, 2026-11-29 (recorded, not fixed)
+### P28. Buffer GraphQL field names are from the docs, not yet run live
+`needsApproval` (listed non-null in the schema but absent from Buffer's examples), the TikTok metadata block (`isAiGenerated` only), the YouTube `categoryId` "22", and the Instagram `shouldShareToFeed` are unverified. The first dry run checks channels and token only; the first real post is the real test. Buffer's own error text is shown to the owner when a field is rejected.
+### P29. The old `BufferScheduler` (stage `scheduler`, legacy REST) is still in `vendors.py`
+It targets `api.bufferapp.com/1`, retired 2027-02-01. The new route does not use it (it is a `publishing` adapter). Delete or keep it as the manual-scheduling fallback: owner's call.
+### P30. Buffer Free shows 1 or 5 API keys in its own pages
+Buffer's rate-limit page and pricing page disagree. One key is all this needs.
+### P31. R2 clips stay in the bucket until a lifecycle rule removes them
+Only the Funnel host expires links by itself. The R2 path deletes the file once Buffer reports the post sent, but a worker restart forgets which file belongs to which post; the 1-day lifecycle rule is the backstop.

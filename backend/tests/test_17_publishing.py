@@ -153,10 +153,10 @@ def test_provider_name_follows_the_fakes_switch(monkeypatch):
     assert publishing.provider_name() == "platforms"
 
 
-def test_both_publishing_rows_are_seeded_inactive_without_secrets(db, owner):
+def test_the_publishing_rows_are_seeded_inactive_without_secrets(db, owner):
     rows = sql(db, "select * from adapters where stage = 'publishing' order by provider")
-    assert [r["provider"] for r in rows] == ["fake", "platforms"] and not any(r["active"] for r in rows)
-    cfg = rows[1]["config_json"]
+    assert [r["provider"] for r in rows] == ["buffer", "fake", "platforms"] and not any(r["active"] for r in rows)
+    cfg = rows[2]["config_json"]
     assert cfg["unverified_project"] is True and cfg["paid_partnership_supported"]["instagram_reels"] is False
     assert cfg["limits"]["youtube_shorts"]["units_per_upload"] == 1600 and cfg["limits"]["instagram_reels"]["max_units_24h"] == 100
     assert not any(word in json.dumps(cfg).lower() for word in ("secret", "token", "key"))
