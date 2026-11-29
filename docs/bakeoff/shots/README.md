@@ -51,3 +51,12 @@ The old route is at random level; scout and hybrid are above it; none beats posi
 **Official Shorts as labels:** audio of each channel's Shorts was transcribed and located in the episode. Matched 5 on Theo Von, 1 on Kai Cenat, 0 on the other three (too few to score: short@k is 0.00 for every variant, random about 0.05). Failure reported, not hidden: the label set is too small to prove anything either way. Needs the Data API key plus Chrome-read replays to grow it.
 
 **Decisions.** (1) Scout joins the default route of podcast, lifestyle and general (migration 027); stream/gaming unchanged (mixed). (2) Portfolio rule wired in: the share only limits a campaign once the week has 8 clips, so a quiet week is no longer squeezed to 1 clip. (3) Hybrid and heatmap-prior ranking not adopted. Not done: learning from swipes (needs the owner's accept/reject data), comedy and more episodes (need a YouTube key).
+
+## Round 3 (2026-11-29): Max Amini stand-up vs OpusClip, knob sweep
+Opus labels: `opus_maxamini.csv` (31 clips, scores 99..78, read from the owner's Opus page; nothing downloaded). Per-clip overlap: `maxamini.md` (stored run) and `maxamini_rerun.md` (lab re-run). Knob sweep: `knobs_maxamini.md`.
+
+- Stored run (17 clips): 15 of Opus's 31 picks covered >= 50 % by one of our clips; 11 of our 17 clips are an Opus pick.
+- Lab re-run at the old target (7): only 3 Opus picks kept; 6 dropped by the percentile cut-off, 4 by the top-N cap, 17 never proposed (see P23).
+- Where ours differs: Opus favours audience crowd-work bits (the on-stage proposal, 17:03; the stepfather bit, 13:15) and the last 8 minutes (24:00-31:00, 11 picks); ours spread picks earlier and miss the 22:07, 19:00, 29:52, 12:58 and 24:24 picks.
+- Sweep (one episode, so a hint, not proof): `PER_MINUTE 2.5, RATE_TOP 30, clips 20` (k_d) is best on precision 0.75, recall 0.58, Spearman 0.36 against Opus's scores and the mean Opus score of our top five (94.4). Percentile 10 vs 30 and plain `clips 15` add little. Random baseline: 0.67 / 0.51 (P24).
+- Recommendation: clips per 30 min about 18 (podcast), `PER_MINUTE` 2.0 to 2.5, `RATE_TOP` 30, percentile stays 30. Re-test on the comedy and Arabic episodes once the YouTube key exists before changing code defaults.
