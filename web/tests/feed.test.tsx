@@ -58,7 +58,6 @@ describe("feed card", () => {
   it("has labelled rail buttons, starts with sound on (owner note 11), and the Mute chip turns sound off and back on", async () => {
     const { card } = await open(feedRoutes(three()));
     for (const label of ["Accept", "Reject"]) expect(screen.getByRole("button", { name: label })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
     const video = card.querySelector("video")!;
     expect(video.muted).toBe(false);
     expect(video.hasAttribute("playsinline")).toBe(true);
@@ -150,15 +149,16 @@ describe("accept and reject gestures", () => {
     expect(screen.getByText("1 of 2")).toBeTruthy();
   });
 
-  it("Save is a mark, not a decision: the clip stays in place, the mark is on, and nothing is sent", async () => {
+  it("Save is a mark, not a decision: the clip stays in place, the mark shows on it, nothing is sent, and it can be removed", async () => {
     const { mock } = await open(feedRoutes(three()));
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getByRole("button", { name: /Saved/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByTestId("saved-mark")).toBeNull();
+    await menu(/Save \(keeps it here\)/);
+    expect(screen.getByTestId("saved-mark")).toBeTruthy();
     expect(shownClip()).toBe("c1");
     expect(screen.getByText("1 of 3")).toBeTruthy();
     expect(mock.posts("/later").length + mock.posts("/accept").length + mock.posts("/reject").length).toBe(0);
-    fireEvent.click(screen.getByRole("button", { name: /Saved/ }));            // and it can be unmarked
-    expect(screen.getByRole("button", { name: "Save" }).getAttribute("aria-pressed")).toBe("false");
+    await menu(/Remove the saved mark/);                                      // and it can be unmarked
+    expect(screen.queryByTestId("saved-mark")).toBeNull();
   });
 
   it("swiping up skips a clip without deciding it: the next clip shows and the skip is reported with its place", async () => {

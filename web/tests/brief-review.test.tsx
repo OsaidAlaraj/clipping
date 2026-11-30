@@ -65,7 +65,7 @@ describe("the review form", () => {
   it("is a tabbed form: Campaign, Montage, Notes for the model, Advanced", () => {
     render(<Harness />);
     expect(screen.getByText("What I understood")).toBeTruthy();
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Campaign", "Montage", "Notes for the model", "Advanced"]);
+    expect(screen.getAllByRole("tab").map((t) => t.getAttribute("aria-label") ?? t.textContent)).toEqual(["Campaign", "Montage", "Notes for the model", "Advanced"]);
     expect(screen.getByText("2 links kept", { exact: false })).toBeTruthy();
   });
 

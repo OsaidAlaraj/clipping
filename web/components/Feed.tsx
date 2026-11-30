@@ -8,7 +8,7 @@ import { fetchData, invalidate, mutate, peek } from "@/lib/data";
 import { qualityText, useLang } from "@/lib/i18n";
 import { useSwipe } from "@/lib/useSwipe";
 import { useData } from "@/lib/data";
-import { ClipMenu, DetailsDrawer, FeedFilterBar, SaveMark, statusWord, toggleSaved, useSavedMarks, WhyDrawer, type View } from "./FeedChrome";
+import { ClipMenu, DetailsDrawer, FeedFilterBar, SavedMark, statusWord, toggleSaved, useSavedMarks, WhyDrawer, type View } from "./FeedChrome";
 import PostBar from "./PostBar";
 import { FeedSkeleton } from "./Skeleton";
 import { draftOf, HookControls, HookDraft, HookOverlay, setHookDraft } from "./HookEditor";
@@ -716,13 +716,13 @@ function ReviewFeed({ campaignId, only, filters, onExit }: { campaignId?: string
             <div className="grow">{filters}</div>
             <span className="sr-only" aria-label="Position in feed">{index + 1} of {clips.length}</span>
             <span className="row">
-              <SaveMark clipId={clip.id} saved={saved.includes(clip.id)} />
               <ClipMenu clip={clip} position={index + 1} total={clips.length} saved={saved.includes(clip.id)} soundOn={soundOn}
                 actions={{ onWhy: () => setSheet("why"), onDetails: () => setSheet("details"), onRules: () => setSheet("report"), onEdit: () => setSheet("edit"), onHooks: () => setSheet("hooks"),
                   onFullScreen: () => window.dispatchEvent(new Event("clip:fullscreen")), onSound: () => setSoundOn(!soundOn), onShuffle: () => setClips((list) => (list ? shuffleAhead(list, index) : list)),
                   onFiltered: () => setSheet("filtered"), filteredCount: filtered.length, onStop: () => endSession(), onSave: () => { toggleSaved(clip.id); } }} />
             </span>
           </div>
+          {saved.includes(clip.id) && <SavedMark />}
           {visible.map((item) => (
             <ClipCard key={item.id} clip={item} active={item.id === clip.id} preload={item.id === clip.id || item.id === clips[at + 1]?.id ? "auto" : "metadata"}
               onAccept={accept} onSwipeRight={swipeRight} onReject={() => setSheet("reject")} onNext={next} onPrev={prev}
@@ -802,13 +802,14 @@ function BrowseFeed({ view, only, bar }: { view: "accepted" | "saved" | "rejecte
   return (
     <div className="feed" data-view={view}>
       <div className="top"><div className="grow">{bar}</div>
-        {clip && <span className="row"><SaveMark clipId={clip.id} saved={saved.includes(clip.id)} />
+        {clip && <span className="row">
           <ClipMenu clip={clip} position={at + 1} total={list.length} saved={saved.includes(clip.id)} soundOn={soundOn}
             actions={{ onWhy: () => setSheet("why"), onDetails: () => setSheet("details"), onRules: () => setSheet("report"), filteredCount: 0, onSave: () => toggleSaved(clip.id),
               onFullScreen: () => { const el = video.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null; if (el?.requestFullscreen) el.requestFullscreen().catch(() => el.webkitEnterFullscreen?.()); else el?.webkitEnterFullscreen?.(); }, onSound: () => setSoundOn(!soundOn) }} /></span>}
       </div>
       {clip ? (
         <div className="feed-card" data-testid="clip-card" data-clip={clip.id} ref={ref as React.RefObject<HTMLDivElement>} {...bind}>
+          {saved.includes(clip.id) && <SavedMark />}
           {clip.video_url && <video key={clip.id} ref={video} src={clip.video_url} poster={clip.cover_url ?? undefined} muted={!soundOn} autoPlay loop playsInline />}
           {word && <div className="feed-status"><span className={`feed-badge ${word.color}`} data-testid="post-status">{word.label}</span>{clip.campaign_name && <span className="small" dir="auto">{clip.campaign_name}</span>}</div>}
         </div>

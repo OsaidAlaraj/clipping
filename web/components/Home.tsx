@@ -39,10 +39,10 @@ export function tintFor(id: string): string {
 export function initials(name: string): string {
   return name.replace(/\(.*?\)/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
 }
-export function deadlineText(hours: number | null): string {
-  if (hours === null) return "No deadline";
-  if (hours < 0) return "Deadline passed";
-  return hours < 72 ? `${hours} h left` : `${Math.round(hours / 24)} days left`;
+export function deadlineText(hours: number | null, tr: (en: string, ar: string) => string = (en) => en): string {
+  if (hours === null) return tr("No deadline", "بلا موعد نهائي");
+  if (hours < 0) return tr("Deadline passed", "انتهى الموعد");
+  return hours < 72 ? tr(`${hours} h left`, `باقي ${hours} ساعة`) : tr(`${Math.round(hours / 24)} days left`, `باقي ${Math.round(hours / 24)} يوماً`);
 }
 
 /** Home shows what he must see in the first second: the one next action (and what it does), the worst alert, one status per campaign, one money line.
@@ -83,8 +83,8 @@ export default function Home() {
           <span className="eyebrow">{tr("Next", "التالي")}</span>
           <p className="big" dir="auto">{primary.what}</p>
           <p className="why">{primary.why}</p>
-          {primary.href === "#add" ? <Button fullWidth color="lime" c="ink.9" onClick={() => add.open({ kind: "video" })}>{primary.label}</Button>
-            : <Button component={Link} href={primary.href} fullWidth color="lime" c="ink.9">{primary.label}</Button>}
+          {primary.href === "#add" ? <Button fullWidth color="lime.3" c="ink.9" onClick={() => add.open({ kind: "video" })}>{primary.label}</Button>
+            : <Button component={Link} href={primary.href} fullWidth color="lime.3" c="ink.9">{primary.label}</Button>}
         </section>
 
         {worst && (
@@ -106,7 +106,7 @@ export default function Home() {
           </Group>
           {rows.length === 0 ? (
             <Empty icon={UiIcon.flag} title={tr("No campaigns yet", "لا حملات بعد")} body={tr("Find one in Discover, or add one by pasting its brief.", "ابحث عن واحدة في اكتشف، أو أضف واحدة بلصق البريف.")}
-              action={<Group justify="center"><Button component={Link} href="/explore" color="lime" c="ink.9">{tr("Discover", "اكتشف")}</Button><Button variant="default" onClick={() => add.open({ kind: "campaign" })}>{tr("Paste a brief", "الصق بريف")}</Button></Group>} />
+              action={<Group justify="center"><Button component={Link} href="/explore" color="lime.3" c="ink.9">{tr("Discover", "اكتشف")}</Button><Button variant="default" onClick={() => add.open({ kind: "campaign" })}>{tr("Paste a brief", "الصق بريف")}</Button></Group>} />
           ) : (
             <Stack gap="sm">
               {rows.slice(0, 6).map(({ card, status }) => (
@@ -115,7 +115,7 @@ export default function Home() {
                     <span className="avatar-sm" style={{ background: tintFor(card.id) }} aria-hidden="true">{initials(card.name)}</span>
                     <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
                       <Text fw={600} truncate dir="auto">{card.name}</Text>
-                      <Text size="sm" c="dimmed" truncate dir="auto">{status.detail || [card.rate_per_1k !== null ? `${money(card.rate_per_1k)} / 1k` : null, deadlineText(card.hours_to_deadline)].filter(Boolean).join(" · ")}</Text>
+                      <Text size="sm" c="dimmed" truncate dir="auto">{status.detail || [card.rate_per_1k !== null ? `${money(card.rate_per_1k)} / 1k` : null, deadlineText(card.hours_to_deadline, tr)].filter(Boolean).join(" · ")}</Text>
                     </Stack>
                     <Badge color={status.color} data-status={status.key}>{status.label}</Badge>
                   </Group>

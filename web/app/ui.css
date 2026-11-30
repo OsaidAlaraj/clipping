@@ -88,7 +88,6 @@ button, a.btn, .item { transition: transform var(--t-fast) var(--ease-out), back
   .enter > *, .sheet, .scrim, .sheet.closing, .scrim.closing { animation-duration: 1ms !important; animation-delay: 0ms !important; }
   .btn:active:not(:disabled) { transform: none; }
 }
-.swipe-hint { direction: ltr; } /* swipe meanings are physical: Park stays on the left in Arabic too */
 .go { display: inline-grid; width: 18px; height: 18px; flex: none; color: var(--muted); }
 .go svg { width: 100%; height: 100%; }
 [hidden] { display: none !important; }
@@ -146,21 +145,24 @@ button, a.btn, .item { transition: transform var(--t-fast) var(--ease-out), back
 .feed .top > .row { flex: 0 0 auto; gap: 8px; flex-wrap: nowrap; }
 .feed-filters { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
 .feed-filters::-webkit-scrollbar { display: none; }
-.feed-tab { flex: 0 0 auto; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: rgba(0, 0, 0, 0.5); color: rgba(255, 255, 255, 0.85); font-weight: 600; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.feed-tab { flex: 0 0 auto; min-height: 36px; padding: 0 11px; border-radius: 18px; border: 0; background: rgba(0, 0, 0, 0.5); color: rgba(255, 255, 255, 0.85); font-weight: 600; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .feed-tab.on { background: #fff; color: #0E0E10; }
 .feed-tab .n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 0.68rem; display: inline-grid; place-items: center; }
 .feed-top-empty { position: absolute; top: calc(env(safe-area-inset-top) + 14px); inset-inline: 12px; }
-.decide { position: absolute; inset-inline: 0; bottom: calc(var(--nav-h) + 40px + env(safe-area-inset-bottom)); z-index: 4; display: flex; justify-content: center; gap: 56px; }
+.decide { pointer-events: none; position: absolute; inset-inline: 0; bottom: calc(var(--nav-h) + 40px + env(safe-area-inset-bottom)); z-index: 4; display: flex; justify-content: center; gap: 56px; }
 @media (min-width: 900px) { .decide { bottom: 28px; } }
-.decide button { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; border: 2px solid transparent; transition: transform var(--t-fast) var(--ease-out); }
+.decide button { pointer-events: auto; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; border: 2px solid transparent; transition: transform var(--t-fast) var(--ease-out); }
 .decide button:active { transform: scale(0.94); }
 .decide button svg { width: 26px; height: 26px; }
 .decide .accept { background: var(--accent); color: var(--accent-ink); }
 .decide .reject { background: rgba(0, 0, 0, 0.6); color: #FF8A73; border-color: #FF8A73; }
-.feed-alerts { position: absolute; inset-inline: 12px; bottom: calc(var(--nav-h) + 124px + env(safe-area-inset-bottom)); z-index: 4; display: grid; gap: 6px; justify-items: center; }
+.feed-alerts { pointer-events: none; position: absolute; inset-inline: 12px; bottom: calc(var(--nav-h) + 124px + env(safe-area-inset-bottom)); z-index: 4; display: grid; gap: 6px; justify-items: center; }
 @media (min-width: 900px) { .feed-alerts { bottom: 112px; } }
-.feed-alert { border: 0; padding: 8px 14px; border-radius: 14px; background: #FFF1D6; color: #6B4300; font-weight: 600; font-size: 0.85rem; text-align: center; }
+.feed-alert { pointer-events: auto; border: 0; padding: 8px 14px; border-radius: 14px; background: #FFF1D6; color: #6B4300; font-weight: 600; font-size: 0.85rem; text-align: center; }
 .feed-alert.fail { background: #FDE7E1; color: #B4321A; }
 .feed-status { position: absolute; inset-inline-start: 12px; top: calc(env(safe-area-inset-top) + 66px); z-index: 4; display: flex; align-items: center; gap: 8px; color: #fff; text-shadow: 0 1px 3px #000; }
 .feed-badge { padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 0.78rem; background: #fff; color: #0E0E10; text-shadow: none; }
 .feed-badge.green { background: #D8F58A; } .feed-badge.blue { background: #CFE2FF; } .feed-badge.red { background: #FDE7E1; color: #B4321A; } .feed-badge.yellow { background: #FFF1D6; color: #6B4300; }
+
+.feed-saved { position: absolute; inset-inline-start: 14px; top: calc(env(safe-area-inset-top) + 66px); z-index: 4; width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); pointer-events: none; }
+.feed-status { top: calc(env(safe-area-inset-top) + 66px); }

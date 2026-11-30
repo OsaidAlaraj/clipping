@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import Feed from "@/components/Feed";
 import { resetSavedForTests } from "@/components/FeedChrome";
 import { LangProvider } from "@/lib/i18n";
-import { clip, feedRoutes, mockApi, shownClip } from "./helpers";
+import { clip, feedRoutes, menu, mockApi, shownClip } from "./helpers";
 
 beforeEach(() => resetSavedForTests());
 
@@ -43,7 +43,7 @@ describe("Videos: one screen for every clip", () => {
   it("Save is a mark: a saved clip stays in the feed and appears under Saved", async () => {
     await open({ ...feedRoutes([clip("c1"), clip("c2")]), "GET /api/review-later": { folders: [] }, "GET /api/library": library([]) });
     await screen.findByTestId("clip-card");
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await menu(/Save \(keeps it here\)/);
     expect(shownClip()).toBe("c1");                                              // it did not move
     fireEvent.click(screen.getByRole("tab", { name: "Saved" }));
     await waitFor(() => expect(shownClip()).toBe("c1"));

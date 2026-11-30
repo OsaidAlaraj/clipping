@@ -84,7 +84,7 @@ export function Alerts() {
                       <Text dir="auto">{row.text}</Text>
                       {raw.text !== row.first.message && <details><Text component="summary" size="xs" c="dimmed">{tr("Technical details", "تفاصيل تقنية")}</Text><Text size="xs" c="dimmed" dir="auto">{row.first.message}</Text></details>}
                       <Group justify="space-between" wrap="nowrap">
-                        {action ? <Button component={Link} href={action.href} color="lime" c="ink.9" size="compact-lg">{action.label}</Button> : <span />}
+                        {action ? <Button component={Link} href={action.href} color="lime.3" c="ink.9" size="compact-lg">{action.label}</Button> : <span />}
                         <Group gap="xs" wrap="nowrap">
                           <Button variant="default" size="compact-lg" onClick={() => act(row.ids, "ack")}>{row.count > 1 ? tr("Done with all", "تم الكل") : tr("Done", "تم")}</Button>
                           {row.first.severity !== "block" && (

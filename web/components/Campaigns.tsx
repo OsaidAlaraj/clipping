@@ -41,7 +41,7 @@ export default function Campaigns() {
     <div className="page">
       <Group justify="space-between" wrap="nowrap">
         <Title order={1} size="h2">{tr("My campaigns", "حملاتي")}</Title>
-        <Button leftSection={<IconPlus size={18} />} color="lime" c="ink.9" onClick={() => add.open({ kind: "campaign" })}>{tr("Add campaign", "إضافة حملة")}</Button>
+        <Button leftSection={<IconPlus size={18} />} color="lime.3" c="ink.9" onClick={() => add.open({ kind: "campaign" })}>{tr("Add campaign", "إضافة حملة")}</Button>
       </Group>
       <Group gap="sm" wrap="wrap">
         <SegmentedControl value={filter} onChange={(v) => setFilter(v as Filter)} aria-label={tr("Filter campaigns", "تصفية الحملات")}
@@ -52,7 +52,7 @@ export default function Campaigns() {
         : rows.length === 0 ? (
           <Empty icon={UiIcon.flag} title={home.data.campaigns.length ? tr("No campaign matches", "لا حملة تطابق") : tr("No campaigns yet", "لا حملات بعد")}
             body={tr("Find one in Discover, or paste a brief.", "ابحث عن واحدة في اكتشف، أو الصق بريف.")}
-            action={<Group justify="center"><Button component={Link} href="/explore" color="lime" c="ink.9">{tr("Discover", "اكتشف")}</Button><Button variant="default" onClick={() => add.open({ kind: "campaign" })}>{tr("Paste a brief", "الصق بريف")}</Button></Group>} />
+            action={<Group justify="center"><Button component={Link} href="/explore" color="lime.3" c="ink.9">{tr("Discover", "اكتشف")}</Button><Button variant="default" onClick={() => add.open({ kind: "campaign" })}>{tr("Paste a brief", "الصق بريف")}</Button></Group>} />
         ) : (
           <Stack gap="sm" data-testid="campaign-list">
             {rows.map(({ card, status }) => (
@@ -62,7 +62,7 @@ export default function Campaigns() {
                   <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
                     <Text fw={600} truncate dir="auto">{card.name}</Text>
                     <Text size="sm" c="dimmed" truncate>
-                      {card.is_practice ? status.detail : [card.rate_per_1k !== null ? `${money(card.rate_per_1k)} / 1k` : null, deadlineText(card.hours_to_deadline), card.budget_left_pct !== null ? tr(`${card.budget_left_pct}% budget left`, `${card.budget_left_pct}% من الميزانية`) : null].filter(Boolean).join(" · ")}
+                      {card.is_practice ? status.detail : [card.rate_per_1k !== null ? `${money(card.rate_per_1k)} / 1k` : null, deadlineText(card.hours_to_deadline, tr), card.budget_left_pct !== null ? tr(`${card.budget_left_pct}% budget left`, `${card.budget_left_pct}% من الميزانية`) : null].filter(Boolean).join(" · ")}
                     </Text>
                   </Stack>
                   <Stack gap={4} align="flex-end" style={{ flex: "0 1 auto", minWidth: 0 }}>

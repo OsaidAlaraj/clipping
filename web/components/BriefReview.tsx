@@ -111,22 +111,20 @@ function Field({ item, lang, act, error }: { item: SpecItem; lang: Lang; act: Fo
   }
   return (
     <Stack gap={6} py="sm" style={{ borderTop: "1px solid var(--mantine-color-default-border)", opacity: ignored ? 0.6 : 1 }} data-testid="field" data-key={item.key} data-state={state}>
-      <Group justify="space-between" wrap="nowrap" align="flex-start">
+      <Group justify="space-between" wrap="nowrap" align="center">
         <Text fw={600} size="sm" id={`f-${item.id}`}>{label}{ignored && <Badge ms={8} size="sm" color="gray">{ar ? "متجاهَل" : "Ignored"}</Badge>}</Text>
-        <Group gap={6} wrap="nowrap">
-          <SegmentedControl size="xs" aria-labelledby={`f-${item.id}`} value={choosing ? "value" : state}
-            data={[{ value: "value", label: ar ? "قيمة" : "Value" }, { value: "not_stated", label: ar ? "غير مذكور" : "Not stated" }, { value: "not_applicable", label: ar ? "لا ينطبق" : "Does not apply" }]}
-            onChange={(v) => { if (v === "value") setChoosing(true); else { setChoosing(false); void act(v as FormAction, item); } }} />
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target><ActionIcon variant="subtle" aria-label={ar ? `خيارات ${label}` : `Options for ${label}`}><IconDots size={18} /></ActionIcon></Menu.Target>
-            <Menu.Dropdown>
-              {ignored ? <Menu.Item onClick={() => act("restore", item)}>{w.restore}</Menu.Item>
-                : <Menu.Item onClick={() => act("ignore", item)}><Text size="sm">{ar ? "تجاهل" : "Ignore"}</Text><Text size="xs" c="dimmed">{ar ? "تبقى ظاهرة ولا تُستخدم" : "Stays visible, not used"}</Text></Menu.Item>}
-              <Menu.Item color="red" onClick={() => act("delete", item)}><Text size="sm">{ar ? "احذف (كان خطأً)" : "Delete (my mistake)"}</Text><Text size="xs" c="dimmed">{ar ? "تُحذف تماماً" : "Removes it for good"}</Text></Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        </Group>
+        <Menu position="bottom-end" withinPortal>
+          <Menu.Target><ActionIcon variant="subtle" size={32} aria-label={ar ? `خيارات ${label}` : `Options for ${label}`}><IconDots size={18} /></ActionIcon></Menu.Target>
+          <Menu.Dropdown>
+            {ignored ? <Menu.Item onClick={() => act("restore", item)}>{w.restore}</Menu.Item>
+              : <Menu.Item onClick={() => act("ignore", item)}><Text size="sm">{ar ? "تجاهل" : "Ignore"}</Text><Text size="xs" c="dimmed">{ar ? "تبقى ظاهرة ولا تُستخدم" : "Stays visible, not used"}</Text></Menu.Item>}
+            <Menu.Item color="red" onClick={() => act("delete", item)}><Text size="sm">{ar ? "احذف (كان خطأً)" : "Delete (my mistake)"}</Text><Text size="xs" c="dimmed">{ar ? "تُحذف تماماً" : "Removes it for good"}</Text></Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
       </Group>
+      <SegmentedControl size="xs" aria-labelledby={`f-${item.id}`} value={choosing ? "value" : state} style={{ alignSelf: "flex-start" }}
+        data={[{ value: "value", label: ar ? "قيمة" : "Value" }, { value: "not_stated", label: ar ? "غير مذكور" : "Not stated" }, { value: "not_applicable", label: ar ? "لا ينطبق" : "Does not apply" }]}
+        onChange={(v) => { if (v === "value") setChoosing(true); else { setChoosing(false); void act(v as FormAction, item); } }} />
       {state === "not_stated" && !choosing && <Text size="sm" c="dimmed">{plainUnclear(label, lang)}</Text>}
       {state === "not_applicable" && !choosing && <Text size="sm" c="dimmed">{ar ? "لا ينطبق على هذه الحملة." : "Does not apply to this campaign."}</Text>}
       {item.status === "conflict" && <ConflictPick item={item} lang={lang} act={act} />}
@@ -168,7 +166,7 @@ function LengthField({ items, lang, act }: { items: SpecItem[]; lang: Lang; act:
       <Chip.Group value={preset ? `${preset[0]}-${preset[1]}` : null} onChange={(v) => { if (!v) return; const [a, b] = v.split("-").map(Number); setRange([a, b]); commit([a, b]); }}>
         <Group gap="xs">{LENGTH_PRESETS.map(([a, b]) => <Chip key={a} value={`${a}-${b}`}>{a}–{b} {ar ? "ث" : "s"}</Chip>)}</Group>
       </Chip.Group>
-      <RangeSlider aria-label={ar ? "طول المقطع" : "Clip length"} min={5} max={180} step={1} minRange={1} value={range} onChange={setRange} onChangeEnd={commit} color="lime" />
+      <RangeSlider aria-label={ar ? "طول المقطع" : "Clip length"} min={5} max={180} step={1} minRange={1} value={range} onChange={setRange} onChangeEnd={commit} color="lime.3" />
       <Text size="xs" c="dimmed">{ar ? "التلقائي هو الافتراضي حتى تختار." : "Auto is used until you pick a range."}</Text>
     </Stack>
   );
@@ -247,22 +245,22 @@ export function BriefReview({ spec, onChange, onPasteLink, onConfirm, busy = fal
   };
 
   const tabItems = (t: FormTab) => LAYERS.filter((l) => LAYER_TAB[l] === t && l !== "edit_style").map((l) => ({ layer: l, items: itemsOf(spec, l) })).filter((g) => g.items.length > 0);
-  const tabName: Record<FormTab, string> = { campaign: ar ? "الحملة" : "Campaign", montage: ar ? "المونتاج" : "Montage", notes: ar ? "ملاحظات للنموذج" : "Notes for the model", advanced: ar ? "متقدّم" : "Advanced" };
+  const tabName: Record<FormTab, string> = { campaign: ar ? "الحملة" : "Campaign", montage: ar ? "المونتاج" : "Montage", notes: ar ? "ملاحظات" : "Notes", advanced: ar ? "متقدّم" : "Advanced" };
   const needs = (t: FormTab) => tabItems(t).some((g) => g.items.some((i) => (i.status === "unclear" || i.status === "conflict") && !i.dismissed && ["payout.model", "platforms.allowed", "audience.language"].includes(i.key)));
   const links = spec.links.filter((l) => SHOWN_LINK_KINDS.includes(l.kind));
 
   return (
     <Stack gap="md" dir={ar ? "rtl" : "ltr"} aria-label={w.understood} role="region">
-      <Group justify="space-between" wrap="nowrap">
-        <div>
+      <Group justify={onAction ? "flex-end" : "space-between"} wrap="nowrap">
+        {!onAction && <div>
           <Text fw={700} size="lg">{w.understood}</Text>
           <Text size="sm" c="dimmed">{c.found} {w.itemsFound}{c.unclear > 0 && <> · <Text span c="red" fw={600}>{c.unclear} {w.needAnswers}</Text></>}{linksKept > 0 && <> · {linksKept} {w.linksKept}</>}</Text>
-        </div>
+        </div>}
         <Text size="sm" c="dimmed" role="status" aria-live="polite" style={{ minWidth: 52, textAlign: "end" }}>{saved ? (ar ? "تم الحفظ" : "Saved") : ""}</Text>
       </Group>
       {spec.warnings.map((m) => <Alert key={m} color="yellow" role="status">{m}</Alert>)}
       {(spec.notices ?? []).map((n) => <Alert key={n.key} color="blue" role="status">{n.text}</Alert>)}
-      {decisions.length > 0 && (
+      {!onAction && decisions.length > 0 && (
         <Alert color="gray" title={w.willHappen}>
           <Stack gap={4}>{decisions.map((d) => <Text key={d} size="sm">{d}</Text>)}</Stack>
         </Alert>
@@ -270,7 +268,7 @@ export function BriefReview({ spec, onChange, onPasteLink, onConfirm, busy = fal
 
       <Tabs value={tab} onChange={(v) => setTab((v as FormTab) ?? "campaign")} keepMounted={false}>
         <Tabs.List style={{ flexWrap: "nowrap", overflowX: "auto" }}>
-          {TAB_ORDER.map((t) => <Tabs.Tab key={t} value={t} rightSection={needs(t) ? <Badge size="xs" color="red" circle aria-label={ar ? "يحتاج إجابتك" : "Needs your answer"} /> : null}>{tabName[t]}</Tabs.Tab>)}
+          {TAB_ORDER.map((t) => <Tabs.Tab key={t} value={t} aria-label={t === "notes" ? (ar ? "ملاحظات للنموذج" : "Notes for the model") : undefined} rightSection={needs(t) ? <Badge size="xs" color="red" circle aria-label={ar ? "يحتاج إجابتك" : "Needs your answer"} /> : null}>{tabName[t]}</Tabs.Tab>)}
         </Tabs.List>
 
         {(["campaign", "montage", "advanced"] as FormTab[]).map((t) => (
@@ -298,7 +296,7 @@ export function BriefReview({ spec, onChange, onPasteLink, onConfirm, busy = fal
 
       {error && <Text c="red" role="alert">{error}</Text>}
       {!hideConfirm && onConfirm && (
-        <Button fullWidth color="lime" c="ink.9" loading={busy} disabled={busy || c.unclear > 0} onClick={onConfirm}>
+        <Button fullWidth color="lime.3" c="ink.9" loading={busy} disabled={busy || c.unclear > 0} onClick={onConfirm}>
           {busy ? w.reading : c.unclear > 0 ? w.confirmBlocked : confirmLabel ?? w.confirm}
         </Button>
       )}

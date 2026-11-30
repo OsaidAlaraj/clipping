@@ -3,7 +3,7 @@
 // Everything around the clip in the Videos screen except the clip itself: the filter bar (to review, accepted, saved, rejected, and which campaigns),
 // the three-dots menu with all the details, and the drawers it opens. The clip and accept / reject are the screen; the rest is one tap away (owner, P47).
 import { ActionIcon, Badge, Button, Checkbox, Drawer, Group, Menu, Popover, ScrollArea, Stack, Text } from "@mantine/core";
-import { IconBookmark, IconBookmarkFilled, IconDots, IconFilter } from "@tabler/icons-react";
+import { IconBookmarkFilled, IconDots, IconFilter } from "@tabler/icons-react";
 import { useSyncExternalStore } from "react";
 
 import type { Clip } from "@/lib/api";
@@ -67,7 +67,7 @@ export function FeedFilterBar({ view, onView, counts, campaigns, selected, onSel
         <Popover position="bottom-end" withinPortal shadow="md">
           <Popover.Target>
             <ActionIcon variant="filled" color="dark" radius="xl" size={36} aria-label={tr("Choose campaigns", "اختر الحملات")}>
-              <IconFilter size={16} />{selected.length > 0 && <Badge size="xs" circle ms={2} color="lime" c="ink.9">{selected.length}</Badge>}
+              <IconFilter size={16} />{selected.length > 0 && <Badge size="xs" circle ms={2} color="lime.3" c="ink.9">{selected.length}</Badge>}
             </ActionIcon>
           </Popover.Target>
           <Popover.Dropdown>
@@ -89,13 +89,10 @@ export function FeedFilterBar({ view, onView, counts, campaigns, selected, onSel
 
 // ---------------------------------------------------------------- the three-dots menu and the save mark
 
-export function SaveMark({ clipId, saved }: { clipId: string; saved: boolean }) {
+/** The only trace of Save on the screen: a small filled bookmark on the clip, shown while it is marked. Saving itself is in the three dots. */
+export function SavedMark() {
   const { tr } = useLang();
-  return (
-    <ActionIcon variant="filled" color="dark" radius="xl" size={40} aria-pressed={saved} aria-label={saved ? tr("Saved. Tap to unsave", "محفوظ. اضغط لإلغاء الحفظ") : tr("Save", "احفظ")} onClick={() => toggleSaved(clipId)}>
-      {saved ? <IconBookmarkFilled size={18} /> : <IconBookmark size={18} />}
-    </ActionIcon>
-  );
+  return <div className="feed-saved" data-testid="saved-mark" role="img" aria-label={tr("Saved", "محفوظ")}><IconBookmarkFilled size={16} /></div>;
 }
 
 export type MenuActions = {

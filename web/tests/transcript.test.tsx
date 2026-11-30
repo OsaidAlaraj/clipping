@@ -16,7 +16,7 @@ import {
   applyEdit, clock, countTouched, dialectLabel, findSpans, normalise, paragraphs, percent, providerLabel, remapQueue, speakerNames, typed, wordAt, type Doc, type QueueItem, type Word,
 } from "@/lib/transcript";
 import Page from "@/app/transcript/page";
-import { clip, feedRoutes, mockApi } from "./helpers";
+import { clip, feedRoutes, menu, mockApi } from "./helpers";
 
 // ------------------------------------------------------------------ data
 
@@ -584,7 +584,7 @@ describe("DW-2.3 accuracy in Settings, and the ways to reach the screen", () => 
     mockApi(feedRoutes([clip("c1", { source_id: "s9" })]));
     render(<Feed onExit={() => undefined} />);
     await screen.findByTestId("clip-card");
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await menu("Edit");
     expect((await screen.findByRole("link", { name: /Fix transcript/ })).getAttribute("href")).toBe("/transcript?id=s9");
   });
 });

@@ -78,11 +78,11 @@ export function CampaignDetail({ id }: { id: string }) {
       <Stack gap="xs">
         {approved && (
           <>
-            <Button component={Link} href={`/review?campaign=${id}`} fullWidth color="lime" c="ink.9">{tr("Review this campaign's clips", "راجع مقاطع هذه الحملة")}</Button>
+            <Button component={Link} href={`/review?campaign=${id}`} fullWidth color="lime.3" c="ink.9">{tr("Review this campaign's clips", "راجع مقاطع هذه الحملة")}</Button>
             <Button fullWidth variant="default" onClick={() => add.open({ kind: "video", campaignId: id })}>{tr("Add footage", "أضف فيديو")}</Button>
           </>
         )}
-        {open && <Button fullWidth color="lime" c="ink.9" disabled={unreadable} onClick={() => act(() => api(`/api/campaigns/${id}/approve`, { method: "POST" }), tr("Started.", "بدأت الحملة."))}>{campaign.status === "paused" ? tr("Start again", "ابدأ من جديد") : tr("Start this campaign", "ابدأ هذه الحملة")}</Button>}
+        {open && <Button fullWidth color="lime.3" c="ink.9" disabled={unreadable} onClick={() => act(() => api(`/api/campaigns/${id}/approve`, { method: "POST" }), tr("Started.", "بدأت الحملة."))}>{campaign.status === "paused" ? tr("Start again", "ابدأ من جديد") : tr("Start this campaign", "ابدأ هذه الحملة")}</Button>}
         <Group justify="flex-end">
           <Menu position="bottom-end" withinPortal>
             <Menu.Target><ActionIcon variant="default" aria-label={tr("More actions", "المزيد")}><IconDots size={18} /></ActionIcon></Menu.Target>
