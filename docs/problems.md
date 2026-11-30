@@ -288,3 +288,9 @@ Collected only, not fixed. Seen in `web/components/BriefReview.tsx`.
 - Evidence: two identical rows (value 2500, 0 % confidence, Edit/Remove each). 0 % confidence means they were placeholders the owner answered by hand.
 - Checked (backend, replayed): an empty read creates one placeholder for the budget; answering it and pasting link text (once or twice) leaves one item. So `merge_items`/`merge_pasted` do not duplicate. Not reproduced. Not a grouping bug in the labels (`briefSpec.ts` has one budget label).
 - Unknown: how two placeholders arose; suspect the review was built from two reads of the same campaign (the earlier failed read, which returned no items, then the retry), or the page state kept the older spec when re-adding. Needs the owner's exact steps.
+
+## P41 Campaign creation answered 500 on unexpected model answers (owner hit it 3 times, 2026-11-30)
+- Evidence: log tracebacks (`KeyError: 'code'` in `agents/rules.py`, earlier `unhashable type: 'list'` in `brief_wiring.py`).
+- Root cause: both readers trusted the shape of the model's JSON; the test model always answers in a perfect shape, the real one varies run to run.
+- Change: crash-proof helpers in the rules agent (`_items`, `_in`), a code default for model flags, one retry in the brief reader; junk-answer tests for both readers (every field gets None, text, number, list, dict, bool). Status: fixed; the class is covered, other readers of model output (hooks, moments) were not swept: check them next.
+- Process rule: before telling the owner to try, push a real saved page through the real model and the intake.
