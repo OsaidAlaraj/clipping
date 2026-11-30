@@ -250,3 +250,25 @@ Only the Funnel host expires links by itself. The R2 path deletes the file once 
 - Evidence: web log `Failed to proxy http://127.0.0.1:8787/api/campaigns/spec Error: socket hang up` (ECONNRESET). The API itself stayed up (health ok).
 - Likely cause (not reproduced here, the endpoint needs the owner's sign-in): reading a brief fetches each link and calls the model once per page; the Next proxy gives up after 30 s by default.
 - Change made: `experimental.proxyTimeout` 300 s in `web/next.config.mjs`; app restarted. Not yet confirmed by the owner. If it still fails, the API log is the next place to look (the API's own errors are not written to a file today: a gap).
+
+## P36 Audit: how well the system read the Joey x Streetbike Tommy campaign (owner, 2026-11-30)
+Compared the review screen the owner pasted against the saved page (`L:\Joey x Streetbike Tommy Jet Ski Backflip _ Content Rewards.html`, visible text and real link targets). Verified by reading both; nothing fixed.
+
+**Read right (11):** model CPM; $2.00 per 1,000 views; minimum payout $1; platform Instagram only; wanted content Entertainment; logo required; both handles required in captions (@meetjoey, @street_bike_tommy); no product claims, purchase prompts or competitor branding; no artificial traffic (bots, bought views, boosting); do not repost the examples; hook rule, 9:16, readable captions, keep text away from platform overlays; public Instagram account required.
+
+**Wrong or missing (7), ordered by harm:**
+1. "Drafts require pre-approval before posting" is not in the review at all. It changes the flow: the owner must submit a draft and wait before posting, so our swipe-right post must not fire first.
+2. Total budget shows "Not stated"; the page says $2,500 total, $220 used, $2,280 left.
+3. Maximum payout per clip $100 is not shown; the page states it.
+4. "Submit only from social accounts approved for this campaign; native analytics may be requested" is missing (account rule).
+5. "Use only the source footage currently approved; more videos coming later" is missing.
+6. Logo rule read only as "required". The page adds: keep the warning label intact and legible, do not crop, alter, cover or remove it. Our brand overlay must check that, and platform overlay safe areas.
+7. Rank/earning facts the owner may want (Joined, 145.2K views total, rank 1 of 1) are ignored; harmless.
+
+**Links: the main failure.** 18 links were kept, almost all junk (thumbnail images, svg icons, the words "instagram" and "meetjoey"), each asking the owner to paste text. The four real ones arrived as names only, with no address: the .zip, EXAMPLE CLIP #1 and #2, and "YouTube Video File (FOOTAGE FOR CLIPPING)", marked "Not read". Their real targets exist only in the page's link addresses (never in copied visible text):
+- footage: a Google Drive file, `https://drive.google.com/file/d/1xqpQFfGPU7DM9xbvcW-pQleEvCmUgg04/view?usp=sharing` (public share link);
+- zip: `https://crusercontent.com/.../references/assets/614b1f0e-...zip` (public file host);
+- examples: two Vimeo share links (style references, not footage).
+So copying text loses the footage address; the clipper must send the link addresses together with the text, then fetch the Drive file after the owner starts the campaign (owner rule of 2026-11-30). Link list needs a filter: keep only links from the Reference materials block and explicit "link" words, drop images and icons.
+
+Status: open. Evidence for the clipper spec and for the extractor (items 1 to 6) and for the link filter.
