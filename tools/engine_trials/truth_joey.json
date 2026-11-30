@@ -1,0 +1,27 @@
+{
+ "_note": "Hand-labelled by viewing 1 frame per 2 s of the 4K Joey source (13 contact sheets), 2026-11-30. Seconds in source time. 'primary' = jet-ski trick/flip/jump the campaign is about; 'montage' = archive stunt reel at the start; 'boats' = speed-boat run near the end (secondary action).",
+ "stunts": [
+  {"id": "G1", "t0": 198, "t1": 203, "kind": "primary", "what": "ski rises, spray, rider flips (198-202)"},
+  {"id": "G2", "t0": 214, "t1": 221, "kind": "primary", "what": "flip, airborne ski seen from the beach (214-220)"},
+  {"id": "G3", "t0": 230, "t1": 232, "kind": "primary", "what": "airborne ski, small and far"},
+  {"id": "G4", "t0": 246, "t1": 249, "kind": "primary", "what": "ski rears up, big splash"},
+  {"id": "G5", "t0": 260, "t1": 265, "kind": "primary", "what": "ski vertical, airborne at 264"},
+  {"id": "G6", "t0": 292, "t1": 296, "kind": "primary", "what": "rider flips onto ski / ski vertical"},
+  {"id": "G7", "t0": 302, "t1": 304, "kind": "primary", "what": "ski upside down in the water"},
+  {"id": "G8", "t0": 357, "t1": 360, "kind": "primary", "what": "THE BACKFLIP, rider inverted over the ski (358)"},
+  {"id": "M0", "t0": 12, "t1": 19, "kind": "montage", "what": "archive reel: cable rig, bike in wooden bowl, truck jump"},
+  {"id": "B1", "t0": 464, "t1": 479, "kind": "boats", "what": "speed boats racing"}
+ ],
+ "sponsor_spans": [
+  {"t0": 0, "t1": 5, "what": "JOEY logo + MEETJOEY.COM + WARNING box (top strip)"},
+  {"t0": 56, "t1": 78, "what": "HAVASU title card with MEETJOEY.COM bar and WARNING strip (full-frame graphics)"},
+  {"t0": 452, "t1": 460, "what": "WARNING strip + MEETJOEY.COM bar over footage"},
+  {"t0": 480, "t1": 510, "what": "WARNING strip + MEETJOEY.COM bar over footage"},
+  {"t0": 510, "t1": 518, "what": "ABR end card on black"}
+ ],
+ "burned_text_spans": [
+  {"t0": 20, "t1": 39, "what": "bottom disclaimer 'EXCITED TO PARTNER WITH JOEY...'"},
+  {"t0": 46, "t1": 53, "what": "bottom disclaimer 'JOEY STRICTLY DOES NOT CONDONE...'"},
+  {"t0": 388, "t1": 389, "what": "'*ACTUALLY, 36 FLAVORS*' bottom"}
+ ]
+}
