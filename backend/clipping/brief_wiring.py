@@ -27,15 +27,31 @@ def apply(rules: dict, spec: dict) -> list[dict]:
     quote = lambda key: next((i["source_quote"] for i in spec["items"] if i["key"] == key and i["status"] in ("stated", "conflict")), None)  # noqa: E731
 
     payout = rules.setdefault("payout", {"currency": "USD", "quotes": {}})
-    for field, key in (("model", "payout.model"), ("rate_per_1k", "payout.rate_per_1k"), ("min_views_to_qualify", "payout.min_qualifying_views"),
-                       ("max_payout_per_clip", "payout.max_per_clip"), ("budget_total", "payout.budget_total")):
+    # One source of truth: the spec (deterministic wording check plus a quote-checked model pass) wins over the older reader, which
+    # once filed the minimum payout as the per-clip maximum (P42). When the two disagree the owner sees a plain sentence.
+    for field, key, label in (("model", "payout.model", "payout model"), ("rate_per_1k", "payout.rate_per_1k", "pay per 1,000 views"),
+                              ("min_views_to_qualify", "payout.min_qualifying_views", "views before payment starts"),
+                              ("max_payout_per_clip", "payout.max_per_clip", "maximum payout per clip"),
+                              ("budget_total", "payout.budget_total", "total budget"), ("min_payout", "payout.min_payout", "minimum payout"),
+                              ("budget_used", "payout.budget_used", "budget used")):
         value = first(key)
-        if payout.get(field) is None and value is not None and (field != "model" or value in ("cpm", "retainer")):
-            payout[field] = value
-            payout.setdefault("quotes", {})[field] = quote(key)
-    used, total = first("payout.budget_used_pct"), payout.get("budget_total")
-    if payout.get("budget_remaining") is None and used is not None and total is not None:
-        payout["budget_remaining"] = round(float(total) * (100 - float(used)) / 100, 2)
+        if value is None or (field == "model" and value not in ("cpm", "retainer")):
+            continue
+        old = payout.get(field)
+        if old is not None and str(old) != str(value) and not (isinstance(old, (int, float)) and isinstance(value, (int, float)) and abs(old - value) < 1e-9):
+            decisions.append({"id": f"payout_{field}_reread", "text": f"Two readings of the brief gave different values for the {label} ({old} and {value}). "
+                                                                      f"The brief's own wording says {value}, so that is used.", "quote": quote(key)})
+        payout[field] = value
+        payout.setdefault("quotes", {})[field] = quote(key)
+    used_pct, total = first("payout.budget_used_pct"), payout.get("budget_total")
+    stated_left = first("payout.budget_remaining")
+    if stated_left is not None:
+        payout["budget_remaining"] = stated_left
+        payout.setdefault("quotes", {})["budget_remaining"] = quote("payout.budget_remaining")
+    elif total is not None and payout.get("budget_used") is not None:
+        payout["budget_remaining"] = round(float(total) - float(payout["budget_used"]), 2)
+    elif payout.get("budget_remaining") is None and used_pct is not None and total is not None:
+        payout["budget_remaining"] = round(float(total) * (100 - float(used_pct)) / 100, 2)
     if not rules.get("platforms_allowed"):
         rules["platforms_allowed"] = [_PLATFORM_NAME[p] for p in (first("platforms.allowed") or []) if p in _PLATFORM_NAME]
     if not rules.get("languages_allowed") and first("audience.language") in ("en", "ar"):
@@ -86,6 +102,18 @@ def apply(rules: dict, spec: dict) -> list[dict]:
     elif logo.get("requirement") == "required":
         decisions.append({"id": "logo_required", "text": "A provided logo is required on every clip. Add the logo file from the link; the system does not download it.",
                           "quote": quote("assets.logo")})
+    if first("submission.drafts_preapproval"):
+        decisions.append({"id": "drafts_preapproval", "text": "The campaign must approve a draft before you post. Do not post a clip until its draft is approved.",
+                          "quote": quote("submission.drafts_preapproval")})
+    if any(v.get("type") == "approved_accounts" for v in brief_spec.values(spec, "account.requirements")):
+        decisions.append({"id": "approved_accounts", "text": "Post only from accounts the campaign has approved. It may ask for the post's analytics.",
+                          "quote": next((i["source_quote"] for i in spec["items"] if i["key"] == "account.requirements"
+                                         and (i.get("value") or {}).get("type") == "approved_accounts"), None)})
+    if first("sources.approved_only"):
+        decisions.append({"id": "approved_footage_only", "text": "Use only the footage the campaign has approved. New videos are announced later.",
+                          "quote": quote("sources.approved_only")})
+    for rule_text in brief_spec.values(spec, "assets.logo_rules"):
+        decisions.append({"id": "logo_rule", "text": f"Logo rule: {rule_text}", "quote": rule_text})
     rules["spec_decisions"] = decisions
     rules["spec"] = spec
     return decisions
@@ -175,6 +203,8 @@ def account_warnings(rules: dict | None, account: dict | None) -> list[str]:
             out.append(f"The brief wants a {detail} branded page. This account is not marked as one.")
         elif kind == "niche_page" and not (_words(detail) & _words(niche)):
             out.append(f"The brief accepts only dedicated {detail} pages. This account's niche does not match.")
+        elif kind == "approved_accounts":
+            out.append("Post only from an account the campaign has approved.")
         elif kind == "bio_link":
             out.append("Check the account bio carries the website link the brief asks for before posting.")
     share = brief_spec.first_value(spec, "audience.min_share")

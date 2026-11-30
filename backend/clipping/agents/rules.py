@@ -22,6 +22,25 @@ PLATFORM_CONFLICT = (r"buy(?:ing)? views|view bots?|\bbots?\b to|engagement (?:p
                      r"|remove (?:the )?(?:tiktok |platform )?watermark|same (?:video|clip) (?:on|across) (?:all|multiple) accounts")
 
 
+# The shape validate() reads. The model used to get "the given schema" without one and answered in a shape of its own each run, so
+# the payout figures came back empty or misfiled (P42). `min_payout` is NOT the cap: the cap is max_payout_per_clip.
+RULES_SCHEMA = {
+    "payout": {"model": "cpm|pool|per_post|retainer", "rate_per_1k": "USD per 1000 views", "fee_pct": "percent the marketplace keeps",
+               "min_views_to_qualify": "views before payment starts", "max_payout_per_clip": "USD cap for one clip (the MAXIMUM payout, never the minimum)",
+               "budget_total": "USD", "budget_remaining": "USD",
+               "quotes": {"<each field above you fill>": "the sentence or line of the brief that states it, copied word for word"}},
+    "platforms_allowed": ["tiktok|instagram_reels|youtube_shorts|x|facebook"], "platforms_quote": "word-for-word line",
+    "languages_allowed": ["en|ar"], "languages_quote": "word-for-word line",
+    "accounts": {"max_per_platform": "number", "second_account_allowed": "bool", "required_per_platform": "number or null", "quote": "line"},
+    "disclosure": {"required_by_brief": "bool", "forbidden_by_brief": "bool", "quote": "line"},
+    "content_rules": [{"text": "the rule", "category": "caption|content|logo|account|other", "requirement": "required|forbidden|allowed", "quote": "line"}],
+    "music_policy": "campaign_audio_only|licensed_only|none|unclear", "music_quote": "line",
+    "required_assets": [{"type": "logo|watermark|end_card|overlay|sponsor_tag", "quote": "line"}],
+    "risk_flags": ["short text"], "deadline": "YYYY-MM-DD or null",
+    "hard_blocks": [{"code": "short_code", "reason": "why", "quote": "line"}],
+}
+
+
 def norm(text: str) -> str:
     return re.sub(r"\s+", " ", text or "").strip()
 
@@ -218,7 +237,7 @@ def run(conn, registry, brief_text: str, ctx: dict, owner_id=None) -> dict:
     cost = 0
     try:
         raw, cost = registry.call(conn, "llm", "complete_json", {"task": "rules", "payload": {
-            "brief_text": brief_text, "category_schema": ctx.get("category_schema"),
+            "brief_text": brief_text, "category_schema": ctx.get("category_schema"), "schema": RULES_SCHEMA,
             "campaign_ref": ctx.get("campaign_ref"), "marketplace": ctx.get("marketplace")}}, owner_id)
     except AppError:
         raw = {}

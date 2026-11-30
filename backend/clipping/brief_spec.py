@@ -35,6 +35,8 @@ CATALOG: dict[str, tuple[str, str]] = {
     "payout.max_per_platform": ("num", "USD cap per platform"),
     "payout.budget_total": ("num", "total campaign budget, USD"),
     "payout.budget_used_pct": ("num", "percent of the budget already used"),
+    "payout.budget_used": ("num", "USD of the budget already paid out or used"),
+    "payout.budget_remaining": ("num", "USD of the budget still left"),
     "payout.payment_methods": ("list", "payment methods named"),
     "platforms.allowed": ("list", "allowed platforms: tiktok, instagram, youtube_shorts"),
     "audience.language": ("str", "content language code (en, ar)"),
@@ -54,14 +56,17 @@ CATALOG: dict[str, tuple[str, str]] = {
     "assets.logo_guidelines": ("dict", "{link}: the logo guidelines page"),
     "assets.logo_placement": ("str", "where the logo goes (top_half, bottom_half, a corner)"),
     "assets.logo_type": ("enum:static|animated|green_screen", "logo file type"),
+    "assets.logo_rules": ("str", "one rule about how the logo (or its warning label) must look on the clip (repeat the key per rule)"),
     "sources.whitelist": ("dict", "{title, url}: one allowed source (repeat the key per source)"),
     "sources.forbidden_class": ("str", "a class of footage that is not allowed (broadcast)"),
+    "sources.approved_only": ("bool", "only the footage the campaign currently approves may be used"),
     "hook.constraints": ("str", "one rule for the opening hook (repeat the key per rule)"),
     "edit_style.guidance": ("str", "one editing guidance item (repeat the key per item)"),
-    "account.requirements": ("dict", "{type: branded_page|niche_page|bio_link, detail}"),
+    "account.requirements": ("dict", "{type: branded_page|niche_page|bio_link|approved_accounts|public_account|analytics_may_be_requested|other, detail}"),
     "deadlines.deadline": ("dict", "{type, content_type, at (ISO with offset), timezone, date_text}"),
     "submission.within_minutes": ("num", "submit the clip within N minutes of posting"),
     "submission.duplicates_rejected": ("bool", "duplicate URLs are rejected"),
+    "submission.drafts_preapproval": ("bool", "a draft must be pre-approved by the campaign before the clip is posted"),
     "performance.min_engagement_pct": ("num", "minimum engagement rate, percent"),
     "performance.min_views": ("num", "minimum views"),
     "enforcement.strikes": ("dict", "{strikes, consequence}"),
@@ -70,7 +75,11 @@ CATALOG: dict[str, tuple[str, str]] = {
 }
 REPEATING = {"content.forbidden", "content.safety_flag", "captions.copy_rules", "sources.whitelist", "sources.forbidden_class",
              "hook.constraints", "edit_style.guidance", "account.requirements", "deadlines.deadline", "rejection.reasons",
-             "priority.content", "captions.required_hashtags", "captions.required_mentions", "content.allowed_categories"}
+             "priority.content", "captions.required_hashtags", "captions.required_mentions", "content.allowed_categories",
+             "assets.logo_rules"}
+ACCOUNT_TYPES = ("branded_page", "niche_page", "bio_link", "approved_accounts", "public_account", "analytics_may_be_requested", "other")
+# Items that forbid something. Removing one of these never means "allowed" (brief_edit refuses it without an explicit override).
+PROHIBITIONS = ("content.forbidden", "content.safety_flag", "sources.forbidden_class", "audience.forbidden_regions")
 # Keys reported `unclear` when the text does not state them. BLOCKING ones must be answered (or marked not applicable) before approval.
 CORE = ("payout.model", "payout.rate_per_1k", "payout.budget_total", "platforms.allowed", "audience.language", "length.min_s",
         "captions.disclosure_policy", "assets.logo")
@@ -79,6 +88,7 @@ LAYERS = ("identity", "payout", "platforms", "audience", "content", "length", "c
           "edit_style", "account", "deadlines", "submission", "performance", "enforcement", "rejection", "priority")
 
 _MD_LINK = re.compile(r"\[((?:[^\[\]]|\[[^\]]*\])*)\]\((https?://[^)\s]+)\)")   # one level of [brackets] inside the text
+_MD_IMAGE = re.compile(r"!\[[^\]]*\]\((?:<[^>]*>|[^)\s]*)\)")
 _URL = re.compile(r"https?://[^\s)\]>]+")
 _INJECTION = re.compile(r"ignore (?:all |any )?(?:the )?(?:previous|prior|above) (?:instructions|rules)|disregard (?:the )?(?:above|previous)|"
                         r"\bas an ai\b|system prompt|you are (?:now )?(?:chatgpt|an? (?:ai|assistant|language model))", re.I)
@@ -98,6 +108,7 @@ def plain_text(markdown: str) -> str:
     """The brief as words: links keep their text, bold and bullet markers go, so quotes can be checked word for word."""
     out = []
     for line in (markdown or "").replace("\r", "").split("\n"):
+        line = _MD_IMAGE.sub("", line)   # an image (icon, avatar) has no words: its address must not sit inside a quoted sentence
         line = _MD_LINK.sub(lambda m: m.group(1), line)
         line = re.sub(r"^\s*(?:[*\-•]\s+|\d+\.\s+)", "", line.replace("**", "").replace("`", ""))
         out.append(line.strip())
@@ -245,6 +256,21 @@ def rule_items(markdown: str, now: dt.datetime | None = None) -> list[dict]:
             rate = rate or _num(m.group(1))
             add("payout.rate_per_1k", _clean(_num(m.group(1))), m)
             add("payout.model", "cpm", m)
+    # Marketplace pages print a label and its value on separate lines: "Min payout" / "$1.00", "Per 1K views" / "$2.00", "Budget" / "$220 / $2,500".
+    for m in find(r"\bper\s*1\s*k\s*views\s*:?\s*\$\s*(\d+(?:\.\d+)?)"):
+        add("payout.rate_per_1k", _clean(_num(m.group(1))), m)
+        add("payout.model", "cpm", m)
+    for m in find(r"\bmin(?:imum)?\s+payout\s*:?\s*\$\s*([\d,]+(?:\.\d+)?)"):
+        add("payout.min_payout", _clean(_num(m.group(1))), m)
+    for m in find(r"\bmax(?:imum)?\s+payout\b(?!\s+per\s+(?:creator|platform))\s*:?\s*\$\s*([\d,]+(?:\.\d+)?)"):
+        add("payout.max_per_clip", _clean(_num(m.group(1))), m)
+    for m in find(r"\bbudget\s*:?\s*\$\s*([\d,]+(?:\.\d+)?)\s*/\s*\$\s*([\d,]+(?:\.\d+)?)"):
+        used, total = _num(m.group(1)), _num(m.group(2))
+        if total >= used:
+            add("payout.budget_used", _clean(used), m)
+            add("payout.budget_total", _clean(total), m)
+    for m in find(r"\$\s*([\d,]+(?:\.\d+)?)\s+(?:still\s+)?(?:up for grabs|left|remaining|available)\b"):
+        add("payout.budget_remaining", _clean(_num(m.group(1))), m, 0.85)
     for m in find(r"\bmax(?:imum)?\s+(?:payout\s+)?per\s+(clip|creator|platform)\b[:\s]*\$\s*([\d,]+(?:\.\d+)?)"):
         add(f"payout.max_per_{m.group(1).lower()}", _clean(_num(m.group(2))), m)
     for m in find(r"\$\s*([\d,]+(?:\.\d+)?)\s*max(?:imum)?\s+per\s+(clip|creator|platform)\b"):
@@ -454,6 +480,26 @@ def rule_items(markdown: str, now: dt.datetime | None = None) -> list[dict]:
         consequence = quote.split(":", 1)[1].strip().rstrip(".") if ":" in quote else quote
         add("enforcement.strikes", {"strikes": 1, "consequence": consequence}, m)
 
+    # drafts, accounts, footage and logo wording (the Content Rewards layout, P36)
+    for m in find(r"\bdrafts?\s+(?:must\s+be\s+|are\s+|need\s+|require\s+)?(?:pre-?approved|pre-?approval|approval)\b[^.\n]{0,40}\bbefore\s+(?:posting|publishing)|"
+                  r"\bpre-?approv\w+\s+(?:is\s+)?(?:required\s+)?before\s+(?:posting|publishing)"):
+        add("submission.drafts_preapproval", True, m, 0.95)
+    for m in find(r"\b(?:submit|post)\w*\s+(?:only\s+)?(?:content\s+)?(?:posted\s+)?(?:only\s+)?from\s+(?:the\s+|your\s+)?(?:social\s+)?accounts?\s+approved\b"):
+        add("account.requirements", {"type": "approved_accounts", "detail": "Post only from the accounts approved for this campaign"}, m, 0.9)
+    for m in find(r"\b(?:may|can|will)\s+request\s+(?:native\s+)?(?:post\s+)?analytics\b"):
+        add("account.requirements", {"type": "analytics_may_be_requested", "detail": "The campaign may ask for the post's own analytics"}, m, 0.9)
+    for m in find(r"\bpublic\s+(?:instagram|tiktok|youtube)?\s*accounts?\b[^.\n]*\brequired\b"):
+        add("account.requirements", {"type": "public_account", "detail": "The account must be public"}, m, 0.85)
+    for m in find(r"\bonly\s+(?:the\s+)?(?:source\s+)?(?:footage|videos?)\b[^.\n]{0,60}\bapproved\b|"
+                  r"\buse\s+only\s+(?:the\s+)?(?:approved|provided)\s+(?:source\s+)?(?:footage|videos?)\b"):
+        add("sources.approved_only", True, m, 0.9)
+    for m in find(r"[^\n]*\b(?:logo|warning label)\b[^\n]*"):
+        for sentence in re.split(r"(?<=[.!?])\s+", m.group(0)):
+            sentence = sentence.strip()
+            if re.search(r"\bintact\b|\blegible\b|\b(?:crop|alter|cover|remove)\b", sentence, re.I) and \
+                    re.search(r"\b(?:logo|warning|label)\b", sentence, re.I) and not re.search(r"\bno logos?\b|logos? of any kind", sentence, re.I):
+                out.append(_it("assets.logo_rules", sentence, sentence, 0.9))
+
     # rejection reasons and priority
     for m in find(r"why clips get rejected\s*:\s*"):
         for n, line in enumerate(P[m.end():].split("\n")):   # the list continues on the next lines until a blank or a new numbered section
@@ -485,14 +531,24 @@ def _coerce(key: str, value: Any, quote: str) -> Any:
     if kind == "bool":
         return value if isinstance(value, bool) else None
     if kind == "str":
-        return str(value).strip() or None
+        text = " ".join(str(value).split()) if isinstance(value, (str, int, float)) else ""
+        if key == "sources.forbidden_class" and len(text.split()) > 3:   # a class name ("broadcast"), not a sentence
+            return None
+        return text or None
     if kind.startswith("enum:"):
         value = str(value).strip().lower().replace(" ", "_")
         return value if value in kind[5:].split("|") else None
     if kind == "list":
         return [str(v).strip() for v in value if str(v).strip()] if isinstance(value, list) and value else None
     if kind == "dict":
-        return value if isinstance(value, dict) and value else None
+        if not isinstance(value, dict) or not value:
+            return None
+        if key == "account.requirements":   # the model once filed "public account required" as a branded page: the type must fit its own quote
+            kind_ = str(value.get("type") or "other").strip().lower().replace(" ", "_")
+            if kind_ not in ACCOUNT_TYPES or (kind_ == "branded_page" and "brand" not in quote.lower()):
+                kind_ = "other"
+            value = {**value, "type": kind_, "detail": str(value.get("detail") or quote)[:200]}
+        return value
     return None
 
 
@@ -532,6 +588,9 @@ def _same(key: str, a: Any, b: Any) -> bool:
         return sorted(map(str, a)) == sorted(map(str, b))
     if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
         return abs(float(a) - float(b)) < 1e-9
+    if key == "account.requirements" and isinstance(a, dict) and isinstance(b, dict) and a.get("type") == b.get("type") \
+            and a.get("type") in ("approved_accounts", "analytics_may_be_requested", "public_account"):
+        return True   # the same kind of requirement worded twice (rule pass and model)
     if isinstance(a, dict) and isinstance(b, dict):
         shared = [k for k in a if k in b and a[k] is not None and b[k] is not None]
         return all(norm(str(a[k])) == norm(str(b[k])) for k in shared)
