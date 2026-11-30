@@ -425,6 +425,9 @@ export function CampaignDetail({ id }: { id: string }) {
     [tr("Maximum per clip", "الحد الأقصى للمقطع"), rules.payout.max_payout_per_clip !== null ? money(rules.payout.max_payout_per_clip) : null, "max_payout_per_clip"],
     [tr("Budget", "الميزانية"), rules.payout.budget_total !== null ? money(rules.payout.budget_total) : null, "budget_total"],
   ];
+  // Nothing was read: the link alone cannot be opened (the page needs the owner's sign-in), so approving empty rules would mean nothing.
+  const unreadable = payout.every(([, value]) => value === null || value === undefined || value === "unclear")
+    && (rules.platforms_allowed ?? []).length === 0 && (rules.content_rules ?? []).length === 0;
   return (
     <div className="page stack-lg enter">
       <PageHead title={campaign.name} back="/" />
@@ -437,6 +440,7 @@ export function CampaignDetail({ id }: { id: string }) {
       {version.hard_blocks.map((block: any) => (
         <div key={block.code} className="banner block">{block.reason}<blockquote dir="auto">{block.quote}</blockquote></div>
       ))}
+      {unreadable && open && <div className="banner block" role="alert">{tr("I could not read this campaign. The page needs your sign-in, so only the link arrived. Open the campaign page, copy all its text, and paste it in Add.", "ما قدرت أقرأ هذه الحملة. الصفحة تحتاج تسجيل دخولك، فوصل الرابط فقط. افتح صفحة الحملة وانسخ كل نصها والصقه في «أضف».")}</div>}
       {version.unclear_fields.length > 0 && <div className="banner warn">{tr("Unclear in the brief", "غير واضح في البريف")}: {version.unclear_fields.join(", ")}. {tr("An unclear campaign is never marked as passing.", "الحملة غير الواضحة لا تُعتبر ناجحة أبداً.")}</div>}
 
       {approved && (
@@ -447,7 +451,7 @@ export function CampaignDetail({ id }: { id: string }) {
       )}
       {open && (
         <div className="stack">
-          <button className="btn primary block" onClick={() => act(() => api(`/api/campaigns/${id}/approve`, { method: "POST" }), tr("Approved.", "تمت الموافقة."))}>{tr("Confirm rules and approve", "أكّد القواعد ووافق")}</button>
+          <button className="btn primary block" disabled={unreadable} onClick={() => act(() => api(`/api/campaigns/${id}/approve`, { method: "POST" }), tr("Approved.", "تمت الموافقة."))}>{tr("Confirm rules and approve", "أكّد القواعد ووافق")}</button>
           {campaign.status === "pending_approval" && <button className="btn block" onClick={() => act(() => api(`/api/campaigns/${id}/park`, { method: "POST" }), tr("Parked.", "تم التأجيل."))}>{tr("Park", "أجّل")}</button>}
           <div className="row"><input className="input" aria-label={tr("Reason for rejecting", "سبب الرفض")} placeholder={tr("Reason for rejecting", "سبب الرفض")} value={reason} onChange={(event) => setReason(event.target.value)} />
             <button className="btn danger" disabled={!reason.trim()} onClick={() => act(() => api(`/api/campaigns/${id}/reject`, { body: { reason } }), tr("Rejected.", "تم الرفض."))}>{tr("Reject", "ارفض")}</button></div>
