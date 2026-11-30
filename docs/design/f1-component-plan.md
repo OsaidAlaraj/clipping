@@ -40,6 +40,7 @@ Rule of the merge: **wireframes decide structure, flow and words; Mantine 9 supp
 | Settings (section 7 + owner notes) | `Slider`, `NumberInput`, `Switch`, `SegmentedControl`, `Select`, `Tabs`, autosave with a small "Saved" text | right input per need; a page and a list; no Save button per row |
 | Campaign brief review (P36, P37) | `Tabs` (payout, platforms, captions and logo, rules and bans, links), `Chip.Group` Found / Ignore / Does not apply, `Alert`, `Progress` steps, `Switch` | `BrandAssets.tsx` logo panel is the model the owner liked: keep its structure |
 | Alerts (P53) | `Alert` rows with title, one sentence, one action | hard blocks are alerts, never a stop screen |
+| Trim control (clip editor, replaces the Start / Length fields) | **wavesurfer.js 8 + Regions plugin** (BSD-3, `docs/research/engine-oss.md` section 1: drag, resize, `minLength`, `maxLength`, `media` option takes the `<video>`); fallback if it fails the phone test: Mantine `RangeSlider` | ready-made, owner rule: use a ready one or remove the controls; keep min/max length from the campaign rule (locked rows) |
 | Review card and feed | existing scroll-snap, `Badge` (score), `Menu` (three dots), `Chip`, `Button` | one video playing at a time (IntersectionObserver); card = clip + accept/reject, the rest behind the three dots |
 
 ## 3. Build order (each phase ends green and committed on your own branch)
