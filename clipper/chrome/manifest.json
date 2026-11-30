@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Send to ClipMind",
+  "version": "1.0.0",
+  "description": "Sends the campaign page you are looking at (its text and its real links) to your ClipMind. Stores nothing, needs no password.",
+  "action": { "default_title": "Send to ClipMind", "default_popup": "popup.html" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["http://localhost:3000/*"]
+}

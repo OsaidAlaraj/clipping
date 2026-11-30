@@ -441,7 +441,7 @@ export function CampaignDetail({ id }: { id: string }) {
         <div key={block.code} className="banner block">{block.reason}<blockquote dir="auto">{block.quote}</blockquote></div>
       ))}
       {unreadable && open && <div className="banner block" role="alert">{tr("I could not read this campaign. The page needs your sign-in, so only the link arrived. Open the campaign page, copy all its text, and paste it in Add.", "ما قدرت أقرأ هذه الحملة. الصفحة تحتاج تسجيل دخولك، فوصل الرابط فقط. افتح صفحة الحملة وانسخ كل نصها والصقه في «أضف».")}</div>}
-      {version.unclear_fields.length > 0 && <div className="banner warn">{tr("Unclear in the brief", "غير واضح في البريف")}: {version.unclear_fields.join(", ")}. {tr("An unclear campaign is never marked as passing.", "الحملة غير الواضحة لا تُعتبر ناجحة أبداً.")}</div>}
+      {version.unclear_fields.length > 0 && <div className="banner warn">{tr("Unclear in the brief", "غير واضح في البريف")}: {version.unclear_fields.map((f: string) => f.replace(/^payout\./, "").replace(/_/g, " ")).join(", ")}. {tr("An unclear campaign is never marked as passing.", "الحملة غير الواضحة لا تُعتبر ناجحة أبداً.")}</div>}
 
       {approved && (
         <div className="stack" style={{ gap: 8 }}>
@@ -470,8 +470,9 @@ export function CampaignDetail({ id }: { id: string }) {
             </div>
           ))}
           <div className="item"><span className="muted grow">{tr("Creator fee", "عمولة المنصّة")}</span><strong>{version.fee_pct === null ? tr("fee unknown", "العمولة غير معروفة") : `${Number(version.fee_pct)}%`}</strong></div>
+          {rules.payout.fee_source && <div className="item"><span className="muted grow">{tr("Fee comes from", "مصدر العمولة")}</span><span className="small">{rules.payout.fee_source}</span></div>}
           <div className="item"><span className="muted grow">{tr("Platforms", "المنصّات")}</span><strong>{rules.platforms_allowed.map((p: string) => PLATFORM_LABEL[p] ?? p).join(", ") || tr("unclear", "غير واضح")}</strong></div>
-          <div className="item"><span className="muted grow">{tr("Music", "الموسيقى")}</span><strong>{rules.music_policy.replaceAll("_", " ")}</strong></div>
+          <div className="item"><span className="muted grow">{tr("Music", "الموسيقى")}</span><strong>{({ campaign_audio_only: tr("Only the campaign's audio", "صوت الحملة فقط"), licensed_only: tr("Licensed music only", "موسيقى مرخّصة فقط"), none: tr("No music", "بدون موسيقى"), unclear: tr("Not stated", "غير مذكور") } as Record<string, string>)[rules.music_policy] ?? tr("Not stated", "غير مذكور")}</strong></div>
         </div>
       </section>
 

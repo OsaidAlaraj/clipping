@@ -10,6 +10,7 @@ import { useLang } from "@/lib/i18n";
 import type { Card } from "./Home";
 import { pasteToMarkdown } from "@/lib/richPaste";
 import type { Spec } from "@/lib/briefSpec";
+import { useClipInbox, type ClipLink } from "@/lib/clip";
 import { BriefReview } from "./BriefReview";
 import { PracticeForm, UploadVideo, type Approved } from "./Places";
 import { Empty, PageHead, Sheet, UiIcon } from "./ui";
@@ -65,6 +66,11 @@ export function AddCampaign({ initial, onCreated }: { initial?: Shared; onCreate
   const { lang } = useLang();
   const [spec, setSpec] = useState<Spec | null>(null);
   const [linksKept, setLinksKept] = useState(0);
+  const [clipLinks, setClipLinks] = useState<ClipLink[]>([]);   // the clipper's link list: label, real address, section
+  useClipInbox((clip) => {
+    setForm((f) => ({ ...f, brief_text: clip.text, url: clip.url || f.url, name: f.name || clip.title }));
+    setClipLinks(clip.links); setLinksKept(clip.links.length);
+  });
   // Rich paste: HTML on the clipboard (Notion, Docs, Discord, a marketplace page) becomes Markdown that keeps its links.
   const onPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const html = event.clipboardData.getData("text/html");
@@ -92,7 +98,7 @@ export function AddCampaign({ initial, onCreated }: { initial?: Shared; onCreate
   const submit = async () => {   // read the brief into a spec for you to check; nothing is created yet
     setError(""); setBusy(true);
     try {
-      const read = await api<Spec>("/api/campaigns/spec", { body: { brief_text: form.brief_text } });
+      const read = await api<Spec>("/api/campaigns/spec", { body: { brief_text: form.brief_text, links: clipLinks.length ? clipLinks : undefined } });
       setSpec(read);
       const title = read.items.find((i) => i.key === "identity.name" && i.value);
       if (!form.name.trim() && title) setForm((f) => ({ ...f, name: String(title.value) }));

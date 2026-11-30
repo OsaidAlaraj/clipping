@@ -4,11 +4,12 @@
 export type Lang = "en" | "ar";
 export type SpecItem = {
   id: string; layer: string; key: string; value: any; source_quote: string | null; confidence: number;
-  status: "stated" | "unclear" | "conflict"; origin: string; dismissed?: boolean;
+  status: "stated" | "unclear" | "conflict" | "not_applicable"; origin: string; dismissed?: boolean; ignored?: boolean; allowed_by_owner?: boolean;
+  changed_by?: string; changed_at?: string;
   alternatives?: { value: any; source_quote: string | null; origin: string }[];
 };
 export type SpecLink = { url: string; text: string; kind: string; fetch: { status: string; note: string } };
-export type Spec = { version: number; items: SpecItem[]; links: SpecLink[]; warnings: string[]; blocking: string[]; cost_usd?: number };
+export type Spec = { version: number; items: SpecItem[]; links: SpecLink[]; warnings: string[]; blocking: string[]; notices?: { key: string; text: string }[]; history?: unknown[]; cost_usd?: number };
 
 export const LAYERS = ["identity", "payout", "platforms", "audience", "content", "length", "captions", "assets", "sources", "hook",
   "edit_style", "account", "deadlines", "submission", "performance", "enforcement", "rejection", "priority"] as const;
@@ -25,7 +26,8 @@ const TEXT = {
       marketplace: "Marketplace", name: "Name", campaign_url: "Campaign page", model: "Model", rate_per_1k: "Pay per 1,000 views ($)",
       min_payout: "Minimum payout ($)", min_qualifying_views: "Views before payout starts", max_per_clip: "Max per clip ($)",
       max_per_creator: "Max per creator ($)", max_per_platform: "Max per platform ($)", budget_total: "Total budget ($)",
-      budget_used_pct: "Budget used (%)", payment_methods: "Payment methods", allowed: "Allowed", language: "Language", tier: "Audience tier",
+      budget_used_pct: "Budget used (%)", budget_used: "Budget used ($)", budget_remaining: "Budget left ($)", drafts_preapproval: "Drafts need approval before posting",
+      approved_only: "Only the approved footage", logo_rules: "Logo rule", payment_methods: "Payment methods", allowed: "Allowed", language: "Language", tier: "Audience tier",
       min_share: "Minimum audience share", forbidden_regions: "Audience not wanted", allowed_categories: "Wanted content", forbidden: "Not allowed",
       safety_flag: "Safety flag", min_s: "Minimum seconds", max_s: "Maximum seconds", required_hashtags: "Required hashtag",
       required_mentions: "Required mention", disclosure_policy: "Ad label (#ad)", copy_rules: "Caption wording", logo: "Logo",
@@ -34,11 +36,11 @@ const TEXT = {
       within_minutes: "Submit within (minutes)", duplicates_rejected: "Duplicates rejected", min_engagement_pct: "Minimum engagement (%)",
       min_views: "Minimum views", strikes: "Strike rule", reasons: "Reason", content: "Priority",
     } as Record<string, string>,
-    status: { stated: "Stated", unclear: "Not stated", conflict: "Two readings" },
+    status: { stated: "Stated", unclear: "Not stated", conflict: "Two readings", not_applicable: "Does not apply" },
     unclearTitle: "Needs your answer", notApplicable: "Not applicable", answerHere: "Your answer", notStated: "The brief does not say",
     useThis: "Use this", ruleReading: "Read by rules", aiReading: "Read by AI", fromBrief: "From the brief", edit: "Edit", remove: "Remove", restore: "Put back",
     save: "Done", links: "Links in the brief", pasteHere: "Paste its text here", addText: "Add the text", needsPaste: "Needs your help",
-    kinds: { logo_asset_folder: "Logo or asset folder", guidelines_doc: "Guidelines page", content_bank_video: "Source video", campaign_page: "Campaign page",
+    kinds: { example_clip: "Style example", footage: "Footage", reference_file: "Reference file", logo_asset_folder: "Logo or asset folder", guidelines_doc: "Guidelines page", content_bank_video: "Source video", campaign_page: "Campaign page",
       submission_page: "Submission page", social_profile: "Social profile", other: "Other link" } as Record<string, string>,
     linkStatus: { classified_only: "Not opened", fetched: "Read", pasted: "Text added", needs_paste: "Needs a paste", pending: "Not read" } as Record<string, string>,
     willHappen: "What will happen", confirm: "Create the campaign", confirmBlocked: "Answer the red items first", reading: "Reading…",
@@ -70,7 +72,7 @@ const TEXT = {
       within_minutes: "التسليم خلال (دقيقة)", duplicates_rejected: "المكرر مرفوض", min_engagement_pct: "أقل تفاعل (%)",
       min_views: "أقل مشاهدات", strikes: "قاعدة المخالفة", reasons: "السبب", content: "الأولوية",
     } as Record<string, string>,
-    status: { stated: "مذكور", unclear: "غير مذكور", conflict: "قراءتان" },
+    status: { stated: "مذكور", unclear: "غير مذكور", conflict: "قراءتان", not_applicable: "لا ينطبق" },
     unclearTitle: "بحاجة لإجابتك", notApplicable: "لا ينطبق", answerHere: "إجابتك", notStated: "الإعلان لا يذكر ذلك",
     useThis: "استخدم هذه", ruleReading: "قراءة القواعد", aiReading: "قراءة الذكاء الاصطناعي", fromBrief: "من الإعلان", edit: "تعديل", remove: "حذف", restore: "إرجاع",
     save: "تم", links: "الروابط في الإعلان", pasteHere: "الصق نص الصفحة هنا", addText: "أضف النص", needsPaste: "نحتاج مساعدتك",
@@ -114,6 +116,9 @@ export function textToValue(text: string, previous: any): any {
   if (typeof previous === "boolean") return /^(true|yes|1)$/i.test(t);
   return t === "" ? null : t;
 }
+
+/** A field is never saved blank: true when the text would leave the field empty (use Not stated or Does not apply instead). */
+export const isBlankAnswer = (text: string) => text.trim() === "";
 
 /** One change to one item; every other item is untouched. An owner edit counts as stated. */
 export function editItem(spec: Spec, id: string, patch: Partial<SpecItem>): Spec {
