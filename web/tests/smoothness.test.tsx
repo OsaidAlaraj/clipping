@@ -92,7 +92,6 @@ describe("DW-7.1 screens answer at once", () => {
     vi.stubGlobal("fetch", vi.fn(never));
     const view = render(<Home />);
     expect(view.container.querySelector("[aria-busy='true'] .sk")).toBeTruthy();
-    expect(view.container.querySelector(".stories")).toBeTruthy();
   });
 
   it("Explore and Queue show skeletons while their data is on its way", () => {
@@ -122,7 +121,7 @@ describe("DW-7.1 screens answer at once", () => {
     const mock = mockApi({ "GET /api/counts": { to_review: 0, alerts: 0 }, "GET /api/listings?sort=rank": { listings: [] }, "GET /api/me": { niches: [], all_niches: [] } });
     render(<LangProvider initial="en"><Shell><p>x</p></Shell></LangProvider>);
     const before = mock.calls.length;
-    fireEvent.pointerEnter(screen.getAllByRole("link", { name: "Explore" })[0]);
+    fireEvent.pointerEnter(screen.getAllByRole("link", { name: "Discover" })[0]);
     const paths = mock.calls.slice(before).map((c) => c.path);
     expect(paths).toEqual(expect.arrayContaining(["/api/listings?sort=rank", "/api/me"]));
   });
@@ -207,25 +206,6 @@ describe("DW-7.2 optimistic actions", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
     await screen.findByText("The 10-second Undo window has passed.");
     expect(screen.getByText("1 of 2")).toBeTruthy();
-  });
-
-  it("Home: approve shows at once, and a refusal puts the card back with the reason", async () => {
-    const card = (id: string) => ({ id, name: `Campaign ${id}`, status: "pending_approval", status_reason: null, marketplace: "Content Rewards", niche: "podcast", rate_per_1k: 1.5,
-      fee_known: true, est_net_rate_per_1k: 1.35, budget_left_pct: 80, hours_to_deadline: 20, compliance_status: "pass", platforms: ["tiktok"], clips_ready: 0, unclear_fields: [] });
-    const bucket = { paid_usd: "0", pending_usd: "0", hours: 0, paid_per_hour: null, with_pending_per_hour: null, fee_unknown: false };
-    mockApi({
-      "GET /api/home": { stories: [], today: { hours_logged: 0, hours_cap: 5, clips_accepted: 0, posts_done: 0, posts_due: 0 }, net_per_hour: { this_week: bucket, month_to_date: bucket, confidence: "low" },
-        attention: [], campaigns: [card("p1")], kill_switch: { active: false } },
-      "GET /api/progress": { active: false, items: [] },
-      "POST /api/campaigns/p1/approve": { __status: 403, body: { error: "Hard-blocked." } },
-    });
-    render(<><Home /><ToastHost /></>);
-    const first = await screen.findByTestId("campaign-card");
-    swipe(first, [100, 300], [260, 300]);
-    expect(screen.queryByTestId("campaign-card")).toBeNull(); // it left the decisions at once, before the server has said anything
-    expect(screen.getByTestId("campaign-row").textContent).toContain("Campaign p1");
-    await screen.findByText("Hard-blocked.");
-    await waitFor(() => expect(screen.getByTestId("campaign-card").textContent).toContain("rules: pass")); // and is back, with the reason
   });
 
   it("Not for me leaves the page at once, can be undone, and the list is restored", async () => {

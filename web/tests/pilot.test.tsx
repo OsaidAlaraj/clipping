@@ -6,6 +6,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace:
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
 
 import Feed from "@/components/Feed";
+import Campaigns from "@/components/Campaigns";
 import Home from "@/components/Home";
 import { NewPlace } from "@/components/Add";
 import { UploadVideo, uploadProblem } from "@/components/Places";
@@ -64,11 +65,14 @@ describe("practice campaigns", () => {
     expect((screen.getByRole("button", { name: "Create practice campaign" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("the Home card says Practice and shows no pay, budget or deadline", async () => {
-    mockApi({ "GET /api/home": home() });
-    const view = render(<Home />);
+  it("Home leaves practice out, and My campaigns lists it last as Practice with no pay, budget or deadline", async () => {
+    mockApi({ "GET /api/home": home(), "GET /api/progress": { active: false, items: [] } });
+    const first = render(<Home />);
+    await screen.findByTestId("primary-action");
+    expect(screen.queryByTestId("campaign-row")).toBeNull();
+    first.unmount();
+    const view = render(<Campaigns />);
     await screen.findByText("Practice · My first video");
-    expect(screen.getByText("Practice")).toBeTruthy();
     expect(screen.getByTestId("campaign-row").textContent).toContain("Practice");
     expect(view.container.textContent).not.toMatch(/per 1,000 views|Rate unclear|fee unknown|budget/i);
   });

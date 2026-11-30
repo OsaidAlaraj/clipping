@@ -5,6 +5,7 @@ const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace: nav.push }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
 
+import Campaigns from "@/components/Campaigns";
 import Home from "@/components/Home";
 import { ReviewLater, Settings } from "@/components/More";
 import Queue from "@/components/Queue";
@@ -30,57 +31,64 @@ const home = (extra: object = {}) => ({
 });
 
 describe("Home", () => {
-  it("shows stories, today's counts, net pay per hour with its confidence label, alerts and ranked campaigns", async () => {
-    mockApi({ "GET /api/home": home() });
+  it("shows one next action that says what it does, the worst alert, one status per campaign and one money line", async () => {
+    mockApi({ "GET /api/home": home(), "GET /api/progress": { active: false, items: [] } });
     const view = render(<Home />);
-    const story = await screen.findByRole("link", { name: /Founders Table: 80% budget left, 3 clips to review/ });
-    expect(story.getAttribute("href")).toBe("/review?campaign=a");
-    expect(screen.getByText("Hours today")).toBeTruthy();
-    expect(screen.getByText("Accepted")).toBeTruthy();
-    expect(screen.getByText("Posted")).toBeTruthy();
-    expect(screen.getByText("Confidence: low")).toBeTruthy();
-    expect(screen.getAllByText("$56.70")).toHaveLength(1); // this week, large; the month sits in its caption
+    const primary = await screen.findByTestId("primary-action");
+    expect(within(primary).getByRole("link", { name: "Review 3 clips" }).getAttribute("href")).toBe("/review");
+    expect(primary.textContent).toContain("Campaign a1");                    // what it reviews
     expect(screen.getByText("Founders Table: the brief changed.")).toBeTruthy();
-    expect(screen.getAllByTestId("campaign-card")).toHaveLength(1);   // campaigns waiting for a decision are cards ...
-    expect(screen.getAllByTestId("campaign-row")).toHaveLength(1);    // ... approved ones are rows
-    expect(screen.getAllByText("$1.50")).toHaveLength(1);
-    expect(screen.getAllByText("per 1,000 views")).toHaveLength(1);
-    expect(screen.getAllByText("20 h left")).toHaveLength(1);
-    expect(view.container.textContent).not.toMatch(/Max \$|follower|likes|streak/i); // pay per clip is off the card by default
+    expect(screen.getAllByTestId("campaign-row")).toHaveLength(2);           // one row per campaign, with a plain status
+    expect(screen.getByText("Ready to start")).toBeTruthy();
+    expect(screen.getByText("Ready")).toBeTruthy();
+    expect(screen.getByTestId("money-line").textContent).toContain("$56.70");
+    expect(view.container.textContent).not.toMatch(/rules: |version \d|pending approval|Confidence|follower|likes|streak/i);
   });
 
-  it("shows pay per clip on the card when the setting sends it", async () => {
-    mockApi({ "GET /api/home": home({ campaigns: [card("p1", { max_payout_per_clip: 150 })] }) });
-    render(<><Home /><ToastHost /></>);
-    await screen.findByText("Max $150.00 per clip");
+  it("leaves practice campaigns out of the list and the counters", async () => {
+    mockApi({ "GET /api/home": home({ campaigns: [card("pr", { is_practice: true, clips_ready: 9, status: "approved" }), card("a1", { status: "approved", clips_ready: 2 })] }), "GET /api/progress": { active: false, items: [] } });
+    render(<Home />);
+    const primary = await screen.findByTestId("primary-action");
+    expect(within(primary).getByRole("link", { name: "Review 2 clips" })).toBeTruthy();   // not 11
+    expect(screen.getAllByTestId("campaign-row")).toHaveLength(1);
   });
 
-  it("swipe right approves a campaign and swipe left parks it", async () => {
-    const mock = mockApi({ "GET /api/home": home(), "POST /api/campaigns/": { ok: true } });
-    render(<><Home /><ToastHost /></>);
-    const cards = await screen.findAllByTestId("campaign-card");
-    swipe(cards[0], [100, 300], [260, 302]);
-    await waitFor(() => expect(mock.posts("/approve")).toHaveLength(1));
-    expect(mock.posts("/approve")[0].path).toBe("/api/campaigns/p1/approve");
-    await screen.findByText("Campaign approved.");
-    swipe(screen.getAllByTestId("campaign-card")[0], [260, 300], [100, 298]);
-    await waitFor(() => expect(mock.posts("/park")).toHaveLength(1));
-  });
-
-  it("a campaign swipe from the left edge is ignored, and a refusal is shown", async () => {
-    const mock = mockApi({ "GET /api/home": home(), "POST /api/campaigns/p1/approve": { __status: 403, body: { error: "This campaign is hard-blocked and cannot be approved." } } });
-    render(<><Home /><ToastHost /></>);
-    const cards = await screen.findAllByTestId("campaign-card");
-    swipe(cards[0], [12, 300], [260, 300]);
-    expect(mock.posts("/approve")).toHaveLength(0);
-    swipe(cards[0], [100, 300], [260, 300]);
-    await screen.findByText("This campaign is hard-blocked and cannot be approved.");
+  it("shows one status per campaign: a failed attempt next to a finished one does not show twice", async () => {
+    const attempt = (id: string, state: string, stage: string) => ({ id, source_id: id, campaign_id: "a1", name: "x", video: "v", is_practice: false, state, stage, clips_done: 1, clips_planned: 1, eta_s: null, step_pct: null, detail: null, error: "Stopped", note: null });
+    mockApi({ "GET /api/home": home({ campaigns: [card("a1", { status: "approved", clips_ready: 6 })] }),
+      "GET /api/progress": { active: false, items: [attempt("f", "failed", "uploaded"), attempt("r", "ready", "ready")] } });
+    render(<Home />);
+    await screen.findByTestId("primary-action");
+    expect(screen.getAllByTestId("campaign-row")).toHaveLength(1);
+    expect(screen.getByTestId("campaign-row").textContent).toContain("Ready");
+    expect(screen.getByTestId("campaign-row").textContent).not.toContain("Needs one thing");
   });
 
   it("warns when the kill switch is on", async () => {
-    mockApi({ "GET /api/home": home({ kill_switch: { active: true } }) });
+    mockApi({ "GET /api/home": home({ kill_switch: { active: true } }), "GET /api/progress": { active: false, items: [] } });
     render(<><Home /><ToastHost /></>);
     expect((await screen.findByRole("alert")).textContent).toMatch(/kill switch is on/);
+  });
+});
+
+describe("My campaigns", () => {
+  it("lists every campaign with its status, opens any of them, and adds one from the same page", async () => {
+    mockApi({ "GET /api/home": home({ campaigns: [card("a1", { status: "approved" }), card("p1"), card("pr", { is_practice: true, status: "approved" })] }), "GET /api/progress": { active: false, items: [] } });
+    render(<Campaigns />);
+    const rows = await screen.findAllByTestId("campaign-row");
+    expect(rows).toHaveLength(3);
+    expect(rows[0].getAttribute("href")).toBe("/campaign?id=p1");            // the one that needs him comes first
+    expect(rows[0].textContent).toContain("Ready to start");
+    expect(rows[2].textContent).toContain("Practice");                       // practice last
+    expect(screen.getByRole("button", { name: /Add campaign/ })).toBeTruthy();
+  });
+
+  it("filters to the campaigns that need him", async () => {
+    mockApi({ "GET /api/home": home({ campaigns: [card("a1", { status: "approved" }), card("p1")] }), "GET /api/progress": { active: false, items: [] } });
+    render(<Campaigns />);
+    await screen.findAllByTestId("campaign-row");
+    fireEvent.click(screen.getByText("Needs you"));
+    await waitFor(() => expect(screen.getAllByTestId("campaign-row")).toHaveLength(1));
   });
 });
 

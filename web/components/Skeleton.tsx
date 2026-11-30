@@ -17,11 +17,9 @@ export function HomeSkeleton() {
   return (
     <div className="page home-grid" aria-busy="true" aria-label="Loading Home">
       <div className="stack home-main" style={{ gap: 14 }}>
-        <div className="stories">{[0, 1, 2, 3, 4].map((n) => <div key={n} className="story"><Sk w={64} h={64} r="50%" /><Sk w={44} h={10} /></div>)}</div>
-        <div className="card tiles">{[0, 1, 2, 3].map((n) => <div key={n} className="tile"><Sk w={52} h={26} /><Sk w={70} h={11} /></div>)}</div>
-        <div className="stack"><Sk w={220} h={20} />{[0, 1, 2].map((n) => <CardSk key={n} />)}</div>
+        <div className="card stack"><Sk w={60} h={11} /><Sk w="70%" h={26} /><Sk w="50%" h={14} /><Sk h={46} r={23} /></div>
+        <div className="stack">{[0, 1, 2].map((n) => <CardSk key={n} />)}</div>
       </div>
-      <aside className="stack home-side"><div className="card stack"><Sk w="60%" h={18} /><Sk /><Sk /></div></aside>
     </div>
   );
 }

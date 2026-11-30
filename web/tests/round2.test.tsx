@@ -25,15 +25,15 @@ const homeData = {
 };
 
 describe("five places, same on phone and desktop", () => {
-  it("shows Home, Explore, New, Review and Profile in both navigations, with the review count and alert dot", async () => {
+  it("shows Home, Discover, Campaigns, Videos and Profile in both navigations, with the review count and alert dot", async () => {
     mockApi({ "GET /api/counts": { to_review: 7, alerts: 1 } });
     currentPath = "/explore";
     const view = render(<Shell><p>content</p></Shell>);
-    expect(PLACES.map((p) => p.href)).toEqual(["/", "/explore", "/new", "/review", "/profile"]);
+    expect(PLACES.map((p) => p.href)).toEqual(["/", "/explore", "/campaigns", "/review", "/profile"]);
     const [phone, desktop] = screen.getAllByRole("navigation", { name: "Main" });
-    expect(within(phone).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/", "/explore", "/new", "/review", "/profile"]);
-    expect(within(desktop).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/", "/", "/explore", "/review", "/profile", "/new"]);
-    expect(within(phone).getByRole("link", { name: /Explore/ }).getAttribute("aria-current")).toBe("page");
+    expect(within(phone).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/", "/explore", "/campaigns", "/review", "/profile"]);
+    expect(within(desktop).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/", "/", "/explore", "/campaigns", "/review", "/profile"]);
+    expect(within(phone).getByRole("link", { name: /Discover/ }).getAttribute("aria-current")).toBe("page");
     await waitFor(() => expect(within(desktop).getByLabelText("7 waiting")).toBeTruthy());
     expect(screen.getByRole("link", { name: "Alerts, 1 open" }).getAttribute("href")).toBe("/alerts");
     expect(view.container.textContent).not.toMatch(/follower|likes|streak/i);

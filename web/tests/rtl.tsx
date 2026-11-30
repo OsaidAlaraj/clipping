@@ -4,7 +4,7 @@ import * as real from "@testing-library/react/pure";
 
 import { theme } from "@/lib/theme";
 
-const Wrapper = ({ children }: { children: React.ReactNode }) => <MantineProvider theme={theme} env="test">{children}</MantineProvider>;
+const Wrapper = ({ children }: { children: React.ReactNode }) => <MantineProvider theme={theme} env="test" withCssVariables={false} withGlobalClasses={false}>{children}</MantineProvider>;
 
 export * from "@testing-library/react/pure";
 export const render = ((ui: any, options: any) => real.render(ui, { wrapper: Wrapper, ...options })) as typeof real.render;
