@@ -10,6 +10,7 @@ Method: `docs/research-protocol.md`. Candidates came from (1) the lead's earlier
 | Stunts found in the top 10 picks (random: 1.4 of 8, precision 0.15) | **CLIP zero-shot frame look: 7 of 8, precision 0.70, finds the backflip.** Audio energy 1/8, global motion 1/8, scene-cut density 1/8, camera-removed motion 0/8. [V: `t2_score.py`] |
 | Sponsor-card 2 s bins detected | precision 0.92, recall 0.97 (37 true bins; 3 false at 12, 174, 420 s: bright sky; 1 miss at 4 s). [V on this file; **tuned on the same video, so generalisation is [U]**] |
 | Clips containing sponsor frames | clip 1: 11 of 19 bins; clip 6: 4 of 23 (detector says 11 and 5). The other 4 clips: 0. [V] |
+| Reframers vs centre crop (independent judge, empty-frame rate) | centre crop ties or beats all trackers (A: 0.20 vs verthor 0.31; B: 0.06 vs 0.08). [V] See section 2 |
 | Ready reframer runs on Windows, Py 3.14, GTX 1660 Ti | KazKozDev `verthor` completed all 7 runs. [V] Wall time 72 to 133 s for 12 to 18 s clips (CPU libx264, other jobs running: not a clean timing). |
 
 ## 1. Candidate table
@@ -43,7 +44,16 @@ Windows cut from the source at 1080p: A = 208 to 226 s (far stunt then talking),
 - **verthor `sports` and `talking_head` follow people well.** `sports` frames with a subject: 353/432 (A), 260/336 (B), 287/288 (C). Contact sheets (`t3_sheet.py`): window B stays on the rider through the lead-in and frames the splash; window A loses the stunt because the flipping ski is a speck in 4K and the crop shows empty sea and spray. **The limit is subject size, not the tracker**: a far stunt needs higher-resolution detection around it or a motion/time cue. [V by frames]
 - `sports` and `talking_head` outputs for A and B look nearly identical. [V by frames]
 - OpenShorts and AutoClip do not solve action framing: both are face/person centred (OpenShorts crops horizontally only; AutoClip falls back to a blurred "fit"). [V by source]
-- The independent-judge numbers (empty-frame rate, subject-in-crop via yolo11m) for verthor, centre crop, person-follow and MediaPipe-face baselines were still running at stop time: **[U]**. Re-run: `t3_reframe_judge.py make`, then `judge` (writes `.data/r2/work/reframe_judge.json`; models are already downloaded to `.data/r2/models`).
+- **Independent judge (yolo11m, every 3rd frame; empty = no person/vehicle/boat in the 9:16 output) [V, `.data/r2/work/reframe_judge.json`]:**
+
+| Window | centre crop | person-follow (YOLO11n) | MediaPipe face | verthor sports | verthor talking_head |
+|---|---|---|---|---|---|
+| A (far stunt) empty / subject-ok | 0.20 / 0.79 | 0.24 / 0.76 | 0.19 / 0.81 | 0.31 / 0.69 | 0.29 / 0.70 |
+| B (backflip lead-in) | 0.06 / 0.93 | 0.07 / 0.93 | 0.20 / 0.80 | 0.08 / 0.90 | 0.13 / 0.88 |
+| C (tracking) | 0.00 / 1.00 | 0.00 / 0.99 | 0.00 / 1.00 | 0.00 / 1.00 | n/a |
+| D (3 people) | 0.00 / 1.00 | 0.00 / 1.00 | 0.00 / 1.00 | 0.00 / 1.00 | 0.00 / 1.00 |
+
+  **No measurable winner: a plain centre crop scores as well as or better than every tracker on these windows**, and verthor is worse on A (0.31 empty vs 0.20). The judge only asks "is a person or boat in the crop", so it cannot separate a good crop from a lucky one, and a far stunt is below its detection size. The numeric test therefore does **not** support adopting verthor; only the visual read (it follows the rider in B) does. Owner rule: adopt only a measurable winner, so verthor stays a candidate, not a pick.
 
 ## 3. Action moments without speech (question 2)
 
@@ -82,14 +92,14 @@ TalkNet-ASD: 524 stars, MIT, last push 2023-10-23 [V]. Light-ASD: 199 stars, MIT
 | Need | Pick | Runner-up |
 |---|---|---|
 | Find stunt moments without speech | **CLIP-style frame look (1 frame / 2 s) as a second candidate source beside the transcript scout**: 7/8 stunts, 0.70 precision at 10, versus 1.4/8 random | motion/audio signals: no (chance) |
-| Subject tracking to 9:16 | **verthor (MIT, ran on Py 3.14 + GTX 1660 Ti): `sports` for action, `talking_head` for talk**, or lift its ByteTrack + pan/zoom smoothing into our renderer; ultralytics AGPL is fine privately | OpenShorts `SmoothedCameraman` and SPLIT layout ideas (MIT) |
+| Subject tracking to 9:16 | **No measured winner.** Centre crop equals the trackers on the judge. verthor is the only ready tool that ran (MIT); read its ByteTrack + pan/zoom smoothing, but do not adopt before a metric that rewards the action subject (e.g. stunt-in-crop from CLIP time) is built | OpenShorts `SmoothedCameraman` and SPLIT layout ideas (MIT) |
 | Far-away stunts | use the CLIP stunt time as a hint and detect at higher resolution around it [U, not built] | none tested |
 | Sponsor cards | bar/strip rules + crop-between-bars; OCR next | SponsorBlock for YouTube ids |
 | Trim | wavesurfer.js Regions | two-thumb radix slider, or remove the trim controls |
 
 ## 8. Unknown or not done
 
-- Judge numbers for reframing and the centre-crop, person-follow and MediaPipe baselines: scripts written, not finished [U].
+- A reframing metric that measures the action subject (the present judge cannot see a far stunt).
 - Lighthouse, laughter model, OCR, AutoClip/wide2short runs: not done.
 - CLIP prompts may be over-fitted to this one video; run a second sport before adopting.
 - verthor speed is not clean (shared CPU/GPU, libx264).
