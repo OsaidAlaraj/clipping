@@ -4,5 +4,5 @@
 insert into adapters (stage, provider, plan, config_json, fallback_provider, is_fake, active) values
   ('publishing', 'buffer', 'Buffer GraphQL API (Free plan: 3 channels, 10 queued posts per channel)',
    '{"timeout_s":60,"due_delay_s":60,"share_mode":"customScheduled","youtube_category_id":"22","queued_per_channel_limit":10,"channels_limit":3}',
-   null, false, false)
+   'fake', false, false)
 on conflict do nothing;
