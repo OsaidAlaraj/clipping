@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ipaddress
 import logging
+import datetime as dt
 import re
 import shutil
 import socket
@@ -13,9 +14,9 @@ from decimal import Decimal
 from pathlib import Path
 from urllib.parse import parse_qs, urljoin, urlparse
 
-from . import brief_wiring, campaigns, config, ffmpeg, language_check, signals
+from . import brief_refs, brief_wiring, campaigns, config, fetch, ffmpeg, job_progress, language_check, signals
 from .adapters import heatmap
-from .core import AppError, GateError, audit, enqueue
+from .core import AppError, Deferred, GateError, audit, enqueue
 from .db import Actor
 
 log = logging.getLogger(__name__)
@@ -119,7 +120,10 @@ def save_upload(stream, filename: str | None) -> Path:
 def register_upload(conn, actor, campaign_id, path: Path, language: str, permission_ref: str | None, filename: str | None,
                     override_whitelist: bool = False) -> dict:
     try:
-        whitelist_gate(conn, campaigns.get_campaign(conn, campaign_id), None, Path(filename or path.name).stem, override_whitelist)
+        campaign = campaigns.get_campaign(conn, campaign_id)
+        whitelist_gate(conn, campaign, None, Path(filename or path.name).stem, override_whitelist)
+        if not (permission_ref and permission_ref.strip()):   # a file named like an allowed source of the brief comes from the campaign
+            permission_ref = permission_from_brief(conn, campaign, None, Path(filename or path.name).stem)
         try:
             ffmpeg.probe(path)
         except Exception:
@@ -134,11 +138,27 @@ def register_upload(conn, actor, campaign_id, path: Path, language: str, permiss
         path.unlink(missing_ok=True)
 
 
-def whitelist_gate(conn, campaign: dict, url: str | None, title: str | None, override: bool) -> None:
-    """The brief's list of allowed footage (brief_wiring.source_refusal). The owner can override it knowingly; that is audited."""
+CAMPAIGN_PERMISSION = "From the campaign brief (the owner started this campaign)"
+
+
+def _rules(conn, campaign: dict) -> dict | None:
     version = conn.execute("select rules_json from campaign_versions where id = %s",
                            (campaign.get("approved_version_id") or campaign.get("current_version_id"),)).fetchone()
-    refusal = brief_wiring.source_refusal((version or {}).get("rules_json"), url, title)
+    return (version or {}).get("rules_json")
+
+
+def permission_from_brief(conn, campaign: dict, url: str | None, title: str | None) -> str | None:
+    """The reference the system fills in itself when footage comes from the campaign the owner started: the link is one of the brief's own
+    footage links, or its title is on the brief's list of allowed footage. None for anything else, which still needs a reference."""
+    rules = _rules(conn, campaign)
+    if (url and brief_refs.is_footage_of_brief(rules, url)) or brief_wiring.on_list(rules, url, title):
+        return CAMPAIGN_PERMISSION
+    return None
+
+
+def whitelist_gate(conn, campaign: dict, url: str | None, title: str | None, override: bool) -> None:
+    """The brief's list of allowed footage (brief_wiring.source_refusal). The owner can override it knowingly; that is audited."""
+    refusal = brief_wiring.source_refusal(_rules(conn, campaign), url, title)
     if refusal is None:
         return
     if not override:
@@ -154,7 +174,9 @@ def queue_link(conn, actor, campaign_id, url: str, language: str, permission_ref
     if language not in ("en", "ar"):
         raise AppError("Language must be en or ar.", "bad_language")
     if not (permission_ref and permission_ref.strip()):
-        raise AppError("Permitted footage only: give a licence or written-permission reference.", "no_permission")
+        permission_ref = permission_from_brief(conn, campaign, url, title)   # the brief's own footage needs no typed reference
+        if not permission_ref:
+            raise AppError("Permitted footage only: give a licence or written-permission reference.", "no_permission")
     check_public_https(url)
     whitelist_gate(conn, campaign, url, title, override_whitelist)
     kind = link_kind(url)
@@ -177,32 +199,14 @@ def queue_link(conn, actor, campaign_id, url: str, language: str, permission_ref
     return {"job_id": str(job["id"]), "kind": kind}
 
 
-def download_to(url: str, dest: Path) -> Path:
-    """Stream a file to disk. A web page instead of a file (for example a private Drive file) is refused."""
-    import httpx
-
+def download_to(url: str, dest: Path, report=None) -> Path:
+    """Fetch a file into `dest` in ranged chunks (see fetch.py). The partial file is kept beside it until the file is complete, so a
+    retry resumes. A web page instead of a file is refused with its true cause (Drive's quota is a wait, not a refusal)."""
+    part = fetch.partial_path(url)
+    fetch.download(url, part, report, target=direct_download_url(url), drive=link_kind(url) == "drive")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    size = 0
-    with httpx.Client(timeout=httpx.Timeout(60, read=300), follow_redirects=False) as client:
-        target = direct_download_url(url)
-        for _hop in range(6):   # redirects are followed by hand so every hop is checked again
-            check_public_https(target)
-            with client.stream("GET", target, headers={"User-Agent": "clipping-footage-fetch/1.0"}) as response:
-                if response.is_redirect and response.headers.get("location"):
-                    target = urljoin(target, response.headers["location"])
-                    continue
-                if response.status_code >= 400:
-                    raise AppError(f"The link returned HTTP {response.status_code}.", "fetch_failed")
-                if response.headers.get("content-type", "").startswith("text/html"):
-                    raise AppError("The link opened a web page, not a video. Make the file viewable by anyone with the link.", "not_a_file")
-                with open(dest, "wb") as fh:
-                    for chunk in response.iter_bytes(1 << 20):
-                        size += len(chunk)
-                        if size > MAX_SOURCE_BYTES:
-                            raise AppError("The file is larger than 10 GB.", "too_large")
-                        fh.write(chunk)
-                return dest
-        raise AppError("The link redirected too many times.", "fetch_failed")
+    shutil.move(str(part), str(dest))
+    return dest
 
 
 # Video AND audio merged into one mp4, at most 1080p (the clips are 1080x1920; a 4K AV1 stream is 4x the download and slow to decode).
@@ -250,13 +254,61 @@ def youtube_signal_inputs(info: dict, folder: Path) -> tuple[list | None, list |
     return heatmap.heatmap_from_info(info), (heatmap.read_live_chat(chat_files[0]) if chat_files else None)
 
 
+# ------------------------------------------------------------------ waiting instead of failing
+
+MAX_WAITS = 8                                       # about a day of Drive quota (3 h each), then the owner is asked to act
+WAIT_HOURS = {"quota": 3.0, "dropped": 0.17}        # a dropped connection is tried again in about 10 minutes
+FOOTAGE_ALERT = "footage_waiting"
+
+
+def _clock(when: dt.datetime) -> str:
+    return when.astimezone().strftime("%H:%M")
+
+
+def wait_message(kind: str, until: dt.datetime, got: int, total: int | None, n: int) -> str:
+    """The plain sentence the owner reads while a fetch waits. It names the true cause and the quick way round it."""
+    if kind == "quota":
+        return (f"Google Drive limits downloads of this file today. I will try again at {_clock(until)} (try {n} of {MAX_WAITS}). "
+                "To skip the wait: make a copy of the file in your own Drive (File, Make a copy) and add the link to your copy.")
+    saved = f"{got // (1 << 20)} of {total // (1 << 20)} MB are saved" if total else f"{got // (1 << 20)} MB are saved"
+    return f"The connection kept dropping. {saved}. I will continue at {_clock(until)} (try {n} of {MAX_WAITS})."
+
+
+def giving_up_message(kind: str) -> str:
+    if kind == "quota":
+        return ("Google Drive still limits downloads of this file. Make a copy of it in your own Drive (File, Make a copy) and add the link "
+                "to your copy, or upload the video file.")
+    return "The connection to the file keeps dropping. Try again later, or upload the video file."
+
+
+def park_waiting_fetch(conn, job: dict, wait: Deferred) -> None:
+    """Put a fetch job back in the queue for later (the partial file stays) and tell the owner why, once."""
+    from psycopg.types.json import Jsonb
+
+    from .alerts import raise_alert
+
+    conn.execute("update jobs set status = 'queued', run_after = %s, error = %s, payload = payload || %s where id = %s",
+                 (wait.until, wait.message[:500], Jsonb(wait.patch), job["id"]))
+    campaign_id = job["payload"].get("campaign_id")
+    if campaign_id:
+        raise_alert(conn, job["owner_operator_id"], FOOTAGE_ALERT, "warn", "campaigns", campaign_id, wait.message)
+
+
 def stage_fetch_source(conn, job: dict) -> Decimal:
     payload = job["payload"]
     folder = config.data_dir() / "incoming" / str(uuid.uuid4())
     try:
         info: dict = {}
-        path = (download_youtube(payload["url"], folder, info) if payload["kind"] == "youtube"
-                else download_to(payload["url"], folder / "source.mp4"))
+        try:
+            path = (download_youtube(payload["url"], folder, info) if payload["kind"] == "youtube"
+                    else download_to(payload["url"], folder / "source.mp4", job_progress.report))
+        except Deferred as wait:
+            n = int(payload.get("waits", 0)) + 1
+            if n > MAX_WAITS:
+                raise AppError(giving_up_message(wait.kind), "drive_quota" if wait.kind == "quota" else "fetch_interrupted") from None
+            wait.until = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=WAIT_HOURS[wait.kind])
+            wait.message, wait.patch = wait_message(wait.kind, wait.until, wait.got, wait.total, n), {"waits": n}
+            raise
         try:
             ffmpeg.probe(path)
         except Exception:
@@ -268,6 +320,8 @@ def stage_fetch_source(conn, job: dict) -> Decimal:
                                            permission_ref=payload["permission_ref"], origin_url=payload["url"])
         if payload["kind"] == "youtube":   # reached only after the owner confirmed the brief permits this video
             signals.record_inputs(conn, source, *youtube_signal_inputs(info, folder))
+        conn.execute("update alerts set acknowledged_at = now() where type = %s and entity_id = %s and acknowledged_at is null",
+                     (FOOTAGE_ALERT, payload["campaign_id"]))
     finally:
         shutil.rmtree(folder, ignore_errors=True)
     return Decimal("0")

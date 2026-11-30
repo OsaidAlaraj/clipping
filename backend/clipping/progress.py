@@ -78,6 +78,20 @@ def _stage(by_type: dict[str, set[str]], planned: int, done: int) -> str:
     return "clips" if pending or done < planned else "ready"
 
 
+def fetch_progress(progress: dict | None, retry_at=None) -> dict | None:
+    """What a running download reports, in the units the owner reads: MB done of MB, MB/s, seconds left (measured from the speed of the
+    last 20 s), and when the next try is when the fetch is waiting. None when nothing is known yet."""
+    p = progress or {}
+    if p.get("unit") != "bytes" and retry_at is None:
+        return None
+    mb = lambda n: round(n / (1 << 20), 1)   # noqa: E731
+    done, total, speed = p.get("done") or 0, p.get("total") or 0, p.get("speed") or 0
+    eta = round((total - done) / speed) if speed > 0 and total > done else p.get("eta_s")
+    detail = f"{mb(done)} of {mb(total)} MB" + (f", {mb(speed)} MB/s" if speed else "") if total else None
+    return {"done_mb": mb(done), "total_mb": mb(total) if total else None, "speed_mbps": mb(speed), "eta_s": eta,
+            "pct": round(100 * done / total) if total else None, "detail": detail, "retry_at": retry_at}
+
+
 def overview(conn, actor: Actor) -> dict:
     """Spec: GET /api/progress. `items` are newest first, unfinished and failed ahead of ready ones."""
     now = dt.datetime.now(dt.timezone.utc)
@@ -105,7 +119,8 @@ def overview(conn, actor: Actor) -> dict:
              (select count(*) from candidates ca where ca.source_id = s.id and ca.status <> 'filtered') as moments
            from source_assets s where s.id = any(%s)""", (ids,)).fetchall() if ids else []
     fetches = conn.execute(
-        """select j.id, j.status, j.error, j.created_at, j.updated_at, c.id as campaign_id, c.name, c.is_practice
+        """select j.id, j.status, j.error, j.created_at, j.updated_at, j.progress, j.run_after, j.payload->>'url' as url,
+                  c.id as campaign_id, c.name, c.is_practice
            from jobs j left join campaigns c on c.id = (j.payload->>'campaign_id')::uuid
            where j.owner_operator_id = %s and j.type = 'fetch_source' and j.source_id is null
              and j.status in ('queued', 'running', 'failed') and j.created_at > now() - make_interval(hours => %s)""",
@@ -150,12 +165,16 @@ def overview(conn, actor: Actor) -> dict:
         })
     for f in fetches:   # a link still being fetched has no source yet
         failed = f["status"] == "failed"
+        waiting = f["status"] == "queued" and f["error"] is not None and f["run_after"] > now   # Drive's quota or a dropped connection
+        live = fetch_progress(f["progress"], f["run_after"] if waiting else None)
         items.append({
             "id": f"fetch-{f['id']}", "source_id": None, "campaign_id": str(f["campaign_id"]) if f["campaign_id"] else None,
-            "name": f["name"] or "Video link", "video": None, "is_practice": bool(f["is_practice"]),
+            "name": f["name"] or "Video link", "video": _video_name(f["url"]), "is_practice": bool(f["is_practice"]),
             "state": "failed" if failed else "active", "stage": "uploaded", "clips_done": 0, "clips_planned": 0,
-            "eta_s": None, "step_pct": None, "detail": None, "error": _reason(f["error"]) if failed else None,
-            "note": None, "started_at": f["created_at"], "updated_at": f["updated_at"],
+            "eta_s": None if failed or waiting else (live or {}).get("eta_s"), "step_pct": None if failed else (live or {}).get("pct"),
+            "detail": None if failed else (live or {}).get("detail"), "fetch": None if failed else live,
+            "error": _reason(f["error"]) if failed else None,
+            "note": _reason(f["error"]) if waiting else None, "started_at": f["created_at"], "updated_at": f["updated_at"],
         })
     items.sort(key=lambda i: (i["state"] == "ready", -i["started_at"].timestamp()))
     return {"items": items, "active": any(i["state"] == "active" for i in items), "stages": list(STAGES)}

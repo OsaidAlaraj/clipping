@@ -45,8 +45,8 @@ def measure(done: float, total: float, elapsed_s: float) -> dict:
     return {"share": round(share, 3), "eta_s": eta}
 
 
-def report(done: float, total: float, unit: str = "") -> None:
-    """Publish how far the running job is. Never raises: progress must not break the work it describes."""
+def report(done: float, total: float, unit: str = "", **extra) -> None:
+    """Publish how far the running job is (`extra` rides along, e.g. the download speed). Never raises: progress must not break the work it describes."""
     state = _current.get()
     if state is None or not total or total <= 0:
         return
@@ -55,7 +55,7 @@ def report(done: float, total: float, unit: str = "") -> None:
     if share < 1.0 and (now - state.last_write < MIN_GAP_S or abs(share - state.last_share) < 0.005):
         return
     state.last_write, state.last_share = now, share
-    value = {**measure(done, total, now - state.started), "done": round(done, 1), "total": round(total, 1), "unit": unit}
+    value = {**measure(done, total, now - state.started), "done": round(done, 1), "total": round(total, 1), "unit": unit, **extra}
     try:
         from .db import Actor
 

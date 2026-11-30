@@ -130,11 +130,27 @@ def _norm_url(url: str) -> str:
         return f"youtube:{u.path.strip('/')}"
     if video:
         return f"youtube:{video.group(1)}"
+    drive = re.search(r"/d/([\w-]{10,})", u.path) or re.search(r"(?:^|&)id=([\w-]{10,})", u.query)
+    if host == "drive.google.com" and drive:   # the same file shared as /view, /edit or uc?id=
+        return f"drive:{drive.group(1)}"
     return f"{host}{u.path.rstrip('/')}".lower()
 
 
 def _words(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", (text or "").lower()) if len(w) > 2}
+
+
+def on_list(rules: dict | None, url: str | None = None, title: str | None = None) -> bool:
+    """True only when the brief HAS a list of allowed footage and this link or title is on it (an empty list proves nothing)."""
+    mine = _norm_url(url) if url else None
+    words = _words(title)
+    for entry in brief_spec.values(spec_of(rules), "sources.whitelist"):
+        if mine and entry.get("url") and _norm_url(entry["url"]) == mine:
+            return True
+        theirs = _words(entry.get("title"))
+        if words and theirs and len(words & theirs) / len(theirs) >= 0.6:
+            return True
+    return False
 
 
 def source_refusal(rules: dict | None, url: str | None = None, title: str | None = None) -> str | None:
@@ -145,17 +161,8 @@ def source_refusal(rules: dict | None, url: str | None = None, title: str | None
     host = (urlparse(url or "").hostname or "").lower().removeprefix("www.")
     if "broadcast" in forbidden and host.endswith(BROADCAST_HOSTS):
         return "The brief forbids broadcast footage, and this link is from a broadcaster."
-    allowed = brief_spec.values(spec, "sources.whitelist")
-    if not allowed:
+    if not brief_spec.values(spec, "sources.whitelist") or on_list(rules, url, title):
         return None
-    mine = _norm_url(url) if url else None
-    words = _words(title)
-    for entry in allowed:
-        if mine and entry.get("url") and _norm_url(entry["url"]) == mine:
-            return None
-        theirs = _words(entry.get("title"))
-        if words and theirs and len(words & theirs) / len(theirs) >= 0.6:
-            return None
     return ("This is not on the brief's list of allowed footage, so it is not added. "
             "If you are sure it is allowed, add it again with the override switched on.")
 

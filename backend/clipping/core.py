@@ -21,6 +21,16 @@ class GateError(AppError):
     status = 403
 
 
+class Deferred(Exception):
+    """Not a failure: the job waits and runs again later (Drive's daily quota, a connection that keeps dropping). `kind` is what
+    happened, `got` and `total` are the bytes saved and expected; the stage fills `message`, `until` and `patch` (payload fields
+    to remember, such as how many times it already waited) before it reaches the worker loop."""
+
+    def __init__(self, kind: str, got: int = 0, total: int | None = None, message: str = "", until=None, patch: dict | None = None):
+        super().__init__(message or kind)
+        self.kind, self.got, self.total, self.message, self.until, self.patch = kind, got, total, message, until, patch or {}
+
+
 class KillSwitchOn(AppError):
     status = 423
 
