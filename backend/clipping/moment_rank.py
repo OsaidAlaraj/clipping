@@ -111,6 +111,10 @@ class Episode:
     def has(self, name: str) -> bool:
         return bool(self.series and self.series.get(name))
 
+    def add_series(self, name: str, values: list[float]) -> None:
+        """A per-second series measured during the run (the frame look's `action`), beside the stored ones."""
+        self.series = {**(self.series or {}), name: list(values)}
+
     def values(self, name: str, start: float, end: float) -> list[float]:
         if not self.has(name):
             return []
@@ -358,6 +362,9 @@ def window_features(ep: Episode, start: float, end: float, lo: float, hi: float)
     peaks, evidence["peaks"] = _peaks(ep, start, end)
     if peaks is not None:
         features["peaks"] = peaks
+    if ep.has("action"):                  # the frame look (frame_look.py): the strongest action frame inside the window
+        features["action"] = clip01(max(ep.values("action", start, end), default=0.0))
+        evidence["action"] = ["action on screen (frame look)"] if features["action"] >= 0.3 else []
     if ep.has("laughter"):
         features["laughter"] = max(ep.values("laughter", start, end + LAUGH_TAIL_S), default=0.0)
         evidence["laughter"] = ["laughter in the clip"] if features["laughter"] > 0.5 else []

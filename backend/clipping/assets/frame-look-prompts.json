@@ -1,0 +1,64 @@
+{
+  "_note": "Prompts for the frame look (frame_look.py): CLIP scores one frame every 2 s against these sentences. 'hits' describe what the content type wants to show on screen, 'rest' what it does not (talking, cards, empty shots). A frame's action score is the share of the softmax that lands on the hits. Keyed by content profile; 'default' is used for any profile without its own entry. Edit freely: the picture embeddings are cached, a prompt change costs no new video pass. 'min_score' is the lowest score a frame needs to count as a moment at all. min_score was set from two videos (a jet-ski stunt video and a 33-minute stand-up): with the stage and interview sentences among the 'rest', the stand-up never reaches 0.985 while the stunt video has about 25 frames above it. The sports and stream sets are not measured yet (no sports or gaming source kept).",
+  "default": {
+    "label": "action on screen",
+    "min_score": 0.985,
+    "hits": [
+      "a person doing a dangerous stunt in mid air",
+      "a flip or a jump with a big splash",
+      "an extreme sports trick at full speed",
+      "a vehicle jumping or flipping in the air",
+      "a crash or a big impact"
+    ],
+    "rest": [
+      "a man talking to the camera",
+      "close up of a face",
+      "people standing around talking",
+      "a text card with a logo",
+      "a person sitting in a chair",
+      "an empty landscape",
+      "a title screen with words",
+      "a stand-up comedian performing on a stage with a microphone",
+      "a speaker standing on a stage in front of an audience",
+      "an interview in a studio",
+      "a wide shot of a theatre with an audience",
+      "a man with a microphone talking",
+      "a podcast with people sitting at a table"
+    ]
+  },
+  "sports": {
+    "label": "a big play",
+    "min_score": 0.985,
+    "hits": [
+      "an athlete scoring a goal or a basket",
+      "a player jumping or tackling in a game",
+      "a crowd celebrating a score",
+      "a fast dramatic play in a sports match"
+    ],
+    "rest": [
+      "a coach talking to the camera",
+      "close up of a face",
+      "people sitting on a bench",
+      "a text card with a logo",
+      "an empty stadium",
+      "a studio with presenters",
+      "a stand-up comedian performing on a stage with a microphone",
+      "an interview in a studio"
+    ]
+  },
+  "stream": {
+    "label": "gameplay action",
+    "min_score": 0.985,
+    "hits": [
+      "an explosion or a fight in a video game",
+      "an intense gameplay moment with many effects",
+      "a victory screen in a game"
+    ],
+    "rest": [
+      "a streamer talking to a webcam",
+      "a game menu or loading screen",
+      "a text card with a logo",
+      "an empty game map"
+    ]
+  }
+}

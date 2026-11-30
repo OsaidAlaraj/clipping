@@ -10,7 +10,7 @@ import math
 import re
 from dataclasses import dataclass
 
-FEATURES = ("hook", "standalone", "payoff", "emotion", "value", "energy", "peaks", "laughter", "length_fit")
+FEATURES = ("hook", "standalone", "payoff", "emotion", "value", "energy", "peaks", "laughter", "length_fit", "action")
 GENERAL = "general"
 MIN_LENGTH_S, MAX_LENGTH_S = 5.0, 180.0
 FLOOR_CLIPS = 3              # a video always gives at least this many (when it has that many usable moments)
@@ -21,7 +21,7 @@ DEFAULTS: dict = {
     "label": "General", "clips": 10, "min_clips": 4, "max_clips": 20, "full_episode_min": 30,
     "length_min_s": 15, "length_max_s": 60,
     "weights": {"hook": 0.18, "standalone": 0.17, "payoff": 0.15, "emotion": 0.15, "value": 0.10, "energy": 0.05,
-                "peaks": 0.08, "laughter": 0.05, "length_fit": 0.07},
+                "peaks": 0.08, "laughter": 0.05, "length_fit": 0.07, "action": 0.0},
     "moments": ["a standalone moment with a payoff"],
     "crop": "follow_speaker", "audio": "speech", "edit": "dead_air_out", "route": ["own", "topic"],
     "needs_speech": True, "info_ok": False,
