@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, ApiError, uploadBase } from "@/lib/api";
 import { fetchData, useData } from "@/lib/data";
@@ -13,6 +13,7 @@ import type { Spec } from "@/lib/briefSpec";
 import { useClipInbox, type ClipLink } from "@/lib/clip";
 import { BriefReview } from "./BriefReview";
 import { PracticeForm, UploadVideo, type Approved } from "./Places";
+import { Alert, Button, Group, Progress as MProgress, Stack, Text } from "@mantine/core";
 import { Empty, PageHead, Sheet, UiIcon } from "./ui";
 
 /** ONE place to add things. A video (file, link or YouTube) or a campaign (brief, link, screenshot, or a practice one).
@@ -53,6 +54,42 @@ function guessMarketplace(url: string): string | null {
 
 type Shared = { name?: string; text?: string; url?: string };
 
+/** Seconds since `active` turned true (0 while it is false). Real time only: the model gives no percentage, so no invented bar. */
+export function useElapsed(active: boolean): number {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!active) { setSeconds(0); return; }
+    const started = Date.now();
+    const id = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+  return seconds;
+}
+
+export const READING_LIMIT_S = 90;
+
+/** What reading a brief shows: the steps we really know (sent, reading, done), the seconds that have passed, and a retry once it takes too long. */
+export function ReadingProgress({ seconds, onRetry }: { seconds: number; onRetry: () => void }) {
+  const { tr } = useLang();
+  const slow = seconds >= READING_LIMIT_S;
+  return (
+    <Stack gap="xs" role="status" aria-label={tr("Reading the brief", "قراءة البريف")} data-testid="reading-progress">
+      <Group justify="space-between"><Text fw={600}>{tr("Reading the brief", "نقرأ البريف")}</Text><Text size="sm" c="dimmed">{seconds} {tr("s", "ث")}</Text></Group>
+      <MProgress value={100} animated striped color="lime" aria-label={tr("Reading", "قراءة")} />
+      <Stack gap={2}>
+        <Text size="sm">✓ {tr("Brief sent", "أُرسل البريف")}</Text>
+        <Text size="sm" fw={600}>… {tr("Reading the rules and the links in it", "نقرأ القواعد والروابط داخله")}</Text>
+        <Text size="sm" c="dimmed">○ {tr("You check what was read", "تراجع ما قُرئ")}</Text>
+      </Stack>
+      {slow && (
+        <Alert color="yellow" title={tr("This is taking longer than usual", "هذا يستغرق أطول من المعتاد")}>
+          <Button size="compact-md" variant="default" onClick={onRetry}>{tr("Try again", "حاول مجدداً")}</Button>
+        </Alert>
+      )}
+    </Stack>
+  );
+}
+
 /** Add a campaign: the brief as text, a link or a screenshot. The rules are read as a draft; nothing is produced before you confirm. */
 export function AddCampaign({ initial, onCreated }: { initial?: Shared; onCreated?: (campaignId: string) => void }) {
   const { tr } = useLang();
@@ -62,10 +99,12 @@ export function AddCampaign({ initial, onCreated }: { initial?: Shared; onCreate
   const [more, setMore] = useState(!!initial?.url);
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
+  const readRun = useRef(0);
   const [busy, setBusy] = useState(false);
   const { lang } = useLang();
   const [spec, setSpec] = useState<Spec | null>(null);
   const [linksKept, setLinksKept] = useState(0);
+  const elapsed = useElapsed(busy && !spec);
   const [clipLinks, setClipLinks] = useState<ClipLink[]>([]);   // the clipper's link list: label, real address, section
   useClipInbox((clip) => {
     setForm((f) => ({ ...f, brief_text: clip.text, url: clip.url || f.url, name: f.name || clip.title }));
@@ -96,13 +135,14 @@ export function AddCampaign({ initial, onCreated }: { initial?: Shared; onCreate
     } catch (e) { setError(e instanceof ApiError ? e.message : tr("No connection.", "لا يوجد اتصال.")); } finally { setReading(false); }
   };
   const submit = async () => {   // read the brief into a spec for you to check; nothing is created yet
-    setError(""); setBusy(true);
+    setError(""); setBusy(true); readRun.current += 1; const mine = readRun.current;
     try {
       const read = await api<Spec>("/api/campaigns/spec", { body: { brief_text: form.brief_text, links: clipLinks.length ? clipLinks : undefined } });
+      if (mine !== readRun.current) return;   // a retry started meanwhile: its answer is the one that counts
       setSpec(read);
       const title = read.items.find((i) => i.key === "identity.name" && i.value);
       if (!form.name.trim() && title) setForm((f) => ({ ...f, name: String(title.value) }));
-    } catch (e) { setError(e instanceof ApiError ? e.message : tr("No connection.", "لا يوجد اتصال.")); } finally { setBusy(false); }
+    } catch (e) { if (mine === readRun.current) setError(e instanceof ApiError ? e.message : tr("No connection.", "لا يوجد اتصال.")); } finally { if (mine === readRun.current) setBusy(false); }
   };
   const pasteLink = async (url: string, text: string) => {
     if (!spec) return;
@@ -150,7 +190,8 @@ export function AddCampaign({ initial, onCreated }: { initial?: Shared; onCreate
         </div>
       )}
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn primary block" disabled={busy || !form.name.trim() || !form.brief_text.trim()} onClick={submit}>{busy ? tr("Reading the brief…", "جارٍ قراءة البريف…") : tr("Read the brief", "اقرأ البريف")}</button>
+      {busy ? <ReadingProgress seconds={elapsed} onRetry={submit} />
+        : <Button fullWidth color="lime" c="ink.9" disabled={!form.name.trim() || !form.brief_text.trim()} onClick={submit}>{tr("Read the brief", "اقرأ البريف")}</Button>}
     </div>
   );
 }

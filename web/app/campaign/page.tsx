@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
-import { CampaignDetail } from "@/components/More";
+import { CampaignDetail } from "@/components/CampaignPage";
 import { DetailSkeleton } from "@/components/Skeleton";
 
 function CampaignPage() {

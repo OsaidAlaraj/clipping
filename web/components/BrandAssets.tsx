@@ -8,6 +8,8 @@ import { useData } from "@/lib/data";
 import { useLang } from "@/lib/i18n";
 
 const FRAME_W = 270, FRAME_H = 480;   // the preview frame is drawn in the render's own proportions and scaled by CSS
+/** The most overlays a campaign can carry (owner, 2026-11-30). The server has no limit: this is the screen's own. */
+export const MAX_OVERLAYS = 2;
 const NEEDS_SECONDS = new Set(["first_n", "last_n", "every_n"]);
 const NEED_NAME: Record<string, [string, string]> = {
   logo: ["brand logo", "شعار العلامة"], watermark: ["brand watermark", "علامة العلامة التجارية المائية"], overlay: ["brand overlay video", "فيديو العلامة"],
@@ -57,16 +59,17 @@ export function BrandAssets({ campaignId, rules }: { campaignId: string; rules: 
     setError(""); setProgress(0);
     try { await upload(file, kind); reload(); } catch (e) { fail(e); } finally { setProgress(null); }
   };
-  const addText = async () => {
-    if (!line.trim()) return;
+  const addText = async (preset?: string) => {
+    const text = (preset ?? line).trim();
+    if (!text) return;
     setBusy(true); setError("");
-    try { await api(`/api/campaigns/${campaignId}/brand-assets/text`, { body: { text: line.trim() } }); setLine(""); reload(); } catch (e) { fail(e); } finally { setBusy(false); }
+    try { await api(`/api/campaigns/${campaignId}/brand-assets/text`, { body: { text } }); setLine(""); reload(); } catch (e) { fail(e); } finally { setBusy(false); }
   };
 
   return (
-    <section className="section ba" aria-label={tr("Brand assets", "مواد العلامة")}>
-      <h2>{tr("Brand assets", "مواد العلامة")}</h2>
-      <p className="small muted">{tr("The logo, overlay video or end card the brand gave you. It is added to every clip of this campaign.", "الشعار أو فيديو الأوفرلاي أو بطاقة النهاية التي أعطتك إياها العلامة. تُضاف إلى كل مقطع في هذه الحملة.")}</p>
+    <section className="section ba" aria-label={tr("Overlays", "التراكبات")}>
+      <h2>{tr("Overlays", "التراكبات")}</h2>
+      <p className="small muted">{tr("Up to 2 on every clip of this campaign: a logo or a line of text. Starts from what the brief asks for; you can change it.", "حتى اثنين على كل مقطع في هذه الحملة: شعار أو سطر نص. تبدأ مما يطلبه البريف ويمكنك تغييرها.")}</p>
       {asked.length > 0 && (
         <div className={`banner ${missing.length ? "block" : "ok"}`} role={missing.length ? "alert" : "status"}>
           {missing.length
@@ -77,17 +80,17 @@ export function BrandAssets({ campaignId, rules }: { campaignId: string; rules: 
       {error && <p className="error" role="alert">{error}</p>}
       {progress !== null && <div className="progress-line" role="progressbar" aria-label={tr("Upload progress", "تقدّم الرفع")} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progress}%` }} /></div>}
       {assets.map((asset) => <AssetEditor key={asset.id} asset={asset} reload={reload} fail={fail} />)}
-      <div className="row wrap">
-        <label className="btn" htmlFor="ba-file">{tr("Add logo or overlay video", "أضف شعاراً أو فيديو أوفرلاي")}</label>
-        <input id="ba-file" className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,.mov,.m4v,.mkv" onChange={(e) => { void pick(e.target.files?.[0], ""); e.target.value = ""; }} />
-        <label className="btn" htmlFor="ba-card">{tr("Add end card", "أضف بطاقة نهاية")}</label>
-        <input id="ba-card" className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,.mov,.m4v,.mkv" onChange={(e) => { void pick(e.target.files?.[0], "end_card"); e.target.value = ""; }} />
-      </div>
-      <div className="row">
-        <input className="input" aria-label={tr("A line of text the brand requires", "سطر نص تطلبه العلامة")} placeholder={tr("A line the brand requires on every clip", "سطر تطلبه العلامة على كل مقطع")}
-          maxLength={140} value={line} onChange={(e) => setLine(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void addText(); }} />
-        <button className="btn" disabled={!line.trim() || busy} onClick={() => void addText()}>{tr("Add text", "أضف نصاً")}</button>
-      </div>
+      {assets.length >= MAX_OVERLAYS ? <p className="small muted" role="status">{tr("This campaign has 2 overlays, the most there can be. Remove one to add another.", "لهذه الحملة تراكبان، وهذا الحد الأقصى. احذف واحداً لتضيف آخر.")}</p> : (<>
+        <div className="row wrap">
+          <label className="btn" htmlFor="ba-file">{tr("Add a logo", "أضف شعاراً")}</label>
+          <input id="ba-file" className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,.mov,.m4v,.mkv" onChange={(e) => { void pick(e.target.files?.[0], ""); e.target.value = ""; }} />
+          <button className="btn" type="button" disabled={busy || assets.some((a) => a.kind === "text" && a.body_text === "#ad")} onClick={() => { setLine("#ad"); void addText("#ad"); }}>{tr("Add #ad", "أضف #ad")}</button>
+        </div>
+        <div className="row">
+          <input className="input" aria-label={tr("A line of text the brand requires", "سطر نص تطلبه العلامة")} placeholder={tr("A line of text for every clip", "سطر نص لكل مقطع")}
+            maxLength={140} value={line} onChange={(e) => setLine(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void addText(); }} />
+          <button className="btn" disabled={!line.trim() || busy} onClick={() => void addText()}>{tr("Add text", "أضف نصاً")}</button>
+        </div></>)}
     </section>
   );
 }

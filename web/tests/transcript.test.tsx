@@ -9,7 +9,8 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: any) => <a 
 
 import Feed from "@/components/Feed";
 import { clearCache } from "@/lib/data";
-import { CampaignDetail, Settings } from "@/components/More";
+import { CampaignDetail } from "@/components/CampaignPage";
+import { Settings } from "@/components/More";
 import Transcript from "@/components/Transcript";
 import {
   applyEdit, clock, countTouched, dialectLabel, findSpans, normalise, paragraphs, percent, providerLabel, remapQueue, speakerNames, typed, wordAt, type Doc, type QueueItem, type Word,
