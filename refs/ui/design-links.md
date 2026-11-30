@@ -58,3 +58,9 @@ Found by web search; the pages were not opened one by one, so some may be paywal
 - Honest waiting: queued, running, ready, failed, "n of m ready", never an invented time.
 - Filters: a ready answer first, two questions at most, the rest behind "More", counts next to options.
 - Empty states that name the next action. Phone first.
+
+## Added 2026-11-30: where to look, with search keywords
+- Real app screens (best for flows): Mobbin (mobbin.com), Refero (refero.design), Page Flows (pageflows.com), ScreensDesign.
+- Polished visual taste: Dribbble, Behance, Savee (savee.it), Godly (godly.website), Awwwards, Land-book, Siteinspire.
+- Competitor and neighbour products to study: Opus Clip, Descript, CapCut, Submagic, Captions, Riverside, VEED, Kapwing, Frame.io, Linear, Notion Calendar, Arc.
+- Keywords: "video editor dashboard", "AI clip generator UI", "upload progress state", "empty state", "settings toggle auto", "onboarding wizard", "form builder", "badge status chips", "template picker", "swipe cards review", "notification center", "dark mode SaaS", "bento layout".
