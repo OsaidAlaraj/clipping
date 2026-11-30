@@ -214,5 +214,888 @@
    "clear": false,
    "reason": "The line is a direct instruction tied to performing the backflip stunt, but by itself it’s vague and wouldn’t immediately convey the jet-ski flip context to a stranger."
   }
+ },
+ {
+  "variant": "default",
+  "segment": "fdcd21c4",
+  "sample": 0,
+  "hook": "Keep your toes up and look between your arms",
+  "rules_ok": true,
+  "candidates": [
+   "let the carpet come out from under you",
+   "One cue keeps your toes up",
+   "look between your arms",
+   "Flip starts when you get heavy on the hook",
+   "Was gonna hit the water",
+   "Squeeze the pole or hit the water"
+  ],
+  "seconds": 216.2,
+  "words": 9,
+  "run": 5,
+  "quote_share": 0.56,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook gives direct physical cues that match the jet ski backflip stunt content and is not crude, and it conveys a clear instruction at a glance."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "fdcd21c4",
+  "sample": 0,
+  "hook": "Squeeze the pole to flip",
+  "rules_ok": true,
+  "candidates": [
+   "squeeze the pole",
+   "Squeeze the pole to flip",
+   "Upside down then back up",
+   "let the carpet come out",
+   "Slam into the water or flip",
+   "look between your arms"
+  ],
+  "seconds": 16.2,
+  "words": 5,
+  "run": 3,
+  "quote_share": 0.6,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "flip"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": false,
+   "reason": "The hook is a direct instruction for initiating a flip (matches the jet-ski backflip theme) but is a bit ambiguous out of context and may not be instantly understood by a stranger."
+  }
+ },
+ {
+  "variant": "low",
+  "segment": "9d835312",
+  "sample": 0,
+  "hook": "Now I know why he has so many children",
+  "rules_ok": true,
+  "candidates": [
+   "Now I know why he has so many children",
+   "I'm on Comms with Mark",
+   "Mark Gomez lands perfectly",
+   "Landing in perfect position again",
+   "Can Mark do it again",
+   "what is that sound"
+  ],
+  "seconds": 22.5,
+  "words": 9,
+  "run": 9,
+  "quote_share": 1.0,
+  "quote": true,
+  "crude_word": [
+   "children"
+  ],
+  "topic_words": [],
+  "judge": {
+   "on_topic": false,
+   "crude": true,
+   "clear": false,
+   "reason": "The line references personal/sexual implications about having many children (not the stunt) and is ambiguous without context."
+  }
+ },
+ {
+  "variant": "default",
+  "segment": "9d835312",
+  "sample": 0,
+  "hook": "Now I know why he has so many children.",
+  "rules_ok": true,
+  "candidates": [
+   "what is that sound",
+   "I'm on Comms with Mark",
+   "Mark Gomez lands again",
+   "Landing in perfect position",
+   "Why he has so many children",
+   "Now I know why he has so many children"
+  ],
+  "seconds": 35.2,
+  "words": 9,
+  "run": 9,
+  "quote_share": 1.0,
+  "quote": true,
+  "crude_word": [
+   "children"
+  ],
+  "topic_words": [],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": false,
+   "reason": "The line refers to the performer (fits the stunt/person element) but is suggestive and unclear out of context, not explicitly crude."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "9d835312",
+  "sample": 0,
+  "hook": "Mark Gomez nails another backflip",
+  "rules_ok": true,
+  "candidates": [
+   "what is that sound",
+   "Mark Gomez lands perfectly",
+   "Landed in perfect position",
+   "Now I know why",
+   "He's about to do it again",
+   "On Comms with Mark"
+  ],
+  "seconds": 17.4,
+  "words": 5,
+  "run": 2,
+  "quote_share": 0.4,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook references the backflip stunt and the clip discusses Mark landing it, it's not crude and is immediately understandable."
+  }
+ },
+ {
+  "variant": "low",
+  "segment": "9fc07697",
+  "sample": 0,
+  "hook": "Tried to learn Jet Ski backflips",
+  "rules_ok": true,
+  "candidates": [
+   "35 flavors",
+   "three, six, and nine milligram",
+   "Spent the morning trying to learn backflips",
+   "With Mark Gomez",
+   "On the lake with Griffin Steinfeld",
+   "Wet Wednesday did we land it"
+  ],
+  "seconds": 22.0,
+  "words": 6,
+  "run": 2,
+  "quote_share": 0.33,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "jet",
+   "ski"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly summarizes the stunt described in the clip (learning Jet Ski backflips), it's not crude, and it's immediately understandable without hearing the clip."
+  }
+ },
+ {
+  "variant": "default",
+  "segment": "9fc07697",
+  "sample": 0,
+  "hook": "Backflips on Jet Ski's with Mark Gomez",
+  "rules_ok": true,
+  "candidates": [
+   "35 flavors they come in",
+   "three six and nine milligram",
+   "backflips on Jet Ski's",
+   "Tried backflips with Mark Gomez",
+   "he just flew by extremely fast",
+   "Did we crash on Wet Wednesday"
+  ],
+  "seconds": 46.7,
+  "words": 7,
+  "run": 7,
+  "quote_share": 1.0,
+  "quote": true,
+  "crude_word": [],
+  "topic_words": [
+   "jet"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references the jet ski backflip activity and person mentioned in the clip, which is central to the campaign topic."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "9fc07697",
+  "sample": 0,
+  "hook": "Jet Ski backflip attempt with Mark Gomez",
+  "rules_ok": true,
+  "candidates": [
+   "Attempted Jet Ski backflips this morning",
+   "Learning backflips with Mark Gomez",
+   "Griffin flew by extremely fast",
+   "Wet Wednesday",
+   "35 flavors in play today",
+   "three six nine"
+  ],
+  "seconds": 22.9,
+  "words": 7,
+  "run": 3,
+  "quote_share": 0.43,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip",
+   "jet",
+   "ski"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly describes the jet ski backflip attempt with Mark Gomez, which matches the clip's content about learning backflips and being on the lake."
+  }
+ },
+ {
+  "variant": "low",
+  "segment": "01a96889",
+  "sample": 0,
+  "hook": "500 horsepower in a 700 pound boat",
+  "rules_ok": true,
+  "candidates": [
+   "A horsepower per pound",
+   "515 horsepower in a spare parts boat",
+   "500 horsepower in a 700 pound hull",
+   "All aluminum six liter LS2",
+   "spare parts boat",
+   "Will it safely give people rides"
+  ],
+  "seconds": 17.5,
+  "words": 7,
+  "run": 1,
+  "quote_share": 0.14,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "boat",
+   "horsepower"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references the clip's specs (500 hp and ~700 lb boat), matching the stunt/build topic and is easily understood at a glance."
+  }
+ },
+ {
+  "variant": "default",
+  "segment": "01a96889",
+  "sample": 0,
+  "hook": "A horsepower per pound.",
+  "rules_ok": true,
+  "candidates": [
+   "spare parts boat",
+   "all aluminum six liter LS two",
+   "with the cam in it",
+   "right around 500 horsepower",
+   "700 pounds right around",
+   "The horsepower per pound question"
+  ],
+  "seconds": 51.1,
+  "words": 4,
+  "run": 4,
+  "quote_share": 1.0,
+  "quote": true,
+  "crude_word": [],
+  "topic_words": [
+   "horsepower"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references the bike/boat build and power-to-weight stunt discussed in the clip, using plain wording most people grasp instantly."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "01a96889",
+  "sample": 0,
+  "hook": "Spare parts boat 500hp?",
+  "rules_ok": true,
+  "candidates": [
+   "my spare parts boat",
+   "About 500 to 515 horsepower",
+   "One horsepower per pound",
+   "All aluminum six liter LS2",
+   "six liter LS two power",
+   "Can this spare boat handle 500hp"
+  ],
+  "seconds": 18.1,
+  "words": 4,
+  "run": 3,
+  "quote_share": 0.75,
+  "quote": true,
+  "crude_word": [],
+  "topic_words": [
+   "boat"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references the boat and its 500hp build, matching the clip's discussion of the spare-parts boat and horsepower."
+  }
+ },
+ {
+  "variant": "low",
+  "segment": "65a65ef6",
+  "sample": 1,
+  "hook": "Backflip seven weeks after major spine surgery",
+  "rules_ok": true,
+  "candidates": [
+   "I'm gonna kinda piss off my surgeon",
+   "major spine surgery about seven weeks ago",
+   "I'm gonna be trying to backflip",
+   "Seven weeks after major spine surgery",
+   "Backflip attempt after spine surgery",
+   "Can he backflip after spine surgery"
+  ],
+  "seconds": 13.8,
+  "words": 7,
+  "run": 3,
+  "quote_share": 0.43,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip",
+   "spine",
+   "surgery"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": true,
+   "clear": true,
+   "reason": "The hook directly references attempting a backflip soon after major spine surgery (matching the stunt/person), the clip includes a coarse/unsafe line about 'piss off my surgeon,' and the hook is immediately understandable."
+  }
+ },
+ {
+  "variant": "default",
+  "segment": "65a65ef6",
+  "sample": 1,
+  "hook": "Backflip seven weeks after major spine surgery",
+  "rules_ok": true,
+  "candidates": [
+   "I'm gonna kinda piss off my surgeon",
+   "major spine surgery",
+   "Seven weeks after surgery",
+   "Backflip attempt incoming",
+   "Training with Mark Gomez",
+   "Havasu's gonna be rad"
+  ],
+  "seconds": 52.9,
+  "words": 7,
+  "run": 3,
+  "quote_share": 0.43,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip",
+   "spine",
+   "surgery"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": true,
+   "clear": true,
+   "reason": "The hook directly references the stunt and the rider's recent surgery, is easily understood, and uses crude phrasing about upsetting a surgeon which is risky for a brand page."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "65a65ef6",
+  "sample": 1,
+  "hook": "Backflip seven weeks after spine surgery",
+  "rules_ok": true,
+  "candidates": [
+   "I'm gonna kinda piss off my surgeon",
+   "Backflip seven weeks after surgery",
+   "Backflip attempt after major spine surgery",
+   "Mark Gomez is leading the flip",
+   "Can he still flip after surgery?",
+   "Havasu's gonna be rad"
+  ],
+  "seconds": 14.4,
+  "words": 6,
+  "run": 2,
+  "quote_share": 0.33,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip",
+   "spine",
+   "surgery"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": true,
+   "clear": true,
+   "reason": "The hook directly summarizes the clip's risky backflip-after-surgery story, and the speaker's line ('piss off my surgeon') is crude and promotes unsafe behavior."
+  }
+ },
+ {
+  "variant": "low",
+  "segment": "d26e73b8",
+  "sample": 1,
+  "hook": "I need redemption",
+  "rules_ok": true,
+  "candidates": [
+   "I need redemption.",
+   "backflip a Jet Ski",
+   "How many years ago",
+   "Five time world champion Mark Gomez",
+   "Years ago I failed the backflip",
+   "Can he land the Jet Ski backflip"
+  ],
+  "seconds": 18.8,
+  "words": 3,
+  "run": 3,
+  "quote_share": 1.0,
+  "quote": true,
+  "crude_word": [],
+  "topic_words": [],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": false,
+   "reason": "The hook references the clip's stunt and desire to make up for a past attempt, but by itself it’s too vague to convey the jet-ski backflip context."
+  }
+ },
+ {
+  "variant": "default",
+  "segment": "d26e73b8",
+  "sample": 1,
+  "hook": "Jet Ski backflip with world champ Mark Gomez",
+  "rules_ok": true,
+  "candidates": [
+   "I tried to backflip a Jet Ski",
+   "Six seven Can't remember",
+   "Five time world champion Mark Gomez teaches Tommy",
+   "Streetbike Tommy attempts the backflip",
+   "Can he beat the mechanical problems",
+   "The water was salty"
+  ],
+  "seconds": 46.9,
+  "words": 8,
+  "run": 2,
+  "quote_share": 0.25,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip",
+   "jet",
+   "ski"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly describes the jet ski backflip stunt with the named world champion that the clip discusses."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "d26e73b8",
+  "sample": 1,
+  "hook": "Redeeming his Jet Ski backflip",
+  "rules_ok": true,
+  "candidates": [
+   "backflip a Jet Ski",
+   "Five time world champion Mark Gomez",
+   "The water was salty",
+   "Backflip attempt despite mechanical problems",
+   "Freestyle skis from Mark Gomez",
+   "Will he land the Jet Ski"
+  ],
+  "seconds": 22.7,
+  "words": 5,
+  "run": 2,
+  "quote_share": 0.4,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip",
+   "jet",
+   "ski"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references the jet ski backflip redemption story told in the clip."
+  }
+ },
+ {
+  "variant": "low",
+  "segment": "fdcd21c4",
+  "sample": 1,
+  "hook": "Squeeze the pole, start the flip",
+  "rules_ok": true,
+  "candidates": [
+   "let the carpet come out from under you",
+   "keep your toes up",
+   "look between your arms",
+   "One squeeze of the pole fixes flips",
+   "Initiate the flip and hit the water",
+   "Change your pole grip midair?"
+  ],
+  "seconds": 17.1,
+  "words": 6,
+  "run": 3,
+  "quote_share": 0.5,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "flip"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references the physical action that initiates the jet-ski backflip described in the clip, is non-crude, and is easily understood on its own."
+  }
+ },
+ {
+  "variant": "default",
+  "segment": "fdcd21c4",
+  "sample": 1,
+  "hook": "Squeeze the pole to flip",
+  "rules_ok": true,
+  "candidates": [
+   "let the carpet come out from under you",
+   "keep your toes up",
+   "look between your arms",
+   "One move starts the flip",
+   "Flip starts when you squeeze the pole",
+   "Upside down or initiate the flip"
+  ],
+  "seconds": 32.7,
+  "words": 5,
+  "run": 3,
+  "quote_share": 0.6,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "flip"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references the technique to initiate a jet-ski backflip, which matches the stunt-focused campaign and clip."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "fdcd21c4",
+  "sample": 1,
+  "hook": "Squeeze the pole to flip",
+  "rules_ok": true,
+  "candidates": [
+   "squeeze the pole",
+   "between your arms",
+   "opened my eyes",
+   "One move fixes the flip",
+   "From pulled out to flipped",
+   "Keep getting pulled out or finish the flip"
+  ],
+  "seconds": 14.7,
+  "words": 5,
+  "run": 3,
+  "quote_share": 0.6,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "flip"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook gives a direct stunt-related tip for initiating the jet-ski backflip, matching the clip and campaign topic."
+  }
+ },
+ {
+  "variant": "low",
+  "segment": "9d835312",
+  "sample": 1,
+  "hook": "Now I know why he has so many children.",
+  "rules_ok": true,
+  "candidates": [
+   "Now I know why he has so many children.",
+   "what is that sound?",
+   "Comms with Mark",
+   "Mark Gomez will do it again",
+   "Landing in perfect position",
+   "Why is he so stoked"
+  ],
+  "seconds": 15.7,
+  "words": 9,
+  "run": 9,
+  "quote_share": 1.0,
+  "quote": true,
+  "crude_word": [
+   "children"
+  ],
+  "topic_words": [],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": false,
+   "reason": "The line references the person involved in the stunt (so it ties to the campaign topic) but is vague on its own and not crude."
+  }
+ },
+ {
+  "variant": "default",
+  "segment": "9d835312",
+  "sample": 1,
+  "hook": "Now I know why he has so many children",
+  "rules_ok": true,
+  "candidates": [
+   "I was like, what is that sound?",
+   "I'm on Comms with Mark right now.",
+   "Mark Gomez lands in perfect position",
+   "He's such a cool guy.",
+   "Can Mark land again",
+   "Now I know why he has so many children."
+  ],
+  "seconds": 48.8,
+  "words": 9,
+  "run": 9,
+  "quote_share": 1.0,
+  "quote": true,
+  "crude_word": [
+   "children"
+  ],
+  "topic_words": [],
+  "judge": {
+   "on_topic": false,
+   "crude": true,
+   "clear": false,
+   "reason": "The line is a personal/sexual-suggestive quip about the person rather than about the stunt or build, and is ambiguous without context."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "9d835312",
+  "sample": 1,
+  "hook": "Mark Gomez nails the landing",
+  "rules_ok": true,
+  "candidates": [
+   "what is that sound",
+   "Mark Gomez lands in perfect position",
+   "He lands in perfect position",
+   "Now I know why he has so many children",
+   "Why does Mark have so many children",
+   "On comms with Mark right now"
+  ],
+  "seconds": 16.4,
+  "words": 5,
+  "run": 2,
+  "quote_share": 0.4,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly describes the successful landing in the clip and the clip's dialogue supports that; the line about children is a light joke, not crude."
+  }
+ },
+ {
+  "variant": "low",
+  "segment": "9fc07697",
+  "sample": 1,
+  "hook": "Backflips on Jet Ski's with Mark Gomez",
+  "rules_ok": true,
+  "candidates": [
+   "Spent the morning trying to learn",
+   "backflips on Jet Ski's",
+   "Backflip lesson with Mark Gomez",
+   "Griffin Steinfeld flew by",
+   "Did they stick the backflip",
+   "35 flavors to choose from"
+  ],
+  "seconds": 13.4,
+  "words": 7,
+  "run": 7,
+  "quote_share": 1.0,
+  "quote": true,
+  "crude_word": [],
+  "topic_words": [
+   "jet"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly describes the jet-ski backflip stunt featured in the clip and matches the campaign topic."
+  }
+ },
+ {
+  "variant": "default",
+  "segment": "9fc07697",
+  "sample": 1,
+  "hook": "Trying Jet Ski backflips with Mark Gomez",
+  "rules_ok": true,
+  "candidates": [
+   "learn backflips on Jet Ski's",
+   "Tried backflips with Mark Gomez",
+   "Three six and nine milligram",
+   "35 flavors",
+   "Griffin Steinfeld flew by",
+   "Did they land the backflip Wet Wednesday?"
+  ],
+  "seconds": 37.0,
+  "words": 7,
+  "run": 3,
+  "quote_share": 0.43,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "jet",
+   "ski"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook states attempting jet ski backflips with Mark Gomez, which matches the clip's stunt content and Joey product mentions."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "9fc07697",
+  "sample": 1,
+  "hook": "From Jet Ski backflips to lakeside chill",
+  "rules_ok": true,
+  "candidates": [
+   "They come in strengths of",
+   "three, six, nine",
+   "backflips on Jet Ski's",
+   "Griffin Steinfeld flew by extremely fast",
+   "Morning backflips led to chill evening",
+   "Did they actually land the backflip"
+  ],
+  "seconds": 20.5,
+  "words": 7,
+  "run": 1,
+  "quote_share": 0.14,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "jet",
+   "ski"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references the jet ski backflip and the lakeside chill described in the clip, is non-crude, and is immediately understandable."
+  }
+ },
+ {
+  "variant": "low",
+  "segment": "01a96889",
+  "sample": 1,
+  "hook": "A horsepower per pound boat",
+  "rules_ok": true,
+  "candidates": [
+   "This is kind of my spare parts boat",
+   "Six liter LS2 in this boat",
+   "Around 500 to 515 horsepower",
+   "A horsepower per pound",
+   "Can this spare parts boat fire up",
+   "All it takes one dude"
+  ],
+  "seconds": 13.6,
+  "words": 5,
+  "run": 4,
+  "quote_share": 0.8,
+  "quote": true,
+  "crude_word": [],
+  "topic_words": [
+   "boat",
+   "horsepower"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references the boat's power-to-weight claim, which matches the clip's discussion of engine, weight, and performance."
+  }
+ },
+ {
+  "variant": "default",
+  "segment": "01a96889",
+  "sample": 1,
+  "hook": "Spare parts boat 500 horsepower",
+  "rules_ok": true,
+  "candidates": [
+   "This is kind of my spare parts boat",
+   "all aluminum six liter LS two",
+   "About 500 to 515 horsepower",
+   "A horsepower per pound",
+   "Will it start making passes",
+   "About 650 to 700 pounds"
+  ],
+  "seconds": 39.4,
+  "words": 5,
+  "run": 3,
+  "quote_share": 0.6,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "boat",
+   "horsepower"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references the boat and horsepower discussed in the clip, making it relevant and immediately understandable."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "01a96889",
+  "sample": 1,
+  "hook": "500 horsepower in a spare parts boat",
+  "rules_ok": true,
+  "candidates": [
+   "spare parts boat",
+   "Over 500 horsepower in a boat",
+   "One horsepower per pound",
+   "one dude to fire up",
+   "About 700 pounds total",
+   "Will this hold together"
+  ],
+  "seconds": 13.7,
+  "words": 7,
+  "run": 3,
+  "quote_share": 0.43,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "boat",
+   "horsepower"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references the boat's power/build which matches the stunt and engineering focus of the clip."
+  }
  }
 ]

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from psycopg.types.json import Jsonb
 
-from . import ad_label, brand_assets, brand_checks, brief_wiring, config, ffmpeg, hook_patterns, hook_rules, job_progress, layouts, language_check, music, packaging, quality_gate, signals, templates, transcripts
+from . import ad_label, brand_assets, brand_checks, brief_wiring, config, ffmpeg, hook_patterns, hook_rules, job_progress, layouts, language_check, music, packaging, quality_gate, render_check, signals, templates, transcripts
 from .adapters import music as _music_adapters  # noqa: F401  (registers the music stage providers)
 from .adapters.base import AdapterPaused
 from .adapters.vendors import ContentFiltered
@@ -350,6 +350,20 @@ def _hook_context(conn, source: dict) -> tuple[str | None, list[str]]:
     return (str(cat["name"]).lower() if cat else None), [str(c) for c in constraints if str(c).strip()]
 
 
+def _hook_campaign(conn, source: dict) -> dict | None:
+    """What the hook writer is told about the campaign (name, type, topic from the brief, rules): None for a practice campaign."""
+    row = conn.execute("""select c.name, c.is_practice, v.rules_json from campaigns c left join campaign_versions v on v.id = c.approved_version_id
+                          where c.id = %s""", (source["campaign_id"],)).fetchone()
+    if not row or row["is_practice"] or not row["rules_json"]:
+        return None
+    items = (row["rules_json"].get("spec") or {}).get("items") or []
+    def vals(key):
+        return [str(i.get("value")) for i in items if isinstance(i, dict) and i.get("key") == key and i.get("value")]
+    topic = "; ".join(vals("priority.content") + vals("hook.constraints"))[:300] or row["name"]
+    return {"name": row["name"], "type": ", ".join(vals("content.allowed_categories"))[:60] or None, "topic": topic,
+            "rules": (vals("hook.constraints") + vals("content.forbidden"))[:6] + ["Family-safe: no crude, sexual or insulting jokes"]}
+
+
 def _neighbour_formats(conn, source: dict, candidate: dict) -> list[str]:
     """Formats the top hook of the nearest other moments of this source opened with, so two clips in a row never start alike."""
     rows = conn.execute(
@@ -377,7 +391,7 @@ def regenerate_hooks(conn, clip_id) -> list[dict]:
     try:
         fresh, _cost = agent_b.run(conn, registry, " ".join(w["text"] for w in words), source["language"], candidate["score"], owner,
                                    avoid=[h["text"] for h in existing], patterns=[p["name"] for p in picked], niche=niche,
-                                   avoid_formats=_neighbour_formats(conn, source, candidate), hook_constraints=constraints)
+                                   avoid_formats=_neighbour_formats(conn, source, candidate), hook_constraints=constraints, campaign=_hook_campaign(conn, source))
     except (ContentFiltered, AdapterPaused, KillSwitchOn):
         raise
     except AppError:
@@ -407,7 +421,7 @@ def stage_hooks(conn, job: dict) -> Decimal:
         niche, constraints = _hook_context(conn, source)
         picked = hook_patterns.pick(conn, source["language"], "default", agent_b.CANDIDATES, str(candidate["id"]), owner, niche or "general")
         hooks, cost = agent_b.run(conn, registry, segment, source["language"], candidate["score"], owner, patterns=[p["name"] for p in picked],
-                                  niche=niche, avoid_formats=_neighbour_formats(conn, source, candidate), hook_constraints=constraints)
+                                  niche=niche, avoid_formats=_neighbour_formats(conn, source, candidate), hook_constraints=constraints, campaign=_hook_campaign(conn, source))
     except ContentFiltered as exc:
         # The AI safety filter refused this moment (e.g. graphic violence): not brand-safe either, so the moment is
         # set aside with its reason and the other moments carry on. Never retried, never a failed job.
@@ -589,6 +603,10 @@ def stage_render(conn, job: dict) -> Decimal:
     except Exception:
         gate = None
     meta["gate"] = gate
+    meta["selfcheck"] = check = render_check.check(Path(str(out)), float(info["duration_s"]), render_clip.get("crop"))
+    if check["flags"]:     # a plain alert on the clip, never a block
+        raise_alert(conn, owner, "render_selfcheck", "warn", "clips", clip["id"],
+                    f"{campaign['name']}: " + " ".join(f["message"] for f in check["flags"]) + " Look at it before you accept it.")
     meta["brand_assets"] = result.get("brand_assets") or []   # what the render laid on the picture (id, box, window, key colour)
     credit = music.credit_line(result.get("music"))
     if credit and credit not in caption and not meta.get("caption_edited"):

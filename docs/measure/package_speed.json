@@ -1,0 +1,74 @@
+[
+ {
+  "effort": "default",
+  "task": "caption_lab",
+  "s": 16.4,
+  "ok": true
+ },
+ {
+  "effort": "default",
+  "task": "caption_check",
+  "s": 11.3,
+  "ok": true
+ },
+ {
+  "effort": "default",
+  "task": "caption_lab",
+  "s": 16.3,
+  "ok": true
+ },
+ {
+  "effort": "default",
+  "task": "caption_check",
+  "s": 9.1,
+  "ok": true
+ },
+ {
+  "effort": "default",
+  "task": "caption_lab",
+  "s": 9.1,
+  "ok": true
+ },
+ {
+  "effort": "default",
+  "task": "caption_check",
+  "s": 22.7,
+  "ok": true
+ },
+ {
+  "effort": "low",
+  "task": "caption_lab",
+  "s": 6.4,
+  "ok": true
+ },
+ {
+  "effort": "low",
+  "task": "caption_check",
+  "s": 3.7,
+  "ok": true
+ },
+ {
+  "effort": "low",
+  "task": "caption_lab",
+  "s": 7.2,
+  "ok": true
+ },
+ {
+  "effort": "low",
+  "task": "caption_check",
+  "s": 3.9,
+  "ok": true
+ },
+ {
+  "effort": "low",
+  "task": "caption_lab",
+  "s": 4.4,
+  "ok": true
+ },
+ {
+  "effort": "low",
+  "task": "caption_check",
+  "s": 4.5,
+  "ok": true
+ }
+]
