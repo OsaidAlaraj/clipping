@@ -152,3 +152,15 @@ Only counted facts: "n of m clips ready", a step sentence, place in the queue. N
 
 ### D4. Taps from Home (target)
 New project from a link with Auto: plus, pick campaign, paste, Create = 4 taps (3 when the campaign is preselected from Explore "Start a project").
+
+## E. After the F1 UI migration (developer, 2026-11-30; Mantine 9, details in docs/handoffs/2026-11-30-developer-ui-migration.md)
+
+| Route | Screen |
+|---|---|
+| `/` | Home: next action, worst alert, one status per campaign, one money line |
+| `/explore` | Discover: find a campaign, or "Paste a brief" (same Add form) |
+| `/campaigns` | My campaigns: every campaign with one status, search and filter, Add campaign |
+| `/campaign?id` | One campaign: status, Start, the brief as a tabbed autosaving form (Campaign, Montage, Notes, Advanced), videos, footage, Overlays |
+| `/review` | Videos: the swipe feed (To review) and the filters Accepted, Saved, Rejected; one or several campaigns (`?view=`, `?campaign=a,b`) |
+| `/profile`, `/settings`, `/alerts`, `/ledger` | Profile, Settings (tabs + search), Alerts (grouped, one action), Ledger |
+Gone (redirect to `/review?view=accepted|saved`): `/library`, `/queue`, `/review-later`, the Publish checklist sheet. Add is a button, not a place; `/new` stays for the phone share target.
