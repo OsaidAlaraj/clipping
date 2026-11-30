@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import Feed from "@/components/Feed";
 import { autoSeconds, draftOf } from "@/components/HookEditor";
 import { LangProvider } from "@/lib/i18n";
-import { clip, feedRoutes, mockApi, swipe } from "./helpers";
+import { clip, feedRoutes, menu, mockApi, swipe } from "./helpers";
 
 async function open(clips = [clip("c1"), clip("c2")], routes: Record<string, any> = {}, lang?: "ar") {
   const mock = mockApi(feedRoutes(clips, routes));
@@ -49,7 +49,7 @@ describe("tap pauses, mute is its own control", () => {
     await touchOnce();
     const video = card.querySelector("video") as HTMLVideoElement;
     const { pause } = controlled(video);
-    fireEvent.click(screen.getByRole("button", { name: "Mute" }));
+    await menu("Mute");
     await waitFor(() => expect(video.muted).toBe(true));
     expect(pause).not.toHaveBeenCalled();
     expect(screen.queryByTestId("paused")).toBeNull();
@@ -66,7 +66,7 @@ describe("tap pauses, mute is its own control", () => {
     const video = card.querySelector("video") as HTMLVideoElement;
     const { play } = controlled(video);
     tap(card);
-    fireEvent.click(screen.getByRole("button", { name: "Mute" }));
+    await menu("Mute");
     await waitFor(() => expect(video.muted).toBe(true));
     expect(play).not.toHaveBeenCalled();
   });
@@ -85,7 +85,7 @@ describe("hook editor with live preview", () => {
   it("draws the hook over the video as the owner types, moves it with the position, and removes it when the sheet closes", async () => {
     const { card } = await open(withMeta({ hook_position: "middle" }));
     expect(screen.queryByTestId("hook-preview")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Hooks" }));
+    await menu("Hooks");
     const dialog = await screen.findByRole("dialog", { name: "Hooks" });
     const preview = () => card.querySelector('[data-testid="hook-preview"]') as HTMLElement;
     expect(preview().textContent).toBe("Hook for c1");
@@ -103,7 +103,7 @@ describe("hook editor with live preview", () => {
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => { frames.push(cb); return frames.length; });
     const { card } = await open(withMeta({ hook_from_s: 2, hook_for_s: 3 }));
     const video = card.querySelector("video") as HTMLVideoElement;
-    fireEvent.click(screen.getByRole("button", { name: "Hooks" }));
+    await menu("Hooks");
     await screen.findByRole("dialog", { name: "Hooks" });
     const preview = card.querySelector('[data-testid="hook-preview"]') as HTMLElement;
     const at = (seconds: number) => {
@@ -119,7 +119,7 @@ describe("hook editor with live preview", () => {
 
   it("Apply sends the text, start, time and position once, as one new version", async () => {
     const { mock } = await open(withMeta({}), { "POST /api/clips/c1/edit": { id: "c1v2", status: "rendering" } });
-    fireEvent.click(screen.getByRole("button", { name: "Hooks" }));
+    await menu("Hooks");
     const dialog = await screen.findByRole("dialog", { name: "Hooks" });
     fireEvent.change(within(dialog).getByLabelText("Your own hook"), { target: { value: "  POV: rent day  " } });
     fireEvent.change(within(dialog).getByLabelText("Shows from"), { target: { value: "1.5" } });
@@ -134,7 +134,7 @@ describe("hook editor with live preview", () => {
 
   it("an empty hook cannot be applied, and the list still picks a hook with one tap", async () => {
     const { mock } = await open(withMeta({}), { "POST /api/clips/c1/edit": { id: "c1v2", status: "rendering" } });
-    fireEvent.click(screen.getByRole("button", { name: "Hooks" }));
+    await menu("Hooks");
     const dialog = await screen.findByRole("dialog", { name: "Hooks" });
     fireEvent.change(within(dialog).getByLabelText("Your own hook"), { target: { value: "   " } });
     expect((within(dialog).getByRole("button", { name: "Apply and re-render" }) as HTMLButtonElement).disabled).toBe(true);
@@ -145,7 +145,7 @@ describe("hook editor with live preview", () => {
 
   it("speaks Arabic in the same component", async () => {
     await open(withMeta({}), {}, "ar");
-    fireEvent.click(screen.getByRole("button", { name: "العناوين" }));
+    await menu("العناوين");
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByLabelText("عنوانك الخاص")).toBeTruthy();
     expect(within(dialog).getByRole("button", { name: "طبّق وأعد التصيير" })).toBeTruthy();
@@ -164,7 +164,7 @@ describe("hook editor smoothness (phone viewport 390 x 844)", () => {
     );
     await screen.findByTestId("clip-card");
     await waitFor(() => expect(mock.posts("/api/sessions")).toHaveLength(1));
-    fireEvent.click(screen.getByRole("button", { name: "Hooks" }));
+    await menu("Hooks");
     const dialog = await screen.findByRole("dialog", { name: "Hooks" });
     const slider = within(dialog).getByLabelText("Stays for");
     const before = feedCommits;

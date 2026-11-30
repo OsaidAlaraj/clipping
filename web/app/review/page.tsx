@@ -7,9 +7,11 @@ import Feed from "@/components/Feed";
 import { FeedSkeleton } from "@/components/Skeleton";
 
 function ReviewPage() {
-  const campaign = useSearchParams().get("campaign") ?? undefined;
+  const params = useSearchParams();
+  const campaign = params.get("campaign") ?? undefined;
+  const view = (["accepted", "saved", "rejected"] as const).find((v) => v === params.get("view"));
   const router = useRouter();
-  return <Feed key={campaign ?? "all"} campaignId={campaign} onExit={() => router.push("/")} />;
+  return <Feed campaignId={campaign} view={view} onExit={() => router.push("/")} />;
 }
 
 export default function Page() {

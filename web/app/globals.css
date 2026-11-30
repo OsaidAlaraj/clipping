@@ -190,28 +190,8 @@ textarea.input { min-height: 120px; resize: vertical; }
 .feed .progress > i { display: block; height: 100%; background: #fff; width: 0; border-radius: 2px; }
 .feed .top { position: absolute; top: calc(env(safe-area-inset-top) + 16px); inset-inline: 0; padding: 8px 14px; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .feed .top > .row { flex: 0 0 auto; gap: 8px; }
-.feed .top .name { flex: 1; min-width: 0; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.feed .top .name .title { text-shadow: 0 1px 3px #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.feed .top .name .practice { flex: 0 0 auto; text-shadow: none; }
-.chip.rules.pass { border-color: rgba(214, 245, 74, 0.6); color: var(--accent); }
-.chip.rules.review, .chip.rules.fail, .chip.rules.blocked { background: #FFF1D6; color: #6B4300; border-color: transparent; }
-.feed .top > .row { flex-wrap: nowrap; }
 .chip { white-space: nowrap; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.5); color: #fff; font-weight: 600; font-size: 0.8rem; display: inline-flex; align-items: center; }
-.feed .bottom { position: absolute; bottom: calc(var(--nav-h) + 30px + env(safe-area-inset-bottom)); inset-inline: 0; padding: 40px 16px 12px; padding-inline-end: 84px; z-index: 3; background: linear-gradient(transparent, rgba(0, 0, 0, 0.75)); display: grid; gap: 6px; }
-@media (min-width: 900px) { .feed .bottom { bottom: 0; } .rail { bottom: 24px !important; } }
-.feed .bottom .line { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.85rem; color: #E6E6EA; align-items: center; }
-.feed .bottom .badge { background: var(--accent); color: var(--accent-ink); }
-.feed .bottom .badge.review { background: #FFF1D6; color: #6B4300; }
-.feed .reason { font-size: 0.82rem; color: #D6D6DC; }
-.feed .quality { font-size: 0.82rem; color: #D6D6DC; overflow-wrap: anywhere; }
-.feed .quality.weak { justify-self: start; padding: 6px 12px; border-radius: 14px; background: #FFF1D6; color: #6B4300; font-weight: 600; }
-.feed .caption { font-size: 0.9rem; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* Action rail: lower third, on the inline-end side (right in English, left in Arabic). */
-.rail { position: absolute; inset-inline-end: 12px; bottom: calc(var(--nav-h) + 44px + env(safe-area-inset-bottom)); z-index: 4; display: grid; gap: 14px; justify-items: center; }
-.rail button { width: 50px; height: 50px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.5); color: #fff; display: grid; place-items: center; }
-.rail button svg { width: 22px; height: 22px; }
-.rail button.accept { background: var(--accent); color: var(--accent-ink); border-color: transparent; width: 58px; height: 58px; }
-.rail button.reject { background: rgba(0, 0, 0, 0.6); color: #FF8A73; border: 2px solid #FF8A73; width: 58px; height: 58px; }
 .mute-hint { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; }
 .swipe-flag { position: absolute; top: 40%; z-index: 5; font-weight: 800; font-size: 1.4rem; padding: 6px 14px; border-radius: 12px; border: 3px solid; pointer-events: none; }
 .swipe-flag.yes { left: 24px; color: var(--accent); }
@@ -373,12 +353,8 @@ a.pg-card { display: grid; }
 
 /* ---- Smoothness (phase 7) */
 .sk.dark { background: rgba(255, 255, 255, 0.14); }
-.feed .top .sk { display: inline-block; }
-.feed .bottom .sk { display: block; }
 /* Only the visible card paints and moves; the clips after it sit buffered behind it, so a swipe never waits on a load. */
 .feed-card { will-change: transform; contain: layout paint style; touch-action: none; }
-.feed .bottom { transition: opacity 0.15s ease; }
-.feed .bottom.text-hidden { opacity: 0; pointer-events: none; }
 .feed-card.idle { visibility: hidden; pointer-events: none; }
 .feed-card.settling { transition: transform 0.18s ease-out; }
 /* Long lists: rows far from the screen are skipped by the browser until they scroll near. */

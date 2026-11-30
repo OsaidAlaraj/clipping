@@ -7,6 +7,8 @@ import { api, ApiError, Clip, FilteredMoment, money, NetworkError, newActionId, 
 import { fetchData, invalidate, mutate, peek } from "@/lib/data";
 import { qualityText, useLang } from "@/lib/i18n";
 import { useSwipe } from "@/lib/useSwipe";
+import { useData } from "@/lib/data";
+import { ClipMenu, DetailsDrawer, FeedFilterBar, SaveMark, statusWord, toggleSaved, useSavedMarks, WhyDrawer, type View } from "./FeedChrome";
 import PostBar from "./PostBar";
 import { FeedSkeleton } from "./Skeleton";
 import { draftOf, HookControls, HookDraft, HookOverlay, setHookDraft } from "./HookEditor";
@@ -28,7 +30,7 @@ export const REASONS: [string, string][] = [
 ];
 
 type Summary = { clips_reviewed: number; accepted: number; rejected: number; parked: number; posts_due: number; minutes_logged: number; hours_today: number; pay_per_clip?: { name: string; rate_per_1k: number | null; max_payout_per_clip: number | null }[] };
-type Sheet = null | "reject" | "hooks" | "edit" | "report" | "filtered";
+type Sheet = null | "reject" | "hooks" | "edit" | "report" | "filtered" | "why" | "details";
 type Decision = "accept" | "reject" | "later";
 import { shuffleAhead } from "@/lib/shuffle";
 import { setSoundOn, useGesture, useSound } from "@/lib/sound";
@@ -320,11 +322,11 @@ export function SessionSummary({ summary, onDone }: { summary: Summary; onDone: 
 
 // ------------------------------------------------------------------ one clip, full screen
 
-function ClipCard({ clip, active, preload, onAccept, onSwipeRight, onReject, onNext, onPrev, onOpen, showPay }: {
+function ClipCard({ clip, active, preload, onAccept, onSwipeRight, onReject, onNext, onPrev, onOpen }: {
   clip: Clip; active: boolean; preload: "auto" | "metadata"; onAccept: () => void; onSwipeRight: () => void; onReject: () => void; onNext: () => void; onPrev: () => void;
-  onOpen: (sheet: Sheet | "later") => void; showPay: boolean;
+  onOpen: (sheet: Sheet) => void;
 }) {
-  const { t, lang } = useLang();
+  const { t, tr } = useLang();
   const video = useRef<HTMLVideoElement>(null);
   // Owner note 11: sound is on by default and remembered for every player. The browser may refuse it until the person touches
   // the page; then the clip plays muted and shows the tap, and it retries with sound on the first touch.
@@ -368,6 +370,7 @@ function ClipCard({ clip, active, preload, onAccept, onSwipeRight, onReject, onN
     });
   }, [active, soundOn, gesture]);
 
+  useEffect(() => { if (!active) return; const on = () => fullScreen(); window.addEventListener("clip:fullscreen", on); return () => window.removeEventListener("clip:fullscreen", on); });
   /** Full screen with sound. iPhone Safari only supports its own player on a video element (webkitEnterFullscreen). */
   const fullScreen = () => {
     const el = video.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
@@ -385,8 +388,9 @@ function ClipCard({ clip, active, preload, onAccept, onSwipeRight, onReject, onN
   // The buffered card keeps the video in the same position as the visible one, so React reuses the element (and its loaded data) when the card becomes active.
   if (!active) return <div className="feed-card idle" aria-hidden="true">{null}{player}</div>;
 
+  const wrong = clip.compliance_status === "fail" || clip.compliance_status === "review";
   return (
-    <div className="feed-card" data-testid="clip-card" ref={ref as React.RefObject<HTMLDivElement>} {...bind}>
+    <div className="feed-card" data-testid="clip-card" data-clip={clip.id} ref={ref as React.RefObject<HTMLDivElement>} {...bind}>
       <div className="progress" role="progressbar" aria-label="Clip progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
         <i style={{ width: `${progress}%` }} />
       </div>
@@ -395,31 +399,15 @@ function ClipCard({ clip, active, preload, onAccept, onSwipeRight, onReject, onN
       {intent === "left" && <div className="swipe-flag no">{t("reject")}</div>}
       <HookOverlay clipId={clip.id} video={video} />
       {paused && <div className="pause-flag" data-testid="paused" aria-hidden="true">{Icon.playBig}</div>}
-      {!audible && <div className="mute-hint"><span className="chip">{t("soundOn")}</span></div>}
-      <div className={`bottom${textHidden ? " text-hidden" : ""}`} aria-hidden={textHidden || undefined}>
-        <div className="line">
-          <strong>{clip.account_handle ? `@${clip.account_handle}` : "No account"}</strong>
-          <span>{clip.platform ? PLATFORM_LABEL[clip.platform] ?? clip.platform : "No platform"}</span>
-          <span>{clip.language === "ar" ? "Arabic" : "English"}</span>
-          <span>{clip.duration_s ? `${Math.round(Number(clip.duration_s))} s` : ""}</span>
+      {!audible && <div className="mute-hint"><button className="chip" onPointerDown={(event) => event.stopPropagation()} onClick={() => setSoundOn(true)}>{t("soundOn")}</button></div>}
+      {(wrong || clip.quality?.swipe_blockers?.length) ? (
+        <div className="feed-alerts" onPointerDown={(event) => event.stopPropagation()}>
+          {wrong && <button className={`feed-alert ${clip.compliance_status}`} onClick={() => onOpen("report")} aria-label={`Rules check: ${clip.compliance_status}`}>
+            {clip.compliance_status === "fail" ? tr("A rule is broken. Tap to see which.", "قاعدة مكسورة. اضغط لترى أيّها.") : tr("Check the rules. Tap to see.", "راجع القواعد. اضغط لترى.")}</button>}
+          {clip.quality?.swipe_blockers?.length ? <div className="feed-alert fail" data-testid="gate-blocked" dir="auto">{t("gateBlocked")}</div> : null}
         </div>
-        {(clip.post_targets?.length ?? 0) > 0 && (
-          <div className="reason" data-testid="targets" dir="auto">
-            {t("swipePostsTo")} {clip.post_targets!.map((x) => `${x.label} @${x.handle}${x.manual ? ` (${t("manualWord")})` : ""}`).join(", ")}
-          </div>
-        )}
-        <div className="caption" dir="auto">{clip.caption_text}</div>
-        {clip.moment_reason && <div className="reason" dir="auto">Why this moment: {clip.moment_reason}</div>}
-        {clip.quality?.swipe_blockers?.length ? <div className="quality weak" data-testid="gate-blocked" dir="auto">{t("gateBlocked")}</div> : null}
-        {clip.quality && <div className={`quality${clip.quality.weak ? " weak" : ""}`} data-testid="quality" dir="auto">{qualityText(clip.quality, lang)}</div>}
-        <div className="reason">{clip.priority_reason}{showPay && clip.rate_per_1k ? ` · ${money(clip.rate_per_1k)} per 1,000 views` : ""}</div>
-      </div>
-      <div className="rail" onPointerDown={(event) => event.stopPropagation()}>
-        <button aria-label={t("fullScreen")} onClick={fullScreen}>{Icon.expand}</button>
-        <button aria-label={textHidden ? t("showText") : t("hideText")} aria-pressed={textHidden} onClick={() => setTextHidden((value) => !value)}>{Icon.text}</button>
-        <button aria-label={t("later")} onClick={() => onOpen("later")}>{Icon.later}</button>
-        <button aria-label={t("edit")} onClick={() => onOpen("edit")}>{Icon.edit}</button>
-        <button aria-label={t("hooks")} onClick={() => onOpen("hooks")}>{Icon.hooks}</button>
+      ) : null}
+      <div className="decide" onPointerDown={(event) => event.stopPropagation()}>
         <button className="reject" aria-label={t("reject")} onClick={onReject}>{Icon.cross}</button>
         <button className="accept" aria-label={t("accept")} onClick={onAccept}>{Icon.check}</button>
       </div>
@@ -429,13 +417,15 @@ function ClipCard({ clip, active, preload, onAccept, onSwipeRight, onReject, onN
 
 // ------------------------------------------------------------------ the feed
 
-export default function Feed({ campaignId, onExit }: { campaignId?: string; onExit?: () => void }) {
+function ReviewFeed({ campaignId, only, filters, onExit }: { campaignId?: string; only?: string[]; filters: React.ReactNode; onExit?: () => void }) {
   const { t } = useLang();
   const soundOn = useSound();
+  const saved = useSavedMarks();
   const key = feedKey(campaignId);
   const cached = peek<FeedData>(key);
+  const scope = useCallback((list: Clip[]) => (only?.length ? list.filter((c) => only.includes(c.campaign_id)) : list), [only]);
   // A feed seen a moment ago is on screen straight away; the fresh one replaces it while nothing has been decided yet.
-  const [clips, setClips] = useState<Clip[] | null>(cached?.clips ?? null);
+  const [clips, setClips] = useState<Clip[] | null>(cached ? scope(cached.clips) : null);
   const [index, setIndex] = useState(0);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [undo, setUndo] = useState<UndoState>(null);
@@ -483,14 +473,14 @@ export default function Feed({ campaignId, onExit }: { campaignId?: string; onEx
       try {
         const data = await fetchData<FeedData>(key);
         if (cancelled) return;
-        if (!touched.current) setClips(data.clips);
+        if (!touched.current) setClips(scope(data.clips));
         setFiltered(data.filtered ?? []);
         setConfig(configOf(data));
         const started = await starting;
         if (cancelled) return;
         session.current = started?.id ?? null;
         const resume = started?.resume_position?.clip_id;
-        const at = resume && !touched.current ? data.clips.findIndex((item) => item.id === resume) : -1;
+        const at = resume && !touched.current ? scope(data.clips).findIndex((item) => item.id === resume) : -1;
         if (at > 0) setIndex(at);
         timer = setTimeout(() => endSession(), Number(data.session_length_min) * 60 * 1000); // bounded feed
       } catch (error) {
@@ -498,7 +488,7 @@ export default function Feed({ campaignId, onExit }: { campaignId?: string; onEx
       }
     })();
     return () => { cancelled = true; if (timer) clearTimeout(timer); if (undoTimer.current) clearTimeout(undoTimer.current); };
-  }, [campaignId, endSession, key]);
+  }, [campaignId, endSession, key, scope]);
 
   // Keep the cached copy in step with what is on screen, so coming back later never shows a clip already decided.
   useEffect(() => { if (clips && peek(key)) mutate<FeedData>(key, (d) => ({ ...d!, clips })); }, [clips, key]);
@@ -612,7 +602,6 @@ export default function Feed({ campaignId, onExit }: { campaignId?: string; onEx
       fail(error);
     }
   }, [bar, reinsert, t]);
-  const later = useCallback(() => decide("later"), [decide]);
   const reject = useCallback((reason: string, notes: string) => {
     if (!state.current.clips[state.current.index] || !reason) return; // a rejection always needs a reason
     setSheet(null);
@@ -724,26 +713,25 @@ export default function Feed({ campaignId, onExit }: { campaignId?: string; onEx
       {clip ? (
         <div className="feed">
           <div className="top">
-            <span className="name">{clip.is_practice && <span className="badge info practice">Practice</span>}<span className="title">{clip.campaign_name}</span></span>
+            <div className="grow">{filters}</div>
+            <span className="sr-only" aria-label="Position in feed">{index + 1} of {clips.length}</span>
             <span className="row">
-              <button className={`chip rules ${clip.compliance_status}`} onClick={() => setSheet("report")} aria-label={`Rules check: ${clip.compliance_status}`}>
-                {clip.compliance_status === "pass" ? "Rules OK" : clip.compliance_status === "fail" ? "Rules failed" : "Check rules"}
-              </button>
-              <button className="chip" aria-pressed={soundOn} onClick={() => setSoundOn(!soundOn)}>{soundOn ? t("mute") : t("soundOn")}</button>
-              <span className="chip" aria-label="Position in feed">{index + 1} of {clips.length}</span>
-              {filtered.length > 0 && <button className="chip" onClick={() => setSheet("filtered")}>{t("filtered")} {filtered.length}</button>}
-              <button className="chip" onClick={() => setClips((list) => (list ? shuffleAhead(list, index) : list))}>{t("shuffle")}</button>
-              <button className="chip" onClick={() => endSession()}>{t("stopHere")}</button>
+              <SaveMark clipId={clip.id} saved={saved.includes(clip.id)} />
+              <ClipMenu clip={clip} position={index + 1} total={clips.length} saved={saved.includes(clip.id)} soundOn={soundOn}
+                actions={{ onWhy: () => setSheet("why"), onDetails: () => setSheet("details"), onRules: () => setSheet("report"), onEdit: () => setSheet("edit"), onHooks: () => setSheet("hooks"),
+                  onFullScreen: () => window.dispatchEvent(new Event("clip:fullscreen")), onSound: () => setSoundOn(!soundOn), onShuffle: () => setClips((list) => (list ? shuffleAhead(list, index) : list)),
+                  onFiltered: () => setSheet("filtered"), filteredCount: filtered.length, onStop: () => endSession(), onSave: () => { toggleSaved(clip.id); } }} />
             </span>
           </div>
           {visible.map((item) => (
             <ClipCard key={item.id} clip={item} active={item.id === clip.id} preload={item.id === clip.id || item.id === clips[at + 1]?.id ? "auto" : "metadata"}
-              showPay={showPay} onAccept={accept} onSwipeRight={swipeRight} onReject={() => setSheet("reject")} onNext={next} onPrev={prev}
-              onOpen={(which) => (which === "later" ? later() : setSheet(which))} />
+              onAccept={accept} onSwipeRight={swipeRight} onReject={() => setSheet("reject")} onNext={next} onPrev={prev}
+              onOpen={(which) => setSheet(which)} />
           ))}
         </div>
       ) : (
         <div className="empty">
+          <div className="feed-top-empty">{filters}</div>
           <h1>{config.killed ? "The kill switch is on" : "Nothing to review"}</h1>
           <p className="muted">{config.killed ? "The feed is paused until you switch it off in Settings." : "New clips appear here when the pipeline finishes them."}</p>
           {filtered.length > 0 && <button className="btn" onClick={() => setSheet("filtered")}>{t("filtered")} {filtered.length}</button>}
@@ -764,6 +752,98 @@ export default function Feed({ campaignId, onExit }: { campaignId?: string; onEx
       {sheet === "edit" && clip && <EditSheet clip={clip} onClose={() => setSheet(null)} onSave={saveEdit} />}
       {sheet === "filtered" && <FilteredSheet items={filtered} onRescue={rescue} onClose={() => setSheet(null)} />}
       {sheet === "report" && clip && <ComplianceSheet clip={clip} onClose={() => setSheet(null)} />}
+      {clip && <WhyDrawer clip={clip} opened={sheet === "why"} onClose={() => setSheet(null)} plainMoment={plainMoment} />}
+      {clip && <DetailsDrawer clip={clip} opened={sheet === "details"} onClose={() => setSheet(null)} showPay={showPay} onEdit={() => setSheet("edit")} />}
     </>
   );
+}
+
+// ------------------------------------------------------------------ accepted, saved and rejected clips: the same screen, the same card, with the post status
+
+type Browsed = Clip & { _status?: string };
+const asClip = (row: any): Browsed => ({ compliance_status: "pass", compliance_report: null, hooks: [], hashtags: [], mentions: [], park_reason: null, deadline: null, due_at: null, rate_per_1k: null, max_payout_per_clip: null, render_meta: {}, start_s: 0, end_s: 0,
+  language: "en", account_handle: null, platform: row.platform ?? null, caption_text: row.caption_text ?? row.hook_text ?? null, ...row, _status: row.status });
+
+function BrowseFeed({ view, only, bar }: { view: "accepted" | "saved" | "rejected"; only: string[]; bar: React.ReactNode }) {
+  const { t, tr, lang } = useLang();
+  const soundOn = useSound();
+  const saved = useSavedMarks();
+  const ids = only.join(",");
+  const library = useData<{ clips: any[] }>(view === "accepted" || view === "saved" ? `/api/library${ids ? `?campaign_ids=${ids}` : ""}` : "/api/library?campaign_ids=none");
+  const later = useData<{ folders: { clips: Clip[] }[] }>(view === "saved" ? "/api/review-later" : "/api/review-later?skip=1");
+  const feed = useData<FeedData>(view === "saved" ? "/api/feed" : "/api/feed?skip=1");
+  const [index, setIndex] = useState(0);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const list: Browsed[] = useMemo(() => {
+    const inScope = (c: { campaign_id: string }) => only.length === 0 || only.includes(c.campaign_id);
+    if (view === "accepted") return (library.data?.clips ?? []).map(asClip);
+    if (view === "saved") {
+      const seen = new Set<string>();
+      const all = [...(later.data?.folders.flatMap((f) => f.clips) ?? []).map((c) => ({ ...c, _status: "review_later" } as Browsed)), ...(feed.data?.clips ?? []).map(asClip), ...(library.data?.clips ?? []).map(asClip)];
+      return all.filter((c) => inScope(c) && (c._status === "review_later" || saved.includes(c.id)) && !seen.has(c.id) && seen.add(c.id));
+    }
+    return [];
+  }, [view, library.data, later.data, feed.data, saved, only]);
+  const at = Math.min(index, Math.max(list.length - 1, 0));
+  const clip = list[at];
+  const go = (d: number) => setIndex((i) => Math.min(Math.max(i + d, 0), Math.max(list.length - 1, 0)));
+  const { ref, bind } = useSwipe({ onUp: () => go(1), onDown: () => go(-1), onTap: () => { const el = video.current; if (el) (el.paused ? el.play()?.catch?.(() => undefined) : el.pause()); } }, {});
+  const loading = view === "accepted" ? library.data === undefined && !library.error : view === "saved" ? library.data === undefined && later.data === undefined && !library.error && !later.error : false;
+  useEffect(() => {
+    const el = video.current; if (!el) return;
+    el.muted = !soundOn; el.play()?.catch?.(() => { el.muted = true; el.play()?.catch?.(() => undefined); });
+  }, [clip?.id, soundOn]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "ArrowDown" || event.key === "ArrowRight") go(1); else if (event.key === "ArrowUp" || event.key === "ArrowLeft") go(-1); };
+    window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
+  });
+  const word = clip ? statusWord(clip._status ?? clip.status, lang) : null;
+  return (
+    <div className="feed" data-view={view}>
+      <div className="top"><div className="grow">{bar}</div>
+        {clip && <span className="row"><SaveMark clipId={clip.id} saved={saved.includes(clip.id)} />
+          <ClipMenu clip={clip} position={at + 1} total={list.length} saved={saved.includes(clip.id)} soundOn={soundOn}
+            actions={{ onWhy: () => setSheet("why"), onDetails: () => setSheet("details"), onRules: () => setSheet("report"), filteredCount: 0, onSave: () => toggleSaved(clip.id),
+              onFullScreen: () => { const el = video.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null; if (el?.requestFullscreen) el.requestFullscreen().catch(() => el.webkitEnterFullscreen?.()); else el?.webkitEnterFullscreen?.(); }, onSound: () => setSoundOn(!soundOn) }} /></span>}
+      </div>
+      {clip ? (
+        <div className="feed-card" data-testid="clip-card" data-clip={clip.id} ref={ref as React.RefObject<HTMLDivElement>} {...bind}>
+          {clip.video_url && <video key={clip.id} ref={video} src={clip.video_url} poster={clip.cover_url ?? undefined} muted={!soundOn} autoPlay loop playsInline />}
+          {word && <div className="feed-status"><span className={`feed-badge ${word.color}`} data-testid="post-status">{word.label}</span>{clip.campaign_name && <span className="small" dir="auto">{clip.campaign_name}</span>}</div>}
+        </div>
+      ) : loading ? <FeedSkeleton /> : (
+        <div className="empty">
+          <h1>{view === "rejected" ? tr("Rejected clips", "المقاطع المرفوضة") : view === "saved" ? tr("Nothing saved", "لا شيء محفوظ") : tr("Nothing accepted yet", "لا مقاطع مقبولة بعد")}</h1>
+          <p className="muted">{view === "rejected" ? tr("The server does not list rejected clips yet, so there is nothing to show here.", "الخادم لا يعرض المقاطع المرفوضة بعد، فلا شيء يظهر هنا.")
+            : view === "saved" ? tr("Use the bookmark on any clip. It stays where it is and appears here.", "استخدم علامة الحفظ على أي مقطع. يبقى مكانه ويظهر هنا.") : tr("Clips you accept appear here with their post status.", "تظهر هنا المقاطع التي تقبلها مع حالة نشرها.")}</p>
+        </div>
+      )}
+      {clip && <WhyDrawer clip={clip} opened={sheet === "why"} onClose={() => setSheet(null)} plainMoment={plainMoment} />}
+      {clip && <DetailsDrawer clip={clip} opened={sheet === "details"} onClose={() => setSheet(null)} status={clip._status} showPay={false} />}
+      {clip && sheet === "report" && <ComplianceSheet clip={clip} onClose={() => setSheet(null)} />}
+    </div>
+  );
+}
+
+/** The Videos screen: one screen for every clip. To review is the swipe feed; accepted, saved and rejected are filters of the same screen (owner, P50 to P52).
+ *  Any one campaign or several can be picked; the choice is kept in the address. */
+export default function Feed({ campaignId, view: initialView, onExit }: { campaignId?: string; view?: View; onExit?: () => void }) {
+  const [view, setView] = useState<View>(initialView ?? "review");
+  const [selected, setSelected] = useState<string[]>(campaignId ? campaignId.split(",").filter(Boolean) : []);
+  const home = useData<{ campaigns: { id: string; name: string; is_practice?: boolean }[] }>("/api/home");
+  const counts = useData<{ to_review: number }>("/api/counts");
+  const campaigns = (home.data?.campaigns ?? []).filter((c) => !c.is_practice);
+  const choose = (next: string[]) => {
+    setSelected(next);
+    try { const url = new URL(window.location.href); if (next.length) url.searchParams.set("campaign", next.join(",")); else url.searchParams.delete("campaign"); window.history.replaceState(null, "", url); } catch { /* the address is a convenience */ }
+  };
+  const pick = (next: View) => {
+    setView(next);
+    try { const url = new URL(window.location.href); if (next === "review") url.searchParams.delete("view"); else url.searchParams.set("view", next); window.history.replaceState(null, "", url); } catch { /* the address is a convenience */ }
+  };
+  const bar = <FeedFilterBar view={view} onView={pick} counts={{ review: counts.data?.to_review }} campaigns={campaigns} selected={selected} onSelected={choose} />;
+  return view === "review"
+    ? <ReviewFeed key={selected.join(",") || "all"} campaignId={selected.length === 1 ? selected[0] : undefined} only={selected.length > 1 ? selected : undefined} filters={bar} onExit={onExit} />
+    : <BrowseFeed key={view} view={view} only={selected} bar={bar} />;
 }
