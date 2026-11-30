@@ -294,3 +294,12 @@ Collected only, not fixed. Seen in `web/components/BriefReview.tsx`.
 - Root cause: both readers trusted the shape of the model's JSON; the test model always answers in a perfect shape, the real one varies run to run.
 - Change: crash-proof helpers in the rules agent (`_items`, `_in`), a code default for model flags, one retry in the brief reader; junk-answer tests for both readers (every field gets None, text, number, list, dict, bool). Status: fixed; the class is covered, other readers of model output (hooks, moments) were not swept: check them next.
 - Process rule: before telling the owner to try, push a real saved page through the real model and the intake.
+
+## P42 Campaign page after creation: the review answers are lost or wrong, nothing can be re-edited (owner, 2026-11-30)
+Verified from the page the owner pasted, against the saved Joey page.
+1. **Logo given in the review form is not carried over.** The form's logo field only keeps a link; the campaign page still says "This campaign requires the brand logo. Upload it here, or its clips are blocked." and shows empty upload slots. He did the same step twice. The form should hold the real file (or the system fetches it, see owner note on the zip) and the campaign page should show it as done.
+2. **Wrong number: "Maximum per clip $1.00".** The page says minimum payout $1 and maximum payout $100. The system shows $1 as the maximum (the old rules reader took the minimum for the maximum; the spec reader read minimum payout correctly but its max is missing). A wrong cap is a real risk (clips may be judged against the wrong limit). Open: confirm in `agents/rules.py` and the wiring which source set it.
+3. **Answers typed in the review form are not all on the campaign page.** "Minimum views" shows unclear, music unclear; the form's other answers (language, length, budget used) have no place here. Two readers produce two different pictures of one campaign (see the music banner note).
+4. **No way to re-edit here.** The campaign page is read-only for payout and rules; the Edit/Skip controls of the review form exist only before creation. The owner must be able to change any field after creation with the same controls, and a changed field must say who changed it.
+5. Creator fee "10%": the page did not state a fee; its source is unknown (marketplace default?). Show where it comes from.
+Status: open, not fixed. These feed the redesign of the brief review and the campaign page (P37, P36).
