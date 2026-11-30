@@ -17,7 +17,7 @@ from .adapters.vendors import ContentFiltered
 from .agents import compliance as agent_c
 from .agents import hooks as agent_b
 from .alerts import raise_alert, registry
-from .core import AppError, KillSwitchOn, audit, claim_job, enqueue, fail_job, finish_job, get_setting, kill_switch_on
+from .core import AppError, Deferred, KillSwitchOn, audit, claim_job, enqueue, fail_job, finish_job, get_setting, kill_switch_on
 from .db import Actor, Database
 
 SENTENCE_END = ".?!؟"
@@ -759,6 +759,11 @@ def process_one(db: Database) -> bool:
     except KillSwitchOn:
         with db.session(worker) as conn:
             conn.execute("update jobs set status = 'cancelled', error = 'kill switch' where id = %s", (job["id"],))
+    except Deferred as wait:   # waiting is not failing: the job goes back to the queue for later, and the owner is told why
+        from . import sources
+
+        with db.session(worker) as conn:
+            sources.park_waiting_fetch(conn, job, wait)
     except Exception as exc:
         retry = not isinstance(exc, AppError) and job["attempts"] < 3
         with db.session(worker) as conn:
