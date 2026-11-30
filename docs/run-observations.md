@@ -18,3 +18,8 @@ Each step: what was measured, and rooms for enhancement. Timings are filled as t
 
 ## 4. Moments, 5. Clips, 6. Ready
 - To fill as they run.
+
+## Result and the owner's verdict (Joey, 8.6 min video, 5 clips)
+- After the download: transcribe 20 s, signals 23 s, moments 76 s (0.025 USD), hooks 5 in about 2 min (0.018 USD), render 87 s per clip (5 in about 6.5 min), compliance, package about 2 min per clip. About 13 min from the end of download to 5 ready clips. Cost about 0.09 USD.
+- Verdict: logo location bad; trims nice (can be better); captions good; tracking and framing need enhancement. See owner-notes.
+- Rooms: package stage looks slow for what it does (about 2 min per clip, an LLM stage); render could overlap with hooks of the next clip (one worker today); tracking quality is the visible weakness (jet ski action, a subject that is not a face).
