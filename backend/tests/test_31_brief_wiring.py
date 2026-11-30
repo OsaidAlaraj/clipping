@@ -44,11 +44,11 @@ def test_the_spec_is_stored_under_its_own_key_and_old_keys_still_exist(db, owner
     assert "instagram_reels" in rules["platforms_allowed"]
 
 
-def test_an_unanswered_blocking_question_stops_the_intake(db, owner):
+def test_an_unanswered_question_does_not_stop_the_intake(db, owner):
     spec = brief_spec.build_spec(BRIEFS["CSGOBIG"], None)
-    with db.session(owner) as conn, pytest.raises(AppError) as err:
-        campaigns.intake(conn, owner, "content_rewards", "CS", BRIEFS["CSGOBIG"], spec=spec)
-    assert err.value.code == "spec_unclear"
+    with db.session(owner) as conn:
+        result = campaigns.intake(conn, owner, "content_rewards", "CS", BRIEFS["CSGOBIG"], spec=spec)
+    assert result["campaign"]["status"] in ("pending_approval", "rejected")
 
 
 def test_an_answered_question_goes_through(db, owner):

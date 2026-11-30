@@ -142,8 +142,8 @@ def test_nothing_is_invented(name):
 def test_unknown_core_fields_are_reported_unclear_not_guessed():
     s = spec_for("CSGOBIG")
     assert vals(s, "payout.model") == [] and vals(s, "payout.rate_per_1k") == []
-    assert "payout.model" in s["blocking"]
-    assert "payout.model" not in spec_for("VAVADA")["blocking"]
+    assert s["blocking"] == [] and any(n["key"] == "payout.model" for n in s["notices"])   # a notice, never a stop
+    assert not any(n["key"] == "payout.model" for n in spec_for("VAVADA")["notices"])
     assert unclear(spec_for("Social Media Justice"), "length.min_s")
     assert unclear(spec_for("Topps x ClipFarm"), "audience.language")
 
@@ -191,10 +191,9 @@ def test_agreeing_passes_are_marked_both_with_higher_confidence():
 
 # ------------------------------------------------------------------ owner edits and pasted text
 
-def test_validate_spec_keeps_the_shape_and_blocks_until_answered():
+def test_validate_spec_keeps_the_shape_and_never_blocks():
     s = spec_for("CSGOBIG")
-    with pytest.raises(AppError):
-        brief_spec.require_answers(brief_spec.validate_spec(s))
+    brief_spec.require_answers(brief_spec.validate_spec(s))   # an unanswered field is a notice now
     for i in s["items"]:
         if i["key"] == "payout.model":
             i.update(value="cpm", status="stated", origin="owner")

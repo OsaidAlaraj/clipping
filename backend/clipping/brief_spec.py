@@ -633,7 +633,7 @@ def _agree(kept: dict, new: dict) -> None:
 
 
 def add_unclear(items: list[dict]) -> list[dict]:
-    have = {i["key"] for i in items if i["status"] != "unclear"}
+    have = {i["key"] for i in items}   # an existing placeholder counts: a second one was the duplicate "Total budget" row (P40)
     out = list(items)
     for key in CORE:
         if key not in have:
@@ -642,8 +642,18 @@ def add_unclear(items: list[dict]) -> list[dict]:
 
 
 def blocking_keys(spec: dict) -> list[str]:
-    """Unclear items the owner must answer (or mark not applicable) before the campaign is approved."""
-    return [i["key"] for i in spec.get("items", []) if i["status"] == "unclear" and i["key"] in BLOCKING and not i.get("dismissed")]
+    """Nothing blocks any more (owner rule, 2026-11-30): a missing field is a clear notice, never a stop. Kept so callers still work."""
+    return []
+
+
+def notices(spec: dict) -> list[dict]:
+    """Plain sentences for the essential fields the brief does not state. The campaign still goes on."""
+    out = []
+    for i in spec.get("items", []):
+        if i["status"] == "unclear" and i["key"] in BLOCKING and not i.get("dismissed"):
+            name = i["key"].split(".")[1].replace("_", " ")
+            out.append({"key": i["key"], "text": f"The brief does not state the {name}. You can set it on the campaign page."})
+    return out
 
 
 # ------------------------------------------------------------------ entry points
@@ -659,6 +669,7 @@ def build_spec(markdown: str, llm_raw: Any = None, now: dt.datetime | None = Non
 
     spec = {"version": VERSION, "items": items, "links": brief_links.classify_all(markdown), "warnings": warnings}
     spec["blocking"] = blocking_keys(spec)
+    spec["notices"] = notices(spec)
     return spec
 
 
@@ -710,28 +721,40 @@ def validate_spec(spec: Any) -> dict:
     for entry in spec["items"]:
         if not isinstance(entry, dict) or entry.get("key") not in CATALOG:
             continue
-        status = entry.get("status") if entry.get("status") in ("stated", "unclear", "conflict") else "unclear"
+        status = entry.get("status") if entry.get("status") in ("stated", "unclear", "conflict", "not_applicable") else "unclear"
+        if status in ("stated", "conflict") and is_blank(entry.get("value")):
+            status = "unclear"   # a field is never saved blank: it is a value, "not stated" or "does not apply"
         items.append({"id": str(entry.get("id") or uuid.uuid4().hex[:10]), "layer": entry["key"].split(".")[0], "key": entry["key"],
                       "value": entry.get("value"), "source_quote": entry.get("source_quote"),
                       "confidence": float(entry.get("confidence") or 0), "status": status,
                       "origin": str(entry.get("origin") or "owner"), **({"alternatives": entry["alternatives"]} if entry.get("alternatives") else {}),
-                      **({"dismissed": True} if entry.get("dismissed") else {})})
+                      **{f: entry[f] for f in ("dismissed", "ignored", "allowed_by_owner", "changed_by", "changed_at") if entry.get(f)}})
     clean = {"version": VERSION, "items": items, "links": [l for l in spec.get("links") or [] if isinstance(l, dict) and l.get("url")],
-             "warnings": [str(w) for w in spec.get("warnings") or []]}
+             "warnings": [str(w) for w in spec.get("warnings") or []],
+             "history": [h for h in spec.get("history") or [] if isinstance(h, dict)][-500:]}
     clean["blocking"] = blocking_keys(clean)
+    clean["notices"] = notices(clean)
     return clean
 
 
 def require_answers(spec: dict) -> None:
-    if spec.get("blocking"):
-        names = ", ".join(k.split(".")[1].replace("_", " ") for k in spec["blocking"])
-        raise AppError(f"Answer these first, or mark them not applicable: {names}.", "spec_unclear")
+    """Does not stop anything any more: see blocking_keys. Kept for callers."""
+    return None
+
+
+def is_blank(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip()) or (isinstance(value, (list, dict, tuple)) and not value)
 
 
 def values(spec: dict | None, key: str) -> list[Any]:
     """The stated values for a key (conflicts count: the rule value is shown and enforced until the owner decides)."""
-    return [i["value"] for i in (spec or {}).get("items", []) if i["key"] == key and i["status"] in ("stated", "conflict")
-            and i["value"] is not None and not i.get("dismissed")]
+    def active(i: dict) -> bool:
+        if i["key"] != key or i["status"] not in ("stated", "conflict") or i["value"] is None:
+            return False
+        if key in PROHIBITIONS:   # a removed or ignored ban is still a ban unless the owner said "allow anyway"
+            return not i.get("allowed_by_owner")
+        return not (i.get("dismissed") or i.get("ignored"))
+    return [i["value"] for i in (spec or {}).get("items", []) if active(i)]
 
 
 def first_value(spec: dict | None, key: str) -> Any:

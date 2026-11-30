@@ -8,7 +8,7 @@ from pathlib import Path
 
 from psycopg.types.json import Jsonb
 
-from . import ad_label, brief_spec, brief_wiring, ffmpeg
+from . import ad_label, brief_edit, brief_spec, brief_wiring, ffmpeg
 from .agents import rules as agent_a
 from .alerts import raise_alert, registry
 from .core import AppError, GateError, audit, enqueue, get_setting, sha256_text
@@ -69,8 +69,11 @@ def _write_version(conn, campaign: dict, marketplace: dict, brief_text: str, lic
         if result["compliance_status"] == "pass":
             result["compliance_status"] = "review"
     fee = payout["fee_pct"]
+    fee_source = "the brief" if fee is not None else None
     if fee is None:
         fee = fee_pct_from_marketplace(marketplace["fee_rules"], payout["model"], payout["budget_total"])
+        fee_source = f"{marketplace['name']}'s published fee rule (the brief does not state one)" if fee is not None else None
+    payout["fee_source"] = fee_source
     version = conn.execute(
         """insert into campaign_versions (campaign_id, owner_operator_id, version_no, snapshot_hash, raw_text, read_at, rules_json,
                rate_per_1k, fee_pct, max_payout_per_clip, budget_total, budget_remaining, min_views_to_qualify, payout_model,
@@ -149,6 +152,32 @@ def confirm_rules(conn, actor, campaign_id) -> dict:
     audit(conn, "rules.confirmed", "campaign_versions", version["id"], {"unclear_fields": version["unclear_fields"]},
           rule_version_id=version["id"])
     return version
+
+
+def edit_brief_field(conn, actor, campaign_id, action: str, item_id: str | None = None, key: str | None = None, value=None) -> dict:
+    """Change one read field of a created campaign (P42): the same controls as the review form. Records who and when."""
+    campaign = get_campaign(conn, campaign_id)
+    version = conn.execute("select * from campaign_versions where id = %s", (campaign["current_version_id"],)).fetchone()
+    rules = dict(version["rules_json"] or {})
+    spec = rules.get("spec") or {"version": brief_spec.VERSION, "items": [], "links": [], "warnings": []}
+    if not spec.get("items"):
+        spec = brief_spec.validate_spec({**spec, "items": brief_spec.add_unclear([])})
+    by = str(actor.operator_id) if actor.operator_id else actor.kind
+    spec = brief_edit.apply_edit(spec, action, item_id=item_id, key=key, value=value, by=by)
+    rules["spec"] = spec
+    payout = rules.setdefault("payout", {"currency": "USD", "quotes": {}})
+    changes = brief_edit.payout_columns(spec)
+    payout.update(changes)
+    if "budget_total" in changes and "budget_used" in changes and "budget_remaining" not in changes:
+        payout["budget_remaining"] = round(float(changes["budget_total"]) - float(changes["budget_used"]), 2)
+    conn.execute(
+        """update campaign_versions set rules_json = %s, rate_per_1k = %s, max_payout_per_clip = %s, budget_total = %s,
+               budget_remaining = %s, min_views_to_qualify = %s, payout_model = %s where id = %s""",
+        (Jsonb(rules), payout.get("rate_per_1k"), payout.get("max_payout_per_clip"), payout.get("budget_total"),
+         payout.get("budget_remaining") if payout.get("budget_remaining") is not None else payout.get("budget_total"),
+         payout.get("min_views_to_qualify"), payout.get("model"), version["id"]))
+    audit(conn, "campaign.brief_edit", "campaign_versions", version["id"], {"action": action, "key": key or item_id, "by": by})
+    return {"spec": spec, "payout": payout}
 
 
 def approve(conn, actor, campaign_id) -> dict:

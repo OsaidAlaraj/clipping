@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Respon
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from . import alerts, auth, brand_assets, brand_checks, brief_reader, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
+from . import alerts, auth, brand_assets, brand_checks, brief_links, brief_reader, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
 from .adapters import vendors
 from .core import AppError, get_settings, kill_switch, set_kill_switch, set_setting
 from .db import Actor, get_db
@@ -367,6 +367,7 @@ def post_campaign(body: IntakeIn, actor: Actor = Depends(current_actor)):
 class SpecIn(BaseModel):
     brief_text: str
     read_links: bool = True
+    links: list[dict] | None = None   # the clipper's link list: {label, href, section}
 
 
 class SpecPasteIn(BaseModel):
@@ -378,7 +379,8 @@ class SpecPasteIn(BaseModel):
 @app.post("/api/campaigns/spec")
 def read_brief_spec(body: SpecIn, actor: Actor = Depends(current_actor)):
     """Brief text (Markdown with its links) to a typed spec for the review screen. Nothing is stored."""
-    return run(actor, brief_reader.read_brief, alerts.registry, body.brief_text, actor.operator_id, body.read_links)
+    text = brief_links.merge_page_links(body.brief_text, body.links) if body.links else body.brief_text
+    return run(actor, brief_reader.read_brief, alerts.registry, text, actor.operator_id, body.read_links)
 
 
 @app.post("/api/campaigns/spec/paste")
@@ -403,6 +405,19 @@ def get_campaign(campaign_id: str, actor: Actor = Depends(current_actor)):
                from campaign_versions where id = %s""", (campaign["current_version_id"],)).fetchone()
         sources = conn.execute("select id, origin_url, duration_s, language, dialect, licence_ref, permission_ref, created_at from source_assets where campaign_id = %s", (campaign_id,)).fetchall()
         return {"campaign": campaign, "version": version, "sources": sources}
+
+
+class BriefEditIn(BaseModel):
+    action: str
+    item_id: str | None = None
+    key: str | None = None
+    value: object = None
+
+
+@app.post("/api/campaigns/{campaign_id}/brief-edit")
+def edit_brief(campaign_id: str, body: BriefEditIn, actor: Actor = Depends(current_actor)):
+    """Change one field of a created campaign's brief: set, not_stated, not_applicable, ignore, delete, restore, allow_anyway."""
+    return run(actor, campaigns.edit_brief_field, actor, campaign_id, body.action, body.item_id, body.key, body.value)
 
 
 @app.post("/api/campaigns/{campaign_id}/confirm-rules")

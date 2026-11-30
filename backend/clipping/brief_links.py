@@ -20,12 +20,49 @@ _BARE = re.compile(r"https?://[^\s)\]>]+")
 _SIGN_IN = re.compile(r"sign in|log in|login|request access|you need access|enable javascript|verify you are human", re.I)
 
 
+_MD_IMAGE = re.compile(r"!\[[^\]]*\]\((?:<[^>]*>|[^)\s]*)\)")
+IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".avif", ".bmp")
+MENU_WORDS = ("home", "discover", "analytics", "submissions", "drafts", "earnings", "settings", "support", "account", "login", "signin", "signup")
+_SECTION = re.compile(r"^(reference materials?|materials|resources|assets|downloads?|links|footage|attachments|brand assets|brief|"
+                      r"content requirements|creator requirements|requirements|top clippers|about|rules|faq|examples?)$", re.I)
+_REFERENCE_SECTION = re.compile(r"^(reference|materials|resources|assets|downloads?|links|footage|attachments|brand assets|examples?)", re.I)
+_LINK_WORDS = re.compile(r"\b(logo|guidelines?|footage|source|download|assets?|folder|drive|dropbox|frame\.?io|example|sample|reference|zip|"
+                         r"video file|raw|b-?roll|clips?|brief|notion|doc)\b", re.I)
+_TRACKING = re.compile(r"^(utm_[a-z]+|fbclid|gclid|mc_eid|mc_cid|igshid|ref_src)$", re.I)
+
+
+def clean_label(text: str) -> str:
+    """The words of a link: images removed, spaces collapsed."""
+    return re.sub(r"\s+", " ", _MD_IMAGE.sub("", text or "")).strip()
+
+
+def clean_url(url: str) -> str:
+    """Tracking parameters removed; the rest of the address is kept exactly (a share link's query is part of it)."""
+    from urllib.parse import parse_qsl, urlencode, urlunparse
+
+    try:
+        u = urlparse((url or "").strip())
+        if u.scheme not in ("http", "https"):
+            return (url or "").strip()
+        query = [(k, v) for k, v in parse_qsl(u.query, keep_blank_values=True) if not _TRACKING.match(k)]
+        return urlunparse(u._replace(query=urlencode(query, safe="/:,@")))
+    except ValueError:
+        return (url or "").strip()
+
+
 def classify(url: str, text: str = "") -> str:
-    """logo_asset_folder, guidelines_doc, content_bank_video, campaign_page, submission_page, social_profile, other."""
+    """logo_asset_folder, guidelines_doc, example_clip, footage, reference_file, content_bank_video, campaign_page,
+    submission_page, social_profile, image, navigation, other."""
     u = urlparse(url)
     host = (u.hostname or "").lower().removeprefix("www.")
     path = u.path.lower()
     label = f"{text} {path}".lower()
+    if path.endswith(IMAGE_EXT) and not re.search(r"logo|brand|asset", label):
+        return "image"
+    if re.search(r"\b(example|sample|style reference|reference clip)\b", (text or "").lower()):
+        return "example_clip"
+    if path.endswith((".zip", ".rar", ".7z")):
+        return "reference_file"
     if host in ("f.io", "frame.io") or host.endswith(".frame.io") or (host == "drive.google.com" and "/folders/" in path) or \
             host in ("dropbox.com", "mega.nz", "we.tl", "wetransfer.com"):
         return "logo_asset_folder" if "logo" in label or host in ("f.io", "frame.io") or "/folders/" in path else "other"
@@ -36,7 +73,15 @@ def classify(url: str, text: str = "") -> str:
                                   (host.endswith("instagram.com") and path.startswith(("/reel", "/p/", "/tv/"))) or
                                   (host.endswith("tiktok.com") and "/video/" in path)):
         return "content_bank_video"
+    if re.search(r"\bfootage\b|\bsource (?:video|footage)\b|\bfull video\b", (text or "").lower()) or \
+            (host == "drive.google.com" and "/file/d/" in path):
+        return "footage"
     if host.endswith("clipster.com") or "contentrewards" in host.replace(".", "") or "/campaign" in path or "/discover" in path:
+        segments = [x for x in path.split("/") if x]
+        if segments[:1] == ["c"]:
+            segments = segments[1:]
+        if host.endswith("contentrewards.com") and (not segments or segments[0] in MENU_WORDS or len(segments) == 1 or u.fragment):
+            return "navigation"   # the marketplace's own menu or a brand profile: not part of the brief
         return "submission_page" if "submit" in label else "campaign_page"
     if "submit" in label:
         return "submission_page"
@@ -45,28 +90,101 @@ def classify(url: str, text: str = "") -> str:
     return "other"
 
 
+def _section_of(line: str) -> str | None:
+    """A block heading ("Reference materials", "Brief"...): a short line without links that names a block of the page."""
+    words = re.sub(r"[#*_`>]+", "", _MD_IMAGE.sub("", line)).strip().rstrip(":").strip()
+    return words.lower() if 0 < len(words) <= 40 and _SECTION.match(words) else None
+
+
+def link_records(markdown: str) -> list[dict]:
+    """Every link with its label (images removed) and the block of the page it sits in, in page order, once per address."""
+    found: dict[str, dict] = {}
+    section = None
+    for raw_line in _MD_IMAGE.sub("", markdown or "").replace("\r", "").split("\n"):
+        if "http" not in raw_line:
+            heading = _section_of(raw_line)
+            if heading:
+                section = heading
+            continue
+        pairs = [(clean_label(t), u) for t, u in _MD_LINK.findall(raw_line)]
+        pairs += [("", u) for u in _BARE.findall(_MD_LINK.sub("", raw_line))]
+        for label, url in pairs:
+            url = clean_url(url.rstrip(".,;:!?"))
+            known = found.get(url)
+            if known is None:
+                found[url] = {"url": url, "text": label, "section": section}
+            elif label and not known["text"]:
+                known["text"] = label
+    return list(found.values())
+
+
 def links_in(markdown: str) -> list[tuple[str, str]]:
-    found: dict[str, str] = {}
-    for text, url in _MD_LINK.findall(markdown or ""):
-        found.setdefault(url.rstrip(".,;"), text.strip())
-    for url in _BARE.findall(_MD_LINK.sub("", markdown or "")):
-        found.setdefault(url.rstrip(".,;:!?"), "")
-    return [(u, t) for u, t in found.items()]
+    return [(r["url"], r["text"]) for r in link_records(markdown)]
+
+
+def keep(record: dict, kind: str) -> bool:
+    """Is this link part of the brief? Reference-block links and logo/guideline/footage/example/file links are; images, icons, menu
+    entries and social handles are not."""
+    if kind in ("image", "navigation"):
+        return False
+    if kind in ("logo_asset_folder", "guidelines_doc", "footage", "example_clip", "reference_file", "content_bank_video", "submission_page"):
+        return True
+    if _REFERENCE_SECTION.match(record.get("section") or ""):
+        return kind != "social_profile"
+    if kind == "campaign_page":
+        return True
+    if kind == "social_profile":
+        return False
+    return True
 
 
 READABLE = ("guidelines_doc", "campaign_page", "other")
+NOTES = {
+    "logo_asset_folder": "A shared folder: not downloaded. Add the logo file yourself.",
+    "content_bank_video": "A source video: queued only when you add it as footage.",
+    "footage": "The campaign's own footage. It is fetched after you start the campaign.",
+    "example_clip": "A style example, not footage. Do not repost it.",
+    "reference_file": "A file the brand hands out (logo, assets). It is opened after you start the campaign.",
+    "social_profile": "A profile link: not opened.", "submission_page": "Where clips are submitted: not opened.",
+}
 
 
-def classify_all(markdown: str) -> list[dict]:
+def classify_all(markdown: str, records: list[dict] | None = None) -> list[dict]:
+    """The brief's links: label, real address, block, kind. Images, icons, menus and handles are left out."""
     out = []
-    for url, text in links_in(markdown):
-        kind = classify(url, text)
-        status, note = ("pending", "") if kind in READABLE else ("classified_only", {
-            "logo_asset_folder": "A shared folder: not downloaded. Add the logo file yourself.",
-            "content_bank_video": "A source video: queued only when you add it as footage.",
-            "social_profile": "A profile link: not opened.", "submission_page": "Where clips are submitted: not opened."}.get(kind, ""))
-        out.append({"url": url, "text": text, "kind": kind, "fetch": {"status": status, "note": note}})
+    for record in records if records is not None else link_records(markdown):
+        kind = classify(record["url"], record["text"])
+        if not keep(record, kind):
+            continue
+        status, note = ("pending", "") if kind in READABLE else ("classified_only", NOTES.get(kind, ""))
+        out.append({"url": record["url"], "text": record["text"], "kind": kind, "section": record.get("section"),
+                    "fetch": {"status": status, "note": note}})
     return out
+
+
+def merge_page_links(text: str, links) -> str:
+    """The clipper sends the page's visible text and, apart from it, the links as {label, href, section}. Copying text loses every
+    address, so each label found in the text becomes `[label](href)`; the rest are listed under "Links on the page"."""
+    body, extra = text or "", []
+    for entry in links if isinstance(links, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        href = clean_url(str(entry.get("href") or entry.get("url") or ""))
+        label = clean_label(str(entry.get("label") or entry.get("text") or ""))
+        section = str(entry.get("section") or "").strip().lower() or None
+        if urlparse(href).scheme not in ("http", "https") or not urlparse(href).hostname:
+            continue
+        record = {"url": href, "text": label, "section": section}
+        if not keep(record, classify(href, label)) or f"]({href})" in body:
+            continue
+        pattern = re.compile(r"(?m)^([ \t]*(?:[*\-•]\s+)?)" + re.escape(label) + r"[ \t]*$") if label else None
+        if pattern and pattern.search(body):
+            body = pattern.sub(lambda m: f"{m.group(1)}[{label}]({href})", body, count=1)
+        else:
+            extra.append(f"[{label}]({href})" if label else href)
+    if extra:
+        body = body.rstrip() + "\n\nReference materials\n" + "\n".join(extra)
+    return body
 
 
 def readable_url(url: str) -> str:
