@@ -49,9 +49,12 @@ def _has_face(pixels_rgb: bytes, w: int, h: int) -> bool:
     import numpy as np
     from . import faces
     det = faces._load()
-    det.setInputSize((w, h))
     frame = cv2.cvtColor(np.frombuffer(pixels_rgb, dtype=np.uint8).reshape(h, w, 3), cv2.COLOR_RGB2BGR)
-    found = det.detect(frame)[1]
+    det.setInputSize((w, h))
+    try:
+        found = det.detect(frame)[1]
+    finally:
+        det.setInputSize((faces.FRAME_W, faces.FRAME_H))      # the detector is shared with face tracking: give it back as found
     return found is not None and len(found) > 0
 
 
