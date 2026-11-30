@@ -72,13 +72,13 @@ describe("adding footage", () => {
     expect(go.disabled).toBe(true);
     const file = new File([new Uint8Array(10)], "IMG_0042.mov", { type: "video/quicktime" });
     fireEvent.change(document.getElementById("v-file")!, { target: { files: [file] } });
-    fireEvent.change(screen.getByLabelText("Permission or licence reference"), { target: { value: "Drive folder in brief" } });
+    expect(screen.queryByLabelText("Permission or licence reference")).toBeNull();   // the field is gone: starting the campaign is the permission
     expect(go.disabled).toBe(false);
     fireEvent.click(go);
     await screen.findByText(/Uploaded. Clips appear in Review/);
     expect(sent[0].url.endsWith("/api/campaigns/c1/sources/upload")).toBe(true);
     expect(sent[0].withCredentials).toBe(true);
-    expect(sent[0].form.get("permission_ref")).toBe("Drive folder in brief");
+    expect(sent[0].form.get("permission_ref")).toBe("From the campaign brief (the owner started this campaign)");
     expect(sent[0].form.get("language")).toBe("en");
   });
 
@@ -87,14 +87,13 @@ describe("adding footage", () => {
     render(<LangProvider initial="en"><UploadVideo campaigns={[{ id: "c1", name: "Founders Table" }]} /></LangProvider>);
     fireEvent.click(screen.getByRole("tab", { name: "From a link" }));
     fireEvent.change(screen.getByLabelText("Video link"), { target: { value: "https://youtu.be/abc" } });
-    fireEvent.change(screen.getByLabelText("Permission or licence reference"), { target: { value: "Brief section 2" } });
     expect(screen.getByText(/YouTube's terms forbid downloading/)).toBeTruthy();
     const go = screen.getByRole("button", { name: "Fetch and start" }) as HTMLButtonElement;
     expect(go.disabled).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", { name: /explicitly permits/ }));
     fireEvent.click(go);
     await waitFor(() => expect(mock.posts("/sources/link")).toHaveLength(1));
-    expect(mock.posts("/sources/link")[0].body).toEqual({ url: "https://youtu.be/abc", language: "en", permission_ref: "Brief section 2", youtube_permitted: true });
+    expect(mock.posts("/sources/link")[0].body).toEqual({ url: "https://youtu.be/abc", language: "en", permission_ref: "From the campaign brief (the owner started this campaign)", youtube_permitted: true });
   });
 
   it("the New page offers a campaign or a video, and footage needs an approved campaign", async () => {

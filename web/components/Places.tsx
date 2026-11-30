@@ -20,6 +20,8 @@ export const MAX_UPLOAD_BYTES = 10 * 1024 ** 3;
 export const LARGE_UPLOAD_BYTES = 1.5 * 1024 ** 3;
 const gb = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(1)} GB`;
 const PRACTICE_PERMISSION = "Practice footage (the owner's own test video)";
+/** Adding the footage to a campaign the owner started is his permission: the reference is filled in, never typed. */
+const CAMPAIGN_PERMISSION = "From the campaign brief (the owner started this campaign)";
 
 export function uploadProblem(file: File | null): { block: boolean; text: string } | null {
   if (!file) return null;
@@ -35,7 +37,6 @@ export function UploadVideo({ campaigns, initialId }: { campaigns: Approved[]; i
   const [file, setFile] = useState<File | null>(null);
   const [link, setLink] = useState("");
   const [language, setLanguage] = useState("en");
-  const [permission, setPermission] = useState("");
   const [youtubeOk, setYoutubeOk] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [message, setMessage] = useState("");
@@ -52,14 +53,14 @@ export function UploadVideo({ campaigns, initialId }: { campaigns: Approved[]; i
   useEffect(() => { if (initialId) setCampaignId(initialId); }, [initialId]);
   useEffect(() => { if (chosen?.practice && chosen.language) setLanguage(chosen.language); }, [chosen]);
 
-  const ready = campaignId && (practice || permission.trim()) && !problem?.block
+  const ready = campaignId && !problem?.block
     && (mode === "file" ? !!file : /^https?:\/\//i.test(link.trim()) && (!isYoutube || youtubeOk));
 
   const sendFile = () => new Promise<void>((resolve, reject) => {
     const form = new FormData();
     form.append("file", file as File);
     form.append("language", language);
-    form.append("permission_ref", practice ? "" : permission.trim());
+    form.append("permission_ref", practice ? "" : CAMPAIGN_PERMISSION);
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${uploadBase()}/api/campaigns/${campaignId}/sources/upload`);
     xhr.withCredentials = true;   // the session cookie also applies on the API's own port
@@ -85,7 +86,7 @@ export function UploadVideo({ campaigns, initialId }: { campaigns: Approved[]; i
         setProgress(0);
         await sendFile();
       } else {
-        await api(`/api/campaigns/${campaignId}/sources/link`, { body: { url: link.trim(), language, permission_ref: practice ? PRACTICE_PERMISSION : permission.trim(), youtube_permitted: youtubeOk } });
+        await api(`/api/campaigns/${campaignId}/sources/link`, { body: { url: link.trim(), language, permission_ref: practice ? PRACTICE_PERMISSION : CAMPAIGN_PERMISSION, youtube_permitted: youtubeOk } });
       }
       setMessage(mode === "file" ? tr("Uploaded. Clips appear in Review when they are ready.", "تم الرفع. تظهر المقاطع في المراجعة عندما تجهز.") : tr("Fetching the video. Clips appear in Review when they are ready.", "جارٍ جلب الفيديو. تظهر المقاطع في المراجعة عندما تجهز."));
       setDoneFor(campaignId);
@@ -147,12 +148,6 @@ export function UploadVideo({ campaigns, initialId }: { campaigns: Approved[]; i
             <option value="en">{tr("English", "الإنجليزية")}</option><option value="ar">{tr("Arabic", "العربية")}</option>
           </select>
         </div>
-        {!practice && (
-          <div className="field" style={{ flex: "2 1 220px" }}>
-            <label htmlFor="v-perm">{tr("Permission or licence reference", "إثبات الإذن أو الترخيص")}</label>
-            <input id="v-perm" className="input" placeholder={tr("e.g. footage link from the brief", "مثلاً رابط الفيديو من البريف")} value={permission} onChange={(e) => setPermission(e.target.value)} />
-          </div>
-        )}
       </div>
       {progress !== null && <div className="progress-line" role="progressbar" aria-label="Upload progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progress}%` }} /></div>}
       {problem && <div className={`banner ${problem.block ? "block" : "warn"}`} role={problem.block ? "alert" : "status"}>{problem.text}</div>}
