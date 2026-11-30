@@ -1,13 +1,13 @@
-# Baton: developer (footage) -> next developer (2026-11-30)
+# Baton: developer (footage) -> next role (2026-11-30)
 
-**Branch / commit:** claude/b2-footage-fa8c74 (based on feature/phase-e-posting @ df4bcaf). Partly done, usage limit hit.
-**Task in one line:** robust footage fetch (P44), auto fetch from the brief, reference zip logos, example clips.
+**Branch / commit:** claude/b2-footage-fa8c74 (merged with feature/phase-e-posting). Not pushed.
+**Task in one line:** robust footage fetch (P44), auto fetch from the brief, reference-zip logos with variants, example clips as style references.
 **Done:**
-- Measured on the real Drive file (991,607,018 bytes): one ranged stream 6 MB in 9 s; 4 parallel streams 24 MB in 36 s. Same ~0.7 MB/s, so parallel does NOT help (host limits per file). About 23 min for the file. Plain GET returns the Quota HTML page, ranges return 206.
-- `backend/clipping/fetch.py`: single-stream 8 MB ranged download, resume from a kept partial file, drop handling, true page classification (quota / private / missing / virus-scan form / other page).
-- `core.Deferred`, worker handling (`pipeline.process_one`), `sources.park_waiting_fetch`: quota or drops put the job back with a time (3 h, up to 8 waits, then a fail with "make a copy in your own Drive"); one alert `footage_waiting` on the campaign, closed when the fetch succeeds.
-- Progress: `job_progress.report(..., **extra)`; `progress.fetch_progress` and `fetch` object on fetch items in /api/progress (MB done/total, MB/s, eta, retry note).
-- Permission: `sources.permission_from_brief`, `brief_refs.py` (sorts brief links into footage / zip / example), `brief_wiring.on_list`. queue_link and register_upload fill "From the campaign brief" only for the brief's own links; elsewhere `no_permission` stays.
-- Tests: `backend/tests/test_32_footage_fetch.py` (fake Drive server). **Not verified**: the last run (with test_6, test_2, test_27, test_10d, test_31) was still running when I stopped. Run those first.
-**Not done:** (2) auto-start hook in `campaigns.approve` (enqueue fetch jobs from `brief_refs.references`, wrapped so it never blocks approval; language = audience.language else en); update tests asserting no_permission only if they now fail. (3) zip job: download, safe open (size cap, file count cap, zip-slip, image/video only), find logos, attach as ONE brand asset with variants (needs migration 029: `brand_assets.variants jsonb`, tone dark/light by luminance); alert when 0 or several candidates. Local copy of the real zip: `.data/joey-ref/ref.zip` (main checkout). (4) example clips as style references (new table, never footage). (5) real run on a throwaway DB; no full-file download was made. Also: log new problems in docs/problems.md; the alert action buttons (retry / open campaign) need the alerts UI (P53); alert types: `footage_waiting`.
-**Gotchas:** repo mixes CRLF and LF per file (pipeline, progress, campaigns, api are CRLF): edit with newline="" preserved. Do not restart the app.
+- `fetch.py`: single ranged stream (parallel measured useless, P56), resume, drop handling, true page causes; `core.Deferred` + worker parking: quota/drops wait and retry (3 h x 8), alert `footage_waiting`; progress `fetch` object in /api/progress.
+- Permission: backend fills "From the campaign brief" for links on the brief's own list (`brief_refs`, `brief_wiring.on_list`); everything else still `no_permission`.
+- `campaigns.approve` calls `reference_intake.start` (never blocks approval): footage -> fetch_source jobs, zip and Vimeo examples -> `fetch_reference` jobs. `ref_zip.py` safe zip (size/count/ratio caps, zip-slip, image/video only). Logo group -> ONE brand asset, `variants` (tone dark/light by luminance), `origin='reference_zip'`; alert `reference_logo` for none/several. Example clips -> `style_references` (link only). Migration 031.
+- Tests: test_32_footage_fetch, test_33_reference_intake (real Joey zip, real HTTP servers). Real run: real Drive file, 12 MB downloaded and resumed; real Joey zip opened -> 1 logo, 2 variants (dark + light).
+**Verified how / not verified:** see the last test run noted in the final message; no full suite. Not run against the live app or DB.
+**Decisions (reversible):** primary logo file = light version; example clips not downloaded; parallel downloads dropped; language of auto footage = brief language else en.
+**Open risks / owner:** alert action buttons need the alerts UI (P53); render must choose logo variant by brightness (not built); the zip URL in P36 is truncated, the saved copy `.data/joey-ref/ref.zip` was served from a local test server; restart the app to use any of this.
+**Anything NOT to redo:** the parallel-download experiment; line endings are mixed per file (preserve them).

@@ -181,7 +181,7 @@ def _default_kind(media: dict) -> str:
 
 
 def add_from_upload(conn, actor, campaign_id, path: Path, filename: str | None, kind: str | None = None, label: str | None = None,
-                    required: bool = True) -> dict:
+                    required: bool = True, owner_id=None) -> dict:
     """Check an uploaded file and attach it to the campaign. The temp file is always removed."""
     try:
         campaign = conn.execute("select id from campaigns where id = %s", (campaign_id,)).fetchone()
@@ -207,12 +207,12 @@ def add_from_upload(conn, actor, campaign_id, path: Path, filename: str | None, 
         size = 100 if kind == "end_card" else 22
         row = conn.execute(
             """insert into brand_assets (id, campaign_id, kind, label, file_key, filename, media_kind, bytes, width, height, duration_s, has_alpha, has_audio,
-                                         key_color, chroma_on, similarity, blend, corner, size_pct, mode, seconds, required, sort_order)
-               values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                                         key_color, chroma_on, similarity, blend, corner, size_pct, mode, seconds, required, owner_operator_id, sort_order)
+               values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, coalesce(%s, app.operator_id()),
                        (select coalesce(max(sort_order), 0) + 1 from brand_assets where campaign_id = %s)) returning *""",
             (asset_id, campaign_id, kind, (label or Path(filename or "").stem or "Brand asset")[:60], key, (filename or path.name)[:120], media["media_kind"],
              path.stat().st_size, media["width"], media["height"], media["duration_s"], media["has_alpha"], media["has_audio"], media["key_color"], media["chroma_on"],
-             media["similarity"], media["blend"], corner, size, mode, 3 if kind == "end_card" else None, required, campaign_id)).fetchone()
+             media["similarity"], media["blend"], corner, size, mode, 3 if kind == "end_card" else None, required, owner_id, campaign_id)).fetchone()
         audit(conn, "brand_asset.added", "brand_assets", asset_id, {"kind": kind, "media": media["media_kind"], "key_color": media["key_color"], "alpha": media["has_alpha"]})
         return present(row)
     finally:

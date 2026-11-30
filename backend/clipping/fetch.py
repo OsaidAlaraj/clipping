@@ -105,7 +105,6 @@ def download(url: str, part: Path, report: Callable | None = None, *, target: st
 
     from .sources import check_public_https   # late: sources imports this module
 
-    part.parent.mkdir(parents=True, exist_ok=True)
     target = target or url
     speed = _Speed()
     drops = 0
@@ -201,6 +200,7 @@ def _take(response, part: Path, have: int, total: int | None, drive: bool, say) 
 
 def _write(response, part: Path, mode: str, start: int, total: int | None, say) -> int:
     done = start
+    part.parent.mkdir(parents=True, exist_ok=True)   # made when the first byte is written, so a refused link leaves no empty folder
     with open(part, mode) as fh:
         for chunk in response.iter_bytes(1 << 16):   # small pieces: a drop loses at most the last 64 KB, not a buffered megabyte
             fh.write(chunk)

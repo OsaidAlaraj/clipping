@@ -735,7 +735,13 @@ def stage_post_status(conn, job: dict) -> Decimal:
     return publish.stage_post_status(conn, job)
 
 
-HANDLERS = {"discover": stage_discover, "fetch_source": stage_fetch_source, "transcribe": stage_transcribe, "signals": stage_signals, "moments": stage_moments, "hooks": stage_hooks, "render": stage_render,
+def stage_fetch_reference(conn, job: dict) -> Decimal:
+    from . import reference_intake
+
+    return reference_intake.stage_fetch_reference(conn, job)
+
+
+HANDLERS = {"fetch_reference": stage_fetch_reference, "discover": stage_discover, "fetch_source": stage_fetch_source, "transcribe": stage_transcribe, "signals": stage_signals, "moments": stage_moments, "hooks": stage_hooks, "render": stage_render,
             "captions": stage_captions, "compliance": stage_compliance, "package": stage_package,
             "publish": stage_publish, "post_status": stage_post_status}
 

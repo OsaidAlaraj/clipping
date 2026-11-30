@@ -2,6 +2,8 @@
 (FR-01 to FR-05, FR-73, spec 12.5)."""
 from __future__ import annotations
 
+import logging
+
 import datetime as dt
 from decimal import Decimal
 from pathlib import Path
@@ -16,6 +18,7 @@ from .core import AppError, GateError, audit, enqueue, get_setting, sha256_text
 RECHECK_VALID_HOURS = 6   # one posting batch (docs/decisions.md)
 PRACTICE_SLUG = "practice"
 PRACTICE_PREFIX = "Practice · "
+log = logging.getLogger(__name__)
 PRACTICE_PERMISSION = "Practice footage (the owner's own test video)"
 PRACTICE_NAME_MAX = 80
 
@@ -196,6 +199,13 @@ def approve(conn, actor, campaign_id) -> dict:
                             (campaign_id,)).fetchone()
     audit(conn, "gate.campaign_approval", "campaigns", campaign_id,
           {"version_no": version["version_no"], "compliance_status": version["compliance_status"]}, rule_version_id=version["id"])
+    try:   # starting the campaign is the approval to fetch the brief's own footage and references; a failure here never blocks it
+        from . import reference_intake
+
+        with conn.transaction():
+            reference_intake.start(conn, campaign, version.get("rules_json"))
+    except Exception:
+        log.exception("reference intake did not start for %s", campaign_id)
     return campaign
 
 
