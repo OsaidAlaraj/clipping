@@ -8,14 +8,13 @@ vi.mock("next/link", () => ({ default: ({ href, children, prefetch: _p, ...rest 
 import ExploreScreen, { ListingPage } from "@/components/Explore";
 import Feed from "@/components/Feed";
 import Home from "@/components/Home";
-import Queue from "@/components/Queue";
 import Shell from "@/components/Shell";
 import ToastHost from "@/components/ToastHost";
 import { readOutbox, reviewAction } from "@/lib/api";
 import { fetchData, FRESH_MS, mutate, peek, useData } from "@/lib/data";
 import { LangProvider } from "@/lib/i18n";
 import { useSwipe } from "@/lib/useSwipe";
-import { clip, feedRoutes, mockApi, swipe } from "./helpers";
+import { clip, feedRoutes, menu, mockApi, shownClip, swipe } from "./helpers";
 
 const tick = (ms = 0) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 const never = () => new Promise<never>(() => undefined);
@@ -94,26 +93,16 @@ describe("DW-7.1 screens answer at once", () => {
     expect(view.container.querySelector("[aria-busy='true'] .sk")).toBeTruthy();
   });
 
-  it("Explore and Queue show skeletons while their data is on its way", () => {
+  it("Discover shows a skeleton while its data is on its way", () => {
     vi.stubGlobal("fetch", vi.fn(never));
     const a = render(<ExploreScreen />);
     expect(a.container.querySelector("[aria-busy='true'] .sk")).toBeTruthy();
-    a.unmount();
-    const b = render(<Queue />);
-    expect(b.container.querySelector("[aria-busy='true'] .sk")).toBeTruthy();
   });
 
   it("the review feed shows its dark skeleton, not a blank page", () => {
     vi.stubGlobal("fetch", vi.fn(never));
     const view = render(<LangProvider initial="en"><Feed /></LangProvider>);
     expect(view.container.querySelector(".feed[aria-busy='true'] .sk")).toBeTruthy();
-  });
-
-  it("slow 4G: a screen seen before opens with its data while the slow refresh is still running", () => {
-    mutate("/api/queue", () => ({ kill_switch: false, items: [clip("q1", { status: "accepted" })] }));
-    vi.stubGlobal("fetch", vi.fn(never)); // the network never answers
-    render(<Queue />);
-    expect(screen.getByText("Hook for q1")).toBeTruthy();
   });
 
   it("touching a tab warms the data of the screen behind it", () => {
@@ -142,41 +131,20 @@ describe("DW-7.1 screens answer at once", () => {
 });
 
 describe("DW-7.2 optimistic actions", () => {
-  it("accept and save for later update the screen before the server answers", async () => {
-    const { card } = await open(feedRoutes(feedOf(4)), () => { hold("/accept"); hold("/later"); });
+  it("accept updates the screen before the server answers", async () => {
+    const { card } = await open(feedRoutes(feedOf(4)), () => { hold("/accept"); });
     fireEvent.keyDown(window, { key: "a" });   // the accept key: a swipe right now also posts (decision 31)
     expect(await screen.findByText("1 of 3")).toBeTruthy(); // c1 left while its request is still open
-    expect(screen.getByText("Show 2")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Review later" }));
-    expect(await screen.findByText("1 of 2")).toBeTruthy();
-    expect(screen.getByText("Show 3")).toBeTruthy();
+    expect(shownClip()).toBe("c2");
   });
 
   it("accept offers Undo too, and Undo puts the clip back at once", async () => {
     const { mock, card } = await open(feedRoutes(feedOf(3)));
     fireEvent.keyDown(window, { key: "a" });   // the accept key: a swipe right now also posts (decision 31)
-    expect(await screen.findByText("Accepted")).toBeTruthy();
+    await screen.findByRole("button", { name: "Undo" });
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(await screen.findByText("1 of 3")).toBeTruthy();
     await waitFor(() => expect(mock.posts("/api/reviews/undo")).toHaveLength(1));
-  });
-
-  it("save for later says it was saved and offers Undo", async () => {
-    await open(feedRoutes(feedOf(3)));
-    fireEvent.click(screen.getByRole("button", { name: "Review later" }));
-    expect(await screen.findByText("Saved for later")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
-  });
-
-  it("a refused save for later puts the clip back where it was and says so", async () => {
-    await open(feedRoutes(feedOf(3), { "POST /api/clips/c2/later": { __status: 403, body: { error: "This clip is closed." } } }));
-    fireEvent.keyDown(window, { key: "ArrowDown" });        // c1 is skipped, so c2 is on screen
-    expect(await screen.findByText("Show 2")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Review later" }));
-    await screen.findByText("This clip is closed.");
-    expect(screen.getByText("The clip is back in your feed.")).toBeTruthy();
-    expect(screen.getByText("1 of 3")).toBeTruthy();
-    expect(screen.getByText("Show 2")).toBeTruthy();
   });
 
   it("a refused reject rolls back with the server's reason", async () => {
@@ -186,7 +154,7 @@ describe("DW-7.2 optimistic actions", () => {
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reject clip" }));
     await screen.findByText("Already decided.");
     expect(screen.getByText("1 of 2")).toBeTruthy();
-    expect(screen.getByText("Show 1")).toBeTruthy();
+    expect(shownClip()).toBe("c1");
   });
 
   it("Undo pressed before the server has answered still works once it does", async () => {
@@ -249,7 +217,7 @@ describe("DW-7.3 the feed plays the next clip with no visible load", () => {
     const nextVideo = videos()[1];
     const play = vi.spyOn(nextVideo, "play");
     fireEvent.keyDown(window, { key: "a" });   // the accept key: a swipe right now also posts (decision 31)
-    await screen.findByText("Show 2");
+    await waitFor(() => expect(shownClip()).toBe("c2"));
     const now = screen.getByTestId("clip-card").querySelector("video");
     expect(now).toBe(nextVideo); // the same element: it was already buffered
     expect(now!.getAttribute("src")).toBe("/api/media/c2.mp4?exp=1&sig=x");
@@ -268,7 +236,7 @@ describe("DW-7.3 the feed plays the next clip with no visible load", () => {
     expect(videos().length).toBeLessThanOrEqual(4);
     for (let i = 0; i < 40; i += 1) fireEvent.keyDown(window, { key: "ArrowDown" });
     // Six clips rotate at the front; each is skipped twice and the third skip parks it, so 40 skips park c1 to c12 and leave c17 first.
-    expect(await screen.findByText("Show 17")).toBeTruthy();
+    await waitFor(() => expect(shownClip()).toBe("c17"));
     expect(screen.getByText("1 of 988")).toBeTruthy();
     expect(videos().length).toBeLessThanOrEqual(4);
   });
@@ -276,24 +244,24 @@ describe("DW-7.3 the feed plays the next clip with no visible load", () => {
   it("a skipped clip returns after five other clips, and the third skip moves it to Review Later", async () => {
     const { mock } = await open(feedRoutes(feedOf(8)));
     fireEvent.keyDown(window, { key: "ArrowDown" });                    // skip c1: [c2..c6, c1, c7, c8]
-    for (let i = 0; i < 5; i += 1) { await screen.findByText(`Show ${i + 2}`); fireEvent.keyDown(window, { key: "a" }); }
-    expect(await screen.findByText("Show 1")).toBeTruthy();             // back after five others
+    for (let i = 0; i < 5; i += 1) { await waitFor(() => expect(shownClip()).toBe(`c${i + 2}`)); fireEvent.keyDown(window, { key: "a" }); }
+    await waitFor(() => expect(shownClip()).toBe("c1"));             // back after five others
     expect(mock.posts("/api/clips/c1/skip")[0].body.anchor_id).toBe("c6");
     fireEvent.keyDown(window, { key: "ArrowDown" });                    // second skip: it comes back once more
-    await screen.findByText("Show 7");
+    await waitFor(() => expect(shownClip()).toBe("c7"));
     fireEvent.keyDown(window, { key: "ArrowDown" });                    // c7 skipped, then c8 is the only other clip
-    await screen.findByText("Show 8");
+    await waitFor(() => expect(shownClip()).toBe("c8"));
     fireEvent.keyDown(window, { key: "ArrowDown" });
-    await screen.findByText("Show 1");
+    await waitFor(() => expect(shownClip()).toBe("c1"));
     fireEvent.keyDown(window, { key: "ArrowDown" });                    // third skip of c1
     await screen.findByText("Skipped three times: moved to Review Later.");
     expect(mock.posts("/api/clips/c1/skip")).toHaveLength(3);
-    expect(screen.queryByText("Show 1")).toBeNull();
+    expect(shownClip()).not.toBe("c1");
   });
 
   it("the server's order is shown as it comes: a clip already skipped is not moved again by the screen", async () => {
     await open(feedRoutes([clip("c1", { campaign_name: "Show 1" }), clip("c2", { campaign_name: "Show 2", skip_count: 1 })]));
-    expect(screen.getByText("Show 1")).toBeTruthy();
+    expect(shownClip()).toBe("c1");
     expect(screen.getByText("1 of 2")).toBeTruthy();
   });
 
@@ -360,14 +328,12 @@ describe("long lists", () => {
 });
 
 describe("seeing the whole clip", () => {
-  it("Full screen is the first button on the rail, unmutes, and asks the video for full screen", async () => {
+  it("Full screen is in the three dots, unmutes, and asks the video for full screen", async () => {
     const { card } = await open(feedRoutes(feedOf(2)));
-    const rail = card.querySelector(".rail")!;
-    expect(rail.querySelector("button")!.getAttribute("aria-label")).toBe("Full screen");
     const video = card.querySelector("video") as HTMLVideoElement;
     const request = vi.fn(() => Promise.resolve());
     (video as any).requestFullscreen = request;
-    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    await menu("Full screen");
     expect(request).toHaveBeenCalledTimes(1);
     expect(video.muted).toBe(false);
   });
@@ -377,7 +343,7 @@ describe("seeing the whole clip", () => {
     const video = card.querySelector("video") as any;
     video.requestFullscreen = undefined;
     video.webkitEnterFullscreen = vi.fn();
-    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    await menu("Full screen");
     expect(video.webkitEnterFullscreen).toHaveBeenCalledTimes(1);
   });
 
@@ -386,7 +352,7 @@ describe("seeing the whole clip", () => {
     const video = card.querySelector("video") as any;
     video.requestFullscreen = () => Promise.reject(new Error("denied"));
     video.webkitEnterFullscreen = vi.fn();
-    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    await menu("Full screen");
     await waitFor(() => expect(video.webkitEnterFullscreen).toHaveBeenCalled());
   });
 
@@ -394,17 +360,8 @@ describe("seeing the whole clip", () => {
     mockApi(feedRoutes(feedOf(2)));
     render(<LangProvider initial="ar"><Feed /></LangProvider>);
     await screen.findByTestId("clip-card");
-    expect(screen.getByRole("button", { name: "ملء الشاشة" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "المزيد عن هذا المقطع" }));
+    expect(await screen.findByRole("menuitem", { name: "ملء الشاشة" })).toBeTruthy();
   });
 
-  it("the caption block can be hidden and shown again without deciding anything", async () => {
-    const { mock, card } = await open(feedRoutes(feedOf(2)));
-    const bottom = card.querySelector(".bottom")!;
-    fireEvent.click(screen.getByRole("button", { name: "Hide text" }));
-    expect(bottom.className).toContain("text-hidden");
-    expect(bottom.getAttribute("aria-hidden")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Show text" }));
-    expect(bottom.className).not.toContain("text-hidden");
-    expect(mock.posts("/accept").length + mock.posts("/reject").length).toBe(0);
-  });
 });

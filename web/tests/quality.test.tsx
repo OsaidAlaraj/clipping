@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import Feed, { ComplianceSheet } from "@/components/Feed";
-import Queue, { RejectionForm } from "@/components/Queue";
+import { RejectionForm } from "@/components/RejectionForm";
 import type { Quality } from "@/lib/api";
 import { LangProvider, qualityText } from "@/lib/i18n";
 import { clip, feedRoutes, menu, mockApi } from "./helpers";
@@ -204,20 +204,6 @@ describe("marketplace rejection form", () => {
     expect(screen.getByRole("button", { name: "احفظ السبب" })).toBeTruthy();
   });
 
-  it("sits inside the publish checklist for a real clip and is absent for a practice clip", async () => {
-    const state = (practice: boolean) => ({
-      clip: clip("q1", { status: "accepted" }), server: { brief_rechecked: { ok: true, label: "Brief re-checked" } }, owner_ticks: [], warnings: [],
-      scheduler_has_disclosure_toggle: false, campaign_needs_reapproval: false, practice,
-    });
-    for (const practice of [false, true]) {
-      mockApi({ "GET /api/queue": { kill_switch: false, items: [clip("q1", { status: "accepted" })] }, "GET /api/clips/q1/checklist": state(practice) });
-      const view = render(<Queue />);
-      fireEvent.click(await screen.findByRole("button", { name: /Founders Table/ }));
-      const dialog = await screen.findByRole("dialog", { name: "Publish checklist" });
-      expect(within(dialog).queryAllByRole("button", { name: "The marketplace rejected this clip" })).toHaveLength(practice ? 0 : 1);
-      view.unmount();
-    }
-  });
 });
 
 // ------------------------------------------------------------------ DW-6.4: stylesheet and no-overflow audit (375 px and desktop)

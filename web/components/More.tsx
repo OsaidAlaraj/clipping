@@ -34,51 +34,6 @@ export function Head({ title, back = "/profile" }: { title: string; back?: strin
 
 type Folder = { campaign_id: string; campaign_name: string; deadline: string | null; closed: boolean; count: number; clips: Clip[] };
 
-export function ReviewLater() {
-  const { tr } = useLang();
-  const { data, error, setError, load } = useLoad<{ folders: Folder[] }>("/api/review-later");
-  const soundOn = useSound(); // owner note 11: the same sound choice as the feed
-  const [rejecting, setRejecting] = useState<string | null>(null);
-  const act = async (fn: () => Promise<unknown>) => { try { await fn(); load(); } catch (e) { setError(e instanceof ApiError ? e.message : "No connection."); } };
-  return (
-    <div className="page">
-      <Head title={tr("Review later", "للمراجعة لاحقاً")} />
-      {error && <p className="error">{error}</p>}
-      {data === null && !error && <RowsSkeleton />}
-      {data?.folders.length === 0 && <Empty icon={UiIcon.video} title={tr("Nothing saved for later", "لا شيء محفوظ لاحقاً")} body={tr("Clips you set aside while reviewing collect here, grouped by campaign.", "المقاطع التي تؤجّلها أثناء المراجعة تُجمع هنا حسب الحملة.")} />}
-      {data?.folders.map((folder) => (
-        <section key={folder.campaign_id} className="card stack" aria-label={folder.campaign_name} style={{ opacity: folder.closed ? 0.75 : 1 }}>
-          <div className="row between">
-            <strong>{folder.campaign_name}</strong>
-            <span className="badge">{folder.count} clip{folder.count === 1 ? "" : "s"}{folder.closed ? " · closed" : ""}</span>
-          </div>
-          <span className="small muted">{folder.deadline ? `Deadline ${new Date(folder.deadline).toLocaleDateString()}` : "No deadline"}{folder.closed ? ". This campaign is closed, so these clips can no longer be accepted." : ""}</span>
-          {folder.clips.map((clip) => (
-            <div key={clip.id} className="later-row">
-              {clip.video_url && <video src={clip.video_url} muted={!soundOn} controls playsInline preload="metadata" />}
-              <div className="stack" style={{ gap: 6 }}>
-                <span dir="auto" style={{ fontWeight: 600 }}>{clip.hook_text}</span>
-                {clip.video_url && <button className="chip" style={{ alignSelf: "start" }} aria-pressed={soundOn} onClick={() => setSoundOn(!soundOn)}>{soundOn ? "Mute" : "Sound on"}</button>}
-                <span className="small muted">Parked: {clip.park_reason ?? "no reason given"}</span>
-                {!folder.closed && (
-                  <div className="row">
-                    <button className="btn primary grow" onClick={() => act(() => reviewAction("accept", clip.id))}>Accept</button>
-                    <button className="btn danger grow" onClick={() => setRejecting(clip.id)}>Reject</button>
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </section>
-      ))}
-      {rejecting && <RejectSheet onClose={() => setRejecting(null)}
-        onSubmit={(reason, notes) => { const id = rejecting; setRejecting(null); act(() => reviewAction("reject", id, { reason_code: reason, notes: notes || null })); }} />}
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ Ledger
-
 const NEXT_STATUS: Record<string, string[]> = {
   submitted: ["tracking", "rejected"], tracking: ["approved", "rejected", "capped", "budget_exhausted"],
   approved: ["held", "rejected", "capped", "budget_exhausted"], held: ["paid", "rejected"],

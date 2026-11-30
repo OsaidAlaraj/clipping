@@ -18,8 +18,12 @@ export default {
       { source: "/more/alerts", destination: "/alerts", permanent: true },
       { source: "/more/ledger", destination: "/ledger", permanent: true },
       { source: "/more/settings", destination: "/settings", permanent: true },
-      { source: "/more/review-later", destination: "/review-later", permanent: true },
+      { source: "/more/review-later", destination: "/review?view=saved", permanent: true },
       { source: "/feed", destination: "/review", permanent: true },
+      // The Library, the Posting queue and Review later were screens of their own; their clips are filters of Videos now.
+      { source: "/library", destination: "/review?view=accepted", permanent: true },
+      { source: "/queue", destination: "/review?view=accepted", permanent: true },
+      { source: "/review-later", destination: "/review?view=saved", permanent: true },
     ];
   },
   async rewrites() {

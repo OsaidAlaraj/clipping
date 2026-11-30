@@ -8,9 +8,7 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: any) => <a 
 import { Alerts } from "@/components/Alerts";
 import Campaigns from "@/components/Campaigns";
 import Home from "@/components/Home";
-import { ReviewLater } from "@/components/More";
 import { Settings } from "@/components/Settings";
-import Queue from "@/components/Queue";
 import ToastHost from "@/components/ToastHost";
 import { LangProvider } from "@/lib/i18n";
 import { clip, mockApi, swipe } from "./helpers";
@@ -94,110 +92,7 @@ describe("My campaigns", () => {
   });
 });
 
-const checklist = (extra: object = {}, status = "accepted") => ({
-  clip: clip("q1", { status }),
-  server: {
-    account_owned_and_allowed: { ok: true, label: "Your own active account, on a platform the campaign allows" },
-    file_hash_matches_approved: { ok: true, label: "File matches the version you accepted" },
-    brief_rechecked: { ok: true, label: "Brief re-checked and unchanged for this batch" },
-  },
-  owner_ticks: ["account_and_platform_correct", "disclosure_toggle_on", "caption_pasted", "hashtags_and_tags_checked"],
-  warnings: [], scheduler_has_disclosure_toggle: false, campaign_needs_reapproval: false, ...extra,
-});
-
-async function openChecklist(routes: Record<string, any>) {
-  const mock = mockApi({ "GET /api/queue": { kill_switch: false, items: [clip("q1", { status: "accepted" })] }, ...routes });
-  render(<Queue />);
-  fireEvent.click(await screen.findByRole("button", { name: /Founders Table/ }));
-  return { mock, dialog: await screen.findByRole("dialog", { name: "Publish checklist" }) };
-}
-
-describe("Queue and publish checklist", () => {
-  it("cannot be approved until every owner item is ticked", async () => {
-    const { mock, dialog } = await openChecklist({ "GET /api/clips/q1/checklist": checklist(), "POST /api/clips/q1/publish-approve": clip("q1", { status: "ready_to_post" }) });
-    const approve = (await within(dialog).findByRole("button", { name: "Approve for publishing" })) as HTMLButtonElement;
-    const boxes = within(dialog).getAllByRole("checkbox");
-    expect(boxes).toHaveLength(4);
-    expect(approve.disabled).toBe(true);
-    boxes.slice(0, 3).forEach((box) => fireEvent.click(box));
-    expect(approve.disabled).toBe(true);
-    fireEvent.click(boxes[3]);
-    expect(approve.disabled).toBe(false);
-    fireEvent.click(approve);
-    await waitFor(() => expect(mock.posts("/publish-approve")).toHaveLength(1));
-    expect(Object.values(mock.posts("/publish-approve")[0].body.ticks)).toEqual([true, true, true, true]);
-  });
-
-  it("stays blocked while a server check fails, and offers the brief re-check", async () => {
-    const state = checklist();
-    state.server.brief_rechecked.ok = false;
-    const { mock, dialog } = await openChecklist({ "GET /api/clips/q1/checklist": state, "POST /api/campaigns/camp-1/recheck": { changed: false } });
-    const approve = (await within(dialog).findByRole("button", { name: "Approve for publishing" })) as HTMLButtonElement;
-    within(dialog).getAllByRole("checkbox").forEach((box) => fireEvent.click(box));
-    expect(approve.disabled).toBe(true);
-    fireEvent.click(within(dialog).getByRole("button", { name: "I re-read it: unchanged" }));
-    await waitFor(() => expect(mock.posts("/recheck")[0].body).toEqual({ unchanged_confirmed: true }));
-  });
-
-  it("shows soft-cap warnings without blocking, and says the brief changed when it did", async () => {
-    const { dialog } = await openChecklist({ "GET /api/clips/q1/checklist": checklist({ warnings: ["@own_tt has already posted 2 of 2 today."], campaign_needs_reapproval: true }) });
-    await within(dialog).findByText("@own_tt has already posted 2 of 2 today.");
-    expect(within(dialog).getByText(/The brief changed/)).toBeTruthy();
-  });
-
-  it("Mark posted needs the link, the toggle and a separate confirm tap", async () => {
-    const { mock, dialog } = await openChecklist({ "GET /api/clips/q1/checklist": checklist({}, "ready_to_post"), "POST /api/clips/q1/posted": { id: "post-1" } });
-    const mark = (await within(dialog).findByRole("button", { name: "Mark posted" })) as HTMLButtonElement;
-    expect(mark.disabled).toBe(true);
-    fireEvent.change(within(dialog).getByLabelText("Link to the post"), { target: { value: "not a link" } });
-    fireEvent.click(within(dialog).getByRole("checkbox"));
-    expect(mark.disabled).toBe(true);
-    fireEvent.change(within(dialog).getByLabelText("Link to the post"), { target: { value: "https://example.com/p/1" } });
-    expect(mark.disabled).toBe(false);
-    fireEvent.click(mark);
-    expect(mock.posts("/posted")).toHaveLength(0); // nothing is recorded until the confirm tap
-    fireEvent.click(await within(dialog).findByRole("button", { name: "Yes, mark posted" }));
-    await waitFor(() => expect(mock.posts("/posted")).toHaveLength(1));
-    expect(mock.posts("/posted")[0].body).toEqual({ post_url: "https://example.com/p/1", confirm: true, disclosure_toggle_on: true });
-    expect(within(dialog).getByText(/Nothing posts automatically/)).toBeTruthy();
-  });
-
-  it("says posting needs a connection when offline", async () => {
-    const { mock, dialog } = await openChecklist({ "GET /api/clips/q1/checklist": checklist() });
-    await within(dialog).findByRole("button", { name: "Approve for publishing" });
-    within(dialog).getAllByRole("checkbox").forEach((box) => fireEvent.click(box));
-    mock.state.offline = true;
-    fireEvent.click(within(dialog).getByRole("button", { name: "Approve for publishing" }));
-    await within(dialog).findByText("No connection. Posting needs a connection.");
-  });
-
-  it("hides ready clips behind a notice while the kill switch is on", async () => {
-    mockApi({ "GET /api/queue": { kill_switch: true, items: [] } });
-    render(<Queue />);
-    expect((await screen.findByRole("alert")).textContent).toMatch(/Ready-to-post clips are hidden/);
-  });
-});
-
-describe("Review Later and Settings", () => {
-  it("groups parked clips by campaign with closed campaigns last", async () => {
-    const folders = [
-      { campaign_id: "c1", campaign_name: "Open Show", deadline: null, closed: false, count: 2, clips: [clip("r1", { park_reason: "Check the name" }), clip("r2", { park_reason: "Later" })] },
-      { campaign_id: "c2", campaign_name: "Closed Show", deadline: null, closed: true, count: 1, clips: [clip("r3", { park_reason: "Old" })] },
-    ];
-    const mock = mockApi({ "GET /api/review-later": { folders }, "POST /api/clips/": { id: "rv", decision: "accept" } });
-    render(<LangProvider initial="en"><ReviewLater /></LangProvider>);
-    const sections = await screen.findAllByRole("region");
-    expect(sections.map((s) => s.getAttribute("aria-label"))).toEqual(["Open Show", "Closed Show"]);
-    expect(within(sections[0]).getByText("2 clips")).toBeTruthy();
-    expect(within(sections[0]).getByText("Parked: Check the name")).toBeTruthy();
-    expect(within(sections[1]).getByText("1 clip · closed")).toBeTruthy();
-    expect(within(sections[1]).queryByRole("button", { name: "Accept" })).toBeNull();
-    fireEvent.click(within(sections[0]).getAllByRole("button", { name: "Reject" })[0]);
-    expect(within(await screen.findByRole("dialog")).getByRole("button", { name: "Reject clip" })).toHaveProperty("disabled", true);
-    fireEvent.click(within(sections[0]).getAllByRole("button", { name: "Accept" })[0]);
-    await waitFor(() => expect(mock.posts("/accept")).toHaveLength(1));
-  });
-
+describe("Settings", () => {
   it("a setting is a slider with a stepper that saves by itself, shows Saved and where its value comes from, and a refused value is shown", async () => {
     const settings = [
       { key: "session_length_min", value: 25, default: 25, min: 10, max: 60, allowed: null, scope: "operator" },
