@@ -166,3 +166,34 @@ def test_the_old_reader_is_given_a_schema():
     from clipping.agents import rules as agent_a
 
     assert "max_payout_per_clip" in agent_a.RULES_SCHEMA["payout"] and agent_a.RULES_SCHEMA["payout"]["max_payout_per_clip"].count("MAXIMUM")
+
+
+# ------------------------------------------------------------------ real model, opt in (CLIPPING_REAL_MODEL=1, Azure keys in the main .env)
+
+@pytest.mark.skipif(__import__("os").environ.get("CLIPPING_REAL_MODEL") != "1", reason="calls the real model")
+def test_joey_through_the_real_model_and_intake_on_a_throwaway_database(db, owner, monkeypatch):
+    from clipping import brief_reader, config
+    from clipping.adapters.vendors import AzureOpenAILLM
+
+    config.load_dotenv(Path(config.env("CLIPPING_ENV_FILE", "L:/Projects/Clipping/.env")))
+    llm = AzureOpenAILLM({"config_json": {}})
+
+    class Real:
+        def call(self, conn, stage, method, request, owner_id=None):
+            return llm.complete_json(request["task"], request["payload"]), 0
+
+    real = Real()
+    spec = brief_reader.read_brief(None, real, JOEY, None, read_links=False)
+    monkeypatch.setattr(campaigns, "registry", real)
+    with db.session(owner) as conn:
+        result = campaigns.intake(conn, owner, "content_rewards", "Joey", JOEY, spec=spec)
+        version = result["version"]
+        rules = version["rules_json"]
+        assert float(version["max_payout_per_clip"]) == 100 and float(version["budget_total"]) == 2500
+        assert float(version["budget_remaining"]) == 2280 and float(version["rate_per_1k"]) == 2
+        assert rules["platforms_allowed"] == ["instagram_reels"]
+        assert any(d["id"] == "drafts_preapproval" for d in rules["spec_decisions"])
+        out = campaigns.edit_brief_field(conn, owner, result["campaign"]["id"], "set", key="payout.max_per_clip", value="120")
+        assert out["payout"]["max_payout_per_clip"] == 120
+        row = conn.execute("select max_payout_per_clip from campaign_versions where id = %s", (version["id"],)).fetchone()
+        assert float(row["max_payout_per_clip"]) == 120
