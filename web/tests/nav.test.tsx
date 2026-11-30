@@ -8,14 +8,13 @@ import Shell from "@/components/Shell";
 import { mockApi } from "./helpers";
 
 describe("bottom navigation", () => {
-  it("is five equal columns with New in the middle, and the active place is marked without changing its width", () => {
+  it("is five equal columns (Home, Discover, Campaigns, Videos, Profile), and the active place is marked without changing its width", () => {
     mockApi({ "GET /api/counts": { to_review: 0, alerts: 0 } });
     const { container } = render(<Shell><p>x</p></Shell>);
     const nav = container.querySelector("nav.nav") as HTMLElement;
     const links = Array.from(nav.children) as HTMLElement[];
     expect(links.length).toBe(5);                                    // five equal columns
-    expect(links[2].className).toContain("create");                  // New is the middle one
-    expect(links.map((l) => l.getAttribute("aria-label"))).toEqual(["Home", "Explore", "Add", "Review", "Profile"]);
+    expect(links.map((l) => l.getAttribute("aria-label"))).toEqual(["Home", "Discover", "Campaigns", "Videos", "Profile"]);
     expect(links.filter((l) => l.getAttribute("aria-current") === "page").length).toBe(1);
   });
 });

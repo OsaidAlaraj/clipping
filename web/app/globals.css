@@ -4,7 +4,7 @@
    Text pairs checked for WCAG AA: fg 17.8:1, muted 6.0:1 on --bg; danger 6.1:1, warn-text 5.4:1,
    ok-text 11:1 on their fills; accent is only a fill under --accent-ink (14.9:1). Tap targets ≥ 44px. */
 :root {
-  --bg: #F3F3EF;
+  --bg: #F5F6F4;
   --surface: #FFFFFF;
   --surface-2: #ECECE6;
   --line: #DCDCD5;
@@ -29,8 +29,8 @@
   --t-fast: 150ms; --t-sheet: 280ms;
   --nav-h: 64px;
   --side-w: 236px;
-  --font: var(--f-text), var(--f-arabic), Inter, "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Roboto, Tahoma, sans-serif;
-  --font-display: var(--f-display), var(--f-arabic), "Space Grotesk", Inter, system-ui, sans-serif;
+  --font: var(--f-latin), var(--f-ar), system-ui, -apple-system, "Segoe UI", Roboto, Tahoma, sans-serif;
+  --font-display: var(--f-latin), var(--f-ar), system-ui, sans-serif;
   color-scheme: light;
 }
 html[data-theme="dark"] {

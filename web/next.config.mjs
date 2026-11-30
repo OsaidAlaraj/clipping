@@ -9,7 +9,7 @@ export default {
   allowedDevOrigins: ["*.ts.net", "*.trycloudflare.com"],
   // Phone uploads are proxied through /api when the app is opened through Tailscale or a tunnel.
   // Reading a brief calls the model once per page it finds, which takes minutes: the default 30 s proxy limit cut it with "socket hang up" (a 500 in the app).
-  experimental: { proxyClientMaxBodySize: "2gb", proxyTimeout: 300_000 },
+  experimental: { optimizePackageImports: ["@mantine/core", "@mantine/hooks", "@mantine/notifications", "@tabler/icons-react"], proxyClientMaxBodySize: "2gb", proxyTimeout: 300_000 },
   // Old addresses keep working: one address per screen.
   async redirects() {
     return [

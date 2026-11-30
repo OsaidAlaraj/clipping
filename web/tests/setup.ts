@@ -37,3 +37,9 @@ if (!(window as any).PointerEvent) {
   }
   (window as any).PointerEvent = PointerEventPolyfill;
 }
+
+// Mantine measures with ResizeObserver and scrolls options into view; jsdom has neither.
+if (!(window as any).ResizeObserver) {
+  (window as any).ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+}
+if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => undefined;
