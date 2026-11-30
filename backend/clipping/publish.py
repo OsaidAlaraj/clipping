@@ -656,6 +656,9 @@ FINISH_ALERT = "finish_in_app"
 
 def finish_message(platform: str, state: str) -> str:
     """The reminder for a draft or private upload: it earns nothing until the owner makes it public and pastes the link."""
+    if via_buffer() and state == "draft":
+        return (f"Your {PLATFORM_LABEL[platform]} post is saved as a draft in Buffer and is not published. Send it to the campaign for approval, "
+                "then publish it from Buffer and paste the post link here.")[:300]
     what = "is saved as a draft" if state == "draft" else "was uploaded privately"
     return f"Your {PLATFORM_LABEL[platform]} post {what}. Finish it in the app, then paste the public link here."[:300]
 
@@ -711,7 +714,7 @@ def _apply(conn, target: dict, result) -> None:
                     f"{PLATFORM_LABEL[target['platform']]} post: {out['reason'] or 'see the post card'}"[:300])
     if state in ("draft", "private"):
         raise_alert(conn, target["owner_operator_id"], FINISH_ALERT, "warn", "post_targets", target["id"],
-                    (out["reason"] if state == "draft" and out["reason"] else finish_message(target["platform"], state))[:300])
+                    finish_message(target["platform"], state))
     if state == "processing":
         try:
             enqueue(conn, "post_status", {"target_id": str(target["id"]), "round": 0}, target["owner_operator_id"],

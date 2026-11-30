@@ -223,7 +223,7 @@ def test_a_pre_approval_campaign_swipe_saves_a_buffer_draft_says_so_and_never_pu
     states = {r["platform"]: r for r in posting.rows("select platform, state, reason from post_targets")}
     assert {s["state"] for s in states.values()} == {"draft"} and "Nothing is published" in states["instagram_reels"]["reason"]
     assert posting.posts() == []                                                    # no post row until a public link exists
-    assert any("Saved as a draft in Buffer" in r["message"] for r in posting.rows("select message from alerts"))
+    assert any("saved as a draft in Buffer" in r["message"] for r in posting.rows("select message from alerts"))
 
 
 def test_without_the_rule_the_post_is_scheduled_not_a_draft(posting, buffer, monkeypatch):
