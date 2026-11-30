@@ -329,3 +329,12 @@ Verified by looking at the frames (clips at `.data/storage/clips/<id>/final.mp4`
 7. **Music on 2 clips** ("podcast clip has room") because the campaign used the podcast profile.
 8. **Render size 540x960** (leftover, P2): soft picture.
 Would a real clipper post: clip 1 (after cutting the sponsor card) and maybe clip 5; not 2, 3, 4, 6 as they are.
+
+## P47 Review screen is overloaded (owner screenshot, 2026-11-30)
+Counted from the screenshot of the Review feed on desktop, one clip:
+- Top: campaign title (clipped at the left edge, "Joey x Streetbike Tommy Jet Ski Backflip" starts cut), progress line, 5 pills (Rules OK, Mute, "1 of 2", Shuffle, Stop here).
+- Right: 7 round buttons (fullscreen, compare/filter, bookmark, edit, text, reject X, accept check).
+- Bottom over the video: 8 lines (account @sample_owner_ig, platform, language, length; "Swipe right posts to Instagram ... (manual)"; the caption; "Why this moment: ..." with the hook repeated in brackets (P14 again); "No view minimum on this campaign"; "Top-paying campaign").
+- Inside the video: our logo in the middle over the speaker's eyes, the captions, and the source's own graphics.
+About 25 separate things on one screen. The clip itself is a narrow strip (about a third of the width) with large black areas on both sides on desktop. The account shown is a placeholder ("sample_owner_ig"). The bottom block overlaps the video (P15 still open).
+Principle for the redesign (to discuss with him): the clip and two actions (accept, reject) are the screen; everything else is one tap away. Not fixed.
