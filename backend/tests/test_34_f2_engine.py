@@ -150,7 +150,7 @@ def test_a_dark_stage_is_not_a_sponsor_card():
     """The stand-up show that gave 44 false spans: a black bottom with a white watermark and a dark frame are not a card by themselves."""
     stage = np.full((360, 640), 30, np.uint8)
     stage[317:] = 5
-    stage[330:335, 500:600] = 250                                   # the watermark: bar rule true, no strip on top
+    stage[325:335, 300:600] = 250                                   # the watermark: bar rule true, no strip on top
     f = sponsor_cards.flags(stage)
     assert f[1] and not sponsor_cards.is_card(f, 600.0, 2000.0)
     black = np.zeros((360, 640), np.uint8)
