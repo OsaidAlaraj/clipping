@@ -307,3 +307,8 @@ Status: open, not fixed. These feed the redesign of the brief review and the cam
 ## P43 "Open Review" button after adding footage does nothing (owner, 2026-11-30)
 - Evidence: owner pressed it after "Fetching the video..."; nothing happened. Code: a plain link `/review?campaign=<id>` in `web/components/Places.tsx:158` (it is inside the add-footage sheet, so the sheet may sit on top or the route may refuse a campaign with no clips yet). Not reproduced; the app was not touched.
 - Open question: does `/review?campaign=...` show an empty state when no clip exists yet? It should say "Fetching, nothing to review yet" with the progress card.
+
+## P44 Footage fetch from Drive fails with a misleading message (owner, 2026-11-30)
+- Evidence: owner got "The link opened a web page, not a video. Make the file viewable by anyone with the link." for `Havasu V4.mp4` (946 MB). Checked read-only with curl: the file IS public. A plain GET of `drive.usercontent.google.com/download?id=...&confirm=t` returns an HTML page titled **"Google Drive - Quota exceeded"** (2 KB): Google limits downloads of a popular public file for 24 h. A **Range request for the first bytes returns the real video (206, video/mp4)**, so ranged chunk downloads may still work (not tested for the whole file).
+- Problems: (1) the message blames the sharing setting, the real cause is Drive's quota, so the owner would change the wrong thing; (2) the fetch gives up on the first HTML page instead of trying ranged chunks or a retry later; (3) there is no fallback: another route is the owner's browser (signed in, "Make a copy" into his own Drive, then download), or opening the file in his Chrome.
+- Not fixed (notes only). Message text is in `backend/clipping/sources.py:197`.
