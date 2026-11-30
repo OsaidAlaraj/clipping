@@ -17,7 +17,8 @@ const data = (...items: ProgressItem[]): ProgressData => ({ items, active: items
 const home = () => ({
   stories: [], today: { hours_logged: 0, hours_cap: 5, clips_accepted: 0, posts_done: 0, posts_due: 0 },
   net_per_hour: { this_week: { with_pending_per_hour: null, paid_usd: 0, hours: 0 }, month_to_date: { with_pending_per_hour: null, paid_usd: "0", hours: 0 }, confidence: "low" },
-  attention: [], campaigns: [], kill_switch: { active: false },
+  attention: [], kill_switch: { active: false },
+  campaigns: [{ id: "c1", name: "Founders Table", status: "approved", status_reason: null, marketplace: "Content Rewards", niche: null, rate_per_1k: 1, fee_known: true, est_net_rate_per_1k: 1, budget_left_pct: 50, hours_to_deadline: null, compliance_status: "pass", platforms: [], clips_ready: 0, unclear_fields: [] }],
 });
 const polls = (mock: ReturnType<typeof mockApi>) => mock.calls.filter((c) => c.path === "/api/progress").length;
 
@@ -176,43 +177,39 @@ describe("polling", () => {
 });
 
 describe("Home", () => {
-  it("puts the progress cards on Home, and a tap on a ready one goes to Review for that campaign", async () => {
+  it("shows one status per campaign from the progress items, and still shows Home when the progress request fails", async () => {
     mockApi({
       "GET /api/home": home(),
-      "GET /api/progress": data(item({ id: "r", state: "ready", stage: "ready", clips_done: 2, clips_planned: 2, eta_s: null }),
-        item({ id: "t", name: "Practice · Second", stage: "clips", clips_done: 1, clips_planned: 3 })),
+      "GET /api/progress": data(item({ id: "t", campaign_id: "c1", is_practice: false, stage: "clips", clips_done: 1, clips_planned: 3 })),
     });
     render(<Home />);
-    await screen.findByText("Ready — 2 clips");
-    expect(screen.getByText("1 of 3 clips")).toBeTruthy();
-    expect(screen.getAllByTestId("progress-card")[0].getAttribute("href")).toBe("/review?campaign=c1");
+    await screen.findByText("1 of 3 clips");
+    expect(screen.getByText("Making clips")).toBeTruthy();
   });
 
   it("still shows Home when the progress request fails", async () => {
     mockApi({ "GET /api/home": home() });   // no /api/progress route: the mock answers 404
     render(<Home />);
-    await screen.findByText("Net pay per hour");
-    expect(screen.queryByTestId("progress-section")).toBeNull();
+    expect(await screen.findByTestId("primary-action")).toBeTruthy();
   });
 });
 
 describe("Home primary action", () => {
   it("offers one main action: review when clips are ready", async () => {
-    mockApi({ "GET /api/home": { ...home(), today: { ...home().today, to_review: 4 } }, "GET /api/progress": data() });
+    mockApi({ "GET /api/home": { ...home(), campaigns: [{ ...home().campaigns[0], clips_ready: 4 }] }, "GET /api/progress": data() });
     render(<Home />);
     const card = await screen.findByTestId("primary-action");
     expect(within(card).getByRole("link", { name: "Review 4 clips" }).getAttribute("href")).toBe("/review");
   });
 
   it("says post when only accepted clips are waiting", async () => {
-    mockApi({ "GET /api/home": { ...home(), today: { ...home().today, to_review: 0, posts_due: 2 } }, "GET /api/progress": data() });
-    const first = render(<Home />);
-    expect(within(await screen.findByTestId("primary-action")).getByRole("link", { name: "Post 2 clips" }).getAttribute("href")).toBe("/queue");
-    first.unmount();
+    mockApi({ "GET /api/home": { ...home(), campaigns: [{ ...home().campaigns[0], clips_ready: 0 }], today: { ...home().today, to_review: 0, posts_due: 2 } }, "GET /api/progress": data() });
+    render(<Home />);
+    expect(within(await screen.findByTestId("primary-action")).getByRole("link", { name: "Post 2 clips" }).getAttribute("href")).toBe("/review?view=accepted");
   });
 
   it("says find a campaign when there is nothing yet", async () => {
-    mockApi({ "GET /api/home": { ...home(), today: { ...home().today, to_review: 0 } }, "GET /api/progress": data() });
+    mockApi({ "GET /api/home": { ...home(), campaigns: [], today: { ...home().today, to_review: 0 } }, "GET /api/progress": data() });
     render(<Home />);
     expect(within(await screen.findByTestId("primary-action")).getByRole("link", { name: "Find a campaign" }).getAttribute("href")).toBe("/explore");
   });

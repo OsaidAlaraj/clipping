@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -26,7 +26,7 @@ const spec = (): Spec => ({
   ],
 });
 
-function Harness({ onConfirm = () => {}, onPasteLink = () => {}, lang = "en" as Lang, initial = spec() }) {
+function Harness({ onConfirm = () => {}, onPasteLink = (_u: string, _t: string) => {}, lang = "en" as Lang, initial = spec() }) {
   const [s, setS] = useState(initial);
   return <BriefReview spec={s} onChange={setS} onPasteLink={onPasteLink} onConfirm={onConfirm} lang={lang} linksKept={2} />;
 }
@@ -59,57 +59,111 @@ describe("pure helpers", () => {
   });
 });
 
-describe("the review screen", () => {
-  it("shows layers with each item's source quote and keeps the confirm button disabled until the red item is answered", () => {
+describe("the review form", () => {
+  const field = (key: string) => screen.getAllByTestId("field").find((f) => f.getAttribute("data-key") === key)!;
+
+  it("is a tabbed form: Campaign, Montage, Notes for the model, Advanced", () => {
+    render(<Harness />);
+    expect(screen.getByText("What I understood")).toBeTruthy();
+    expect(screen.getAllByRole("tab").map((t) => t.getAttribute("aria-label") ?? t.textContent)).toEqual(["Campaign", "Montage", "Notes for the model", "Advanced"]);
+    expect(screen.getByText("2 links kept", { exact: false })).toBeTruthy();
+  });
+
+  it("gives every field an explicit state and says an unclear one in plain words", () => {
+    render(<Harness />);
+    const model = field("payout.model");
+    expect(model.getAttribute("data-state")).toBe("not_stated");
+    expect(model.textContent).toContain("The brief does not say anything about model");
+    expect(model.textContent).not.toMatch(/never marked as passing/i);
+    expect(within(model).getByText("Not stated")).toBeTruthy();
+    expect(within(model).getByText("Does not apply")).toBeTruthy();
+  });
+
+  it("small sets are chips: picking a payout model saves it and shows Saved; the create button is never blocked by a missing field", async () => {
     const onConfirm = vi.fn();
     render(<Harness onConfirm={onConfirm} />);
-    expect(screen.getByText("What I understood")).toBeTruthy();
-    expect(screen.getByText("quote for a")).toBeTruthy();
-    expect(screen.getByText("Needs your answer")).toBeTruthy();
-    expect(screen.getByText("2 links kept", { exact: false })).toBeTruthy();
-    const confirm = screen.getByRole("button", { name: "Answer the red items first" }) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Model: Your answer"), { target: { value: "cpm" } });
-    fireEvent.click(screen.getAllByRole("button", { name: "Done" })[0]);
-    const ready = screen.getByRole("button", { name: "Create the campaign" }) as HTMLButtonElement;
-    expect(ready.disabled).toBe(false);
-    fireEvent.click(ready);
+    fireEvent.click(within(field("payout.model")).getByText("Value"));
+    fireEvent.click(await within(field("payout.model")).findByText("Per 1,000 views"));
+    await waitFor(() => expect(field("payout.model").getAttribute("data-state")).toBe("value"));
+    expect(screen.getByText("Saved")).toBeTruthy();
+    const confirm = screen.getByRole("button", { name: "Create the campaign" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(false);
+    fireEvent.click(confirm);
     expect(onConfirm).toHaveBeenCalledOnce();
   });
 
-  it("lets the owner mark a red item not applicable", () => {
+  it("does not apply is one tap, and Ignore differs from Delete", async () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole("button", { name: "Not applicable" }));
-    expect((screen.getByRole("button", { name: "Create the campaign" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(within(field("payout.model")).getByText("Does not apply"));
+    await waitFor(() => expect(field("payout.model").getAttribute("data-state")).toBe("not_applicable"));
+    fireEvent.click(within(field("payout.model")).getByRole("button", { name: /Options for/ }));
+    expect(await screen.findByText("Stays visible, not used")).toBeTruthy();
+    expect(screen.getByText("Removes it for good")).toBeTruthy();
+    fireEvent.click(screen.getByText("Ignore"));
+    await waitFor(() => expect(within(field("payout.model")).getByText("Ignored")).toBeTruthy());
   });
 
-  it("edits an item inline and shows the conflict side by side", () => {
+  it("shows the two readings of a conflict side by side and uses the chosen one", async () => {
     render(<Harness />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
-    fireEvent.change(screen.getByLabelText("min_s"), { target: { value: "12" } });
-    fireEvent.click(screen.getAllByRole("button", { name: "Done" }).at(-1)!);
-    expect(screen.getByText("12")).toBeTruthy();
     expect(screen.getByText("Read by rules")).toBeTruthy();
     expect(screen.getByText("Read by AI")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Use this" })[1]);
-    expect(screen.queryByText("Read by AI")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Read by AI")).toBeNull());
   });
 
-  it("asks for the text of a link that needs a sign-in and hands it up", () => {
+  it("clip length is a range: preset chips plus a slider", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("tab", { name: "Montage" }));
+    expect(screen.getByText("45–60 s")).toBeTruthy();
+    expect(screen.getByText("15–30 s")).toBeTruthy();
+    expect(screen.getAllByRole("slider").length).toBe(2);
+  });
+
+  it("notes for the model: a new note is added to the brief as editing guidance", async () => {
+    let latest: Spec | null = null;
+    function Probe() {
+      const [s, setS] = useState(spec());
+      latest = s;
+      return <BriefReview spec={s} onChange={setS} onPasteLink={() => {}} onConfirm={() => {}} lang="en" />;
+    }
+    render(<Probe />);
+    fireEvent.click(screen.getByRole("tab", { name: "Notes for the model" }));
+    fireEvent.change(await screen.findByLabelText("New note"), { target: { value: "Fast cuts, start on the strongest sentence" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    await waitFor(() => expect((latest as Spec | null)!.items.some((i) => i.key === "edit_style.guidance" && i.value === "Fast cuts, start on the strongest sentence")).toBe(true));
+  });
+
+  it("after the campaign exists every change goes to the server through onAction", async () => {
+    const onAction = vi.fn(async () => {});
+    render(<BriefReview spec={spec()} onChange={() => {}} onPasteLink={() => {}} onAction={onAction} hideConfirm lang="en" />);
+    fireEvent.click(within(field("payout.model")).getByText("Does not apply"));
+    await waitFor(() => expect(onAction).toHaveBeenCalledWith("not_applicable", expect.objectContaining({ key: "payout.model" }), undefined));
+  });
+
+  it("a ban removed is still a ban: the form says so instead of allowing it", async () => {
+    render(<Harness initial={{ ...spec(), items: [...spec().items, item("z", "content.forbidden", "purchased views")] }} />);
+    fireEvent.click(within(field("content.forbidden")).getByText("Does not apply"));
+    expect(await within(field("content.forbidden")).findByText(/ban stays enforced/)).toBeTruthy();
+  });
+
+  it("asks for the text of a page that needs a sign-in, and never asks a paste for an icon or a profile", () => {
     const onPasteLink = vi.fn();
-    render(<Harness onPasteLink={onPasteLink} />);
-    expect(screen.getByText("Needs a paste")).toBeTruthy();
+    const s = spec();
+    s.links.push({ url: "https://x.com/icon.svg", text: "icon", kind: "other", fetch: { status: "needs_paste", note: "Needs a paste" } });
+    render(<Harness onPasteLink={onPasteLink} initial={s} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Advanced" }));
+    expect(screen.getAllByText("Needs your help")).toHaveLength(1);
     fireEvent.change(screen.getByLabelText(/Paste its text here https:\/\/www.notion.so\/guide/), { target: { value: "The logo must be visible." } });
     fireEvent.click(screen.getByRole("button", { name: "Add the text" }));
     expect(onPasteLink).toHaveBeenCalledWith("https://www.notion.so/guide", "The logo must be visible.");
+    expect(screen.queryByText("https://x.com/icon.svg")).toBeNull();
   });
 
   it("renders in Arabic, right to left", () => {
     render(<Harness lang="ar" />);
     expect(screen.getByText("ما فهمته")).toBeTruthy();
     expect(screen.getByLabelText("ما فهمته").getAttribute("dir")).toBe("rtl");
-    expect(screen.getByText("بحاجة لإجابتك")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "أجب عن البنود الحمراء أولاً" })).toBeTruthy();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toContain("الحملة");
   });
 });
 

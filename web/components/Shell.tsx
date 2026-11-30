@@ -6,20 +6,21 @@ import { useEffect, useState } from "react";
 
 import { flushOutbox, OUTBOX_EVENT, readOutbox } from "@/lib/api";
 import { hydrateCache, prefetch, useData } from "@/lib/data";
-import { LangProvider, useLang } from "@/lib/i18n";
-import { AddProvider, useAdd } from "./Add";
+import { useLang } from "@/lib/i18n";
+import { AddProvider } from "./Add";
+import Providers from "./Providers";
 import ToastHost from "./ToastHost";
 import { noteNavigation } from "./ui";
 
 /** The ClipMind mark and name. On the dark side menu the square is lime; on light pages it is near-black. */
 export function Logo({ size = 28, onDark = false }: { size?: number; onDark?: boolean }) {
-  const [bg, fg] = onDark ? ["#CCF24A", "#0E0E10"] : ["#0E0E10", "#CCF24A"];
+  const [bg, fg] = onDark ? ["var(--mantine-color-lime-3)", "var(--mantine-color-dark-9)"] : ["var(--mantine-color-dark-9)", "var(--mantine-color-lime-3)"];
   return (
     <span className="logo">
       <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
-        <rect width="100" height="100" rx="22" fill={bg} />
-        <path d="M65.56 34.44A22 22 0 1 0 65.56 65.56" fill="none" stroke={fg} strokeWidth="11" strokeLinecap="round" />
-        <circle cx="78" cy="50" r="5.5" fill={fg} />
+        <rect width="100" height="100" rx="22" style={{ fill: bg }} />
+        <path d="M65.56 34.44A22 22 0 1 0 65.56 65.56" fill="none" style={{ stroke: fg }} strokeWidth="11" strokeLinecap="round" />
+        <circle cx="78" cy="50" r="5.5" style={{ fill: fg }} />
       </svg>
       <span>ClipMind</span>
     </span>
@@ -28,6 +29,7 @@ export function Logo({ size = 28, onDark = false }: { size?: number; onDark?: bo
 
 export const Icon = {
   home: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z" /></svg>,
+  flag: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>,
   explore: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>,
   plus: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>,
   feed: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3" /><path d="M10.5 9.5l4 2.5-4 2.5z" /></svg>,
@@ -45,21 +47,22 @@ export const Icon = {
   later: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z" /></svg>,
 };
 
-/** The five places, identical on phone and desktop (decision, 2026-11-17). */
+/** The five places, identical on phone and desktop. Add is not a place: it is a button on Discover, My campaigns and Home (owner page structure, 2026-11-30). */
 export const PLACES = [
-  { href: "/", key: "home", icon: Icon.home, match: (p: string) => p === "/" || p.startsWith("/campaign") },
-  { href: "/explore", key: "explore", icon: Icon.explore, match: (p: string) => p.startsWith("/explore") },
-  { href: "/new", key: "create", icon: Icon.plus, match: (p: string) => p.startsWith("/new") },
-  { href: "/review", key: "review", icon: Icon.feed, match: (p: string) => p.startsWith("/review") || p.startsWith("/feed") },
-  { href: "/profile", key: "profile", icon: Icon.profile, match: (p: string) => ["/profile", "/queue", "/library", "/ledger", "/settings", "/review-later", "/transcript"].some((r) => p.startsWith(r)) },
+  { href: "/", key: "home", icon: Icon.home, match: (p: string) => p === "/" },
+  { href: "/explore", key: "explore", icon: Icon.explore, match: (p: string) => p.startsWith("/explore") || p.startsWith("/listing") },
+  { href: "/campaigns", key: "myCampaigns", icon: Icon.flag, match: (p: string) => ["/campaigns", "/campaign", "/new", "/transcript"].some((r) => p.startsWith(r)) },
+  { href: "/review", key: "videos", icon: Icon.feed, match: (p: string) => p.startsWith("/review") || p.startsWith("/feed") },
+  { href: "/profile", key: "profile", icon: Icon.profile, match: (p: string) => ["/profile", "/ledger", "/settings", "/alerts"].some((r) => p.startsWith(r)) },
 ] as const;
 
 /** The data each place opens with. Warmed when a finger or pointer reaches the tab, so the screen is ready by the time it opens. */
 const PLACE_DATA: Record<string, string[]> = {
   "/": ["/api/home"],
   "/explore": ["/api/listings?sort=rank", "/api/me"],
+  "/campaigns": ["/api/home"],
   "/review": ["/api/feed"],
-  "/profile": ["/api/queue"],
+  "/profile": ["/api/me"],
 };
 const warm = (href: string) => (PLACE_DATA[href] ?? []).forEach(prefetch);
 const warmProps = (href: string) => ({ onPointerEnter: () => warm(href), onPointerDown: () => warm(href), onFocus: () => warm(href) });
@@ -68,35 +71,24 @@ function Navigation({ toReview }: { toReview: number }) {
   const path = usePathname() ?? "/";
   const { t } = useLang();
   const items = PLACES.map((place) => ({ ...place, label: t(place.key as any), active: place.match(path) }));
-  const add = useAdd();
-  // The middle button opens the Add sheet over whatever screen you are on (a campaign page preselects that campaign). The link still works as /new without scripts.
-  const openAdd = (event: React.MouseEvent) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-    event.preventDefault();
-    const id = path.startsWith("/campaign") ? new URLSearchParams(window.location.search).get("id") : null;
-    add.open(id ? { kind: "video", campaignId: id } : {});
-  };
-  const onClick = (key: string) => (key === "create" ? openAdd : undefined);
   return (
     <>
       <nav className="nav" aria-label="Main">
         {items.map((item) => (
-          <Link key={item.href} href={item.href} className={item.key === "create" ? "create" : undefined} onClick={onClick(item.key)} {...warmProps(item.href)}
-            aria-current={item.active ? "page" : undefined} aria-label={item.label}>
+          <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined} aria-label={item.label} {...warmProps(item.href)}>
             {item.icon}
-            {item.key === "review" && toReview > 0 && !item.active && <span className="count" aria-label={`${toReview} waiting`}>{toReview}</span>}
+            {item.key === "videos" && toReview > 0 && !item.active && <span className="count" aria-label={`${toReview} waiting`}>{toReview}</span>}
           </Link>
         ))}
       </nav>
       <nav className="side" aria-label="Main">
         <Link href="/" className="wordmark" aria-label="ClipMind"><Logo onDark /></Link>
-        {items.filter((item) => item.key !== "create").map((item) => (
+        {items.map((item) => (
           <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined} {...warmProps(item.href)}>
             {item.icon}<span>{item.label}</span>
-            {item.key === "review" && toReview > 0 && <span className="count" aria-label={`${toReview} waiting`}>{toReview}</span>}
+            {item.key === "videos" && toReview > 0 && <span className="count" aria-label={`${toReview} waiting`}>{toReview}</span>}
           </Link>
         ))}
-        <Link href="/new" className="create" onClick={openAdd} aria-current={path.startsWith("/new") ? "page" : undefined}>{Icon.plus}<span>{t("create")}</span></Link>
       </nav>
     </>
   );
@@ -168,7 +160,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { prefetch("/api/counts"); setPending(readOutbox().length); noteNavigation(path); }, [path]);
 
   return (
-    <LangProvider>
+    <Providers>
      <AddProvider>
       <div className="shell">
         <Navigation toReview={counts.to_review} />
@@ -186,6 +178,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       {!offline && pending === 0 && justSaved && <div className="sync-pill ok" role="status">All saved</div>}
       <ToastHost />
      </AddProvider>
-    </LangProvider>
+    </Providers>
   );
 }

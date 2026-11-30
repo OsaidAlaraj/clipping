@@ -1,5 +1,7 @@
 "use client";
 
+import { Button, Group, NativeSelect, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
+import { IconChevronRight } from "@tabler/icons-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -314,7 +316,7 @@ function AccountCard({ account, onSaved }: { account: Account; onSaved: () => vo
 }
 
 export function Profile() {
-  const { t, tr } = useLang();
+  const { t, tr, rtl } = useLang();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [form, setForm] = useState({ platform: "tiktok", handle: "", niche: "podcast", language: "" });
@@ -347,20 +349,21 @@ export function Profile() {
       <PageHead title={t("profile")} />
       {!net && <i className="sk" style={{ height: 112, borderRadius: 18 }} aria-hidden="true" />}
       {net && (
-        <Link className="group" href="/ledger" aria-label={tr("Your numbers", "أرقامك")} style={{ textDecoration: "none", color: "inherit" }}>
-          <div className="item" style={{ display: "grid", gap: 2 }}>
-            <span className="eyebrow">{tr("Net per hour this week", "صافي الساعة هذا الأسبوع")}</span>
-            <span className="money xl">{net.this_week.with_pending_per_hour === null ? "—" : money(net.this_week.with_pending_per_hour)}</span>
-            <span className="small muted">{tr("Paid this month", "المدفوع هذا الشهر")} {money(net.month_to_date.paid_usd)} · {tr("Confidence", "الثقة")}: {net.confidence}</span>
-          </div>
-        </Link>
+        <UnstyledButton component={Link} href="/ledger" className="row-card" aria-label={tr("Your numbers", "أرقامك")}>
+          <Stack gap={2}>
+            <Text size="xs" c="dimmed" tt="uppercase" style={{ letterSpacing: "0.06em" }}>{tr("Net per hour this week", "صافي الساعة هذا الأسبوع")}</Text>
+            <Text fz="1.9rem" fw={700} style={{ fontVariantNumeric: "tabular-nums" }}>{net.this_week.with_pending_per_hour === null ? "—" : money(net.this_week.with_pending_per_hour)}</Text>
+            <Text size="sm" c="dimmed">{tr("Paid this month", "المدفوع هذا الشهر")} {money(net.month_to_date.paid_usd)}{net.confidence && net.confidence !== "low" ? ` · ${tr("Confidence", "الثقة")}: ${net.confidence}` : ""}</Text>
+          </Stack>
+        </UnstyledButton>
       )}
-      <nav className="group" aria-label={tr("Your places", "أماكنك")}>
-        {([["/library", tr("Accepted clips", "المقاطع المقبولة")], ["/queue", tr("Posting queue", "قائمة النشر")], ["/review-later", t("reviewLater")],
-          ["/ledger", t("ledger")], ["/alerts", t("alerts")], ["/settings", t("settings")]] as const).map(([href, label]) => (
-          <Link key={href} className="item" href={href}><span className="grow title">{label}</span><span className="go flip">{UiIcon.chev}</span></Link>
+      <Stack gap="sm" component="nav" aria-label={tr("Your places", "أماكنك")}>
+        {([["/ledger", t("ledger")], ["/alerts", t("alerts")], ["/settings", t("settings")]] as const).map(([href, label]) => (
+          <UnstyledButton key={href} component={Link} href={href} className="row-card">
+            <Group justify="space-between" wrap="nowrap"><Text fw={600}>{label}</Text><IconChevronRight size={18} style={{ transform: rtl ? "scaleX(-1)" : undefined }} aria-hidden /></Group>
+          </UnstyledButton>
         ))}
-      </nav>
+      </Stack>
       <Connections />
       {!loaded && <i className="sk" style={{ height: 260, borderRadius: 18 }} aria-hidden="true" />}
       <section className="stack" aria-label="Your accounts" hidden={!loaded}>
@@ -374,26 +377,18 @@ export function Profile() {
         ))}
         <div className="card stack">
           <strong>{tr("Add an account", "أضف حساباً")}</strong>
-          <div className="row wrap">
-            <div className="field grow"><label htmlFor="a-platform">Platform</label>
-              <select id="a-platform" className="input" value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })}>
-                {["tiktok", "instagram_reels", "youtube_shorts"].map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}
-              </select></div>
-            <div className="field grow"><label htmlFor="a-niche">Niche</label>
-              <select id="a-niche" className="input" value={form.niche} onChange={(e) => setForm({ ...form, niche: e.target.value })}>
-                {(categories.length ? categories : ["podcast"]).map((c) => <option key={c} value={c}>{c.replace("_", " ")}</option>)}
-              </select></div>
-            <div className="field grow"><label htmlFor="a-lang">Posts in</label>
-              <select id="a-lang" className="input" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
-                <option value="">Not set</option>
-                {Object.entries(LANGUAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select></div>
-            <div className="field grow"><label htmlFor="a-handle">Handle</label>
-              <input id="a-handle" className="input" placeholder="@yourhandle" value={form.handle} onChange={(e) => setForm({ ...form, handle: e.target.value })} /></div>
-          </div>
-          <p className="small muted">Before adding: switch the account to a professional (Creator or Business) account so the paid-partnership label is available, and link it to the marketplace.</p>
-          {error && <p className="error" role="alert">{error}</p>}
-          <button className="btn primary" disabled={!form.handle.trim()} onClick={add}>Add account</button>
+          <Group grow align="flex-end" wrap="wrap">
+            <NativeSelect id="a-platform" label="Platform" value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })}
+              data={["tiktok", "instagram_reels", "youtube_shorts"].map((p) => ({ value: p, label: PLATFORM_LABEL[p] }))} />
+            <NativeSelect id="a-niche" label="Niche" value={form.niche} onChange={(e) => setForm({ ...form, niche: e.target.value })}
+              data={(categories.length ? categories : ["podcast"]).map((c) => ({ value: c, label: c.replace("_", " ") }))} />
+            <NativeSelect id="a-lang" label="Posts in" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}
+              data={[{ value: "", label: "Not set" }, ...Object.entries(LANGUAGES).map(([k, v]) => ({ value: k, label: v as string }))]} />
+            <TextInput id="a-handle" label="Handle" placeholder="@yourhandle" value={form.handle} onChange={(e) => setForm({ ...form, handle: e.target.value })} />
+          </Group>
+          <Text size="sm" c="dimmed">Before adding: switch the account to a professional (Creator or Business) account so the paid-partnership label is available, and link it to the marketplace.</Text>
+          {error && <Text c="red" role="alert">{error}</Text>}
+          <Button disabled={!form.handle.trim()} onClick={add}>Add account</Button>
         </div>
       </section>
     </div>

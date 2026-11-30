@@ -8,7 +8,7 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: any) => <a 
 import Feed from "@/components/Feed";
 import { clearCache } from "@/lib/data";
 import { LangProvider } from "@/lib/i18n";
-import { clip, feedRoutes, mockApi } from "./helpers";
+import { clip, feedRoutes, menu, mockApi } from "./helpers";
 
 const moment = (id: string, extra: object = {}) => ({
   id, source_id: "s1", campaign_id: "camp-1", campaign_name: "Founders Table", start_s: 75, end_s: 118, score: 0.31,
@@ -20,7 +20,7 @@ describe("Filtered moments in Review", () => {
     mockApi(feedRoutes([clip("c1")], { "GET /api/feed": { clips: [clip("c1")], kill_switch: false, undo_window_s: 10, session_length_min: 25, pay_per_clip_display: "summary",
       filtered: [moment("m1"), moment("m2", { layer: 1, reason: "It mentions \"crypto\", which the brief says to avoid." })] } }));
     render(<LangProvider initial="en"><Feed /></LangProvider>);
-    fireEvent.click(await screen.findByRole("button", { name: "Filtered 2" }));
+    await menu(/Filtered 2/);
     const rows = await screen.findAllByTestId("filtered-moment");
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain("1:15–1:58");
@@ -35,7 +35,7 @@ describe("Filtered moments in Review", () => {
       "POST /api/candidates/m1/rescue": { id: "m1", status: "new" },
     }));
     render(<LangProvider initial="en"><Feed /></LangProvider>);
-    fireEvent.click(await screen.findByRole("button", { name: "Filtered 1" }));
+    await menu(/Filtered 1/);
     fireEvent.click(await screen.findByRole("button", { name: "Rescue" }));
     expect(screen.queryAllByTestId("filtered-moment")).toHaveLength(0);          // gone before the server answers
     await screen.findByText(/Rescued\. It joins the feed/);
@@ -48,7 +48,7 @@ describe("Filtered moments in Review", () => {
       "POST /api/candidates/m1/rescue": { __status: 400, body: { error: "That moment is not set aside.", code: "not_filtered" } },
     }));
     render(<LangProvider initial="en"><Feed /></LangProvider>);
-    fireEvent.click(await screen.findByRole("button", { name: "Filtered 1" }));
+    await menu(/Filtered 1/);
     fireEvent.click(await screen.findByRole("button", { name: "Rescue" }));
     await screen.findByText("That moment is not set aside.");
     await waitFor(() => expect(screen.getAllByTestId("filtered-moment")).toHaveLength(1));
@@ -58,7 +58,7 @@ describe("Filtered moments in Review", () => {
     mockApi(feedRoutes([], { "GET /api/feed": { clips: [], kill_switch: false, undo_window_s: 10, session_length_min: 25, pay_per_clip_display: "summary", filtered: [moment("m1")] } }));
     const view = render(<LangProvider initial="en"><Feed /></LangProvider>);
     await screen.findByText("Nothing to review");
-    expect(screen.getByRole("button", { name: "Filtered 1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filtered 1" })).toBeTruthy();   // an empty feed has no menu, so its button is on the screen
     view.unmount();
     clearCache();
     mockApi(feedRoutes([clip("c1")]));
@@ -70,7 +70,7 @@ describe("Filtered moments in Review", () => {
   it("uses the Arabic labels", async () => {
     mockApi(feedRoutes([clip("c1")], { "GET /api/feed": { clips: [clip("c1")], kill_switch: false, undo_window_s: 10, session_length_min: 25, pay_per_clip_display: "summary", filtered: [moment("m1")] } }));
     render(<LangProvider initial="ar"><Feed /></LangProvider>);
-    fireEvent.click(await screen.findByRole("button", { name: "المستبعدة 1" }));
+    await menu(/المستبعدة 1/);
     expect(await screen.findByRole("button", { name: "إنقاذ" })).toBeTruthy();
   });
 });

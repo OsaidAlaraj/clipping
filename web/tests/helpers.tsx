@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
 import type { Clip } from "@/lib/api";
@@ -63,4 +63,13 @@ export function feedRoutes(clips: Clip[], overrides: Record<string, any> = {}, c
     "POST /api/reviews/undo": { id: "undo-1", decision: "undo" },
     ...overrides,
   };
+}
+
+/** The id of the clip on screen (the card carries it so a test never depends on text that sits behind the three dots). */
+export const shownClip = () => document.querySelector('[data-testid="clip-card"]')?.getAttribute("data-clip") ?? null;
+
+/** Open the three-dots menu and pick an item (everything but the clip and accept / reject is behind it). */
+export async function menu(name: string | RegExp) {
+  fireEvent.click(await screen.findByRole("button", { name: /More about this clip|المزيد عن هذا المقطع/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
 }

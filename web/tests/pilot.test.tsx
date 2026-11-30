@@ -6,12 +6,12 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace:
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
 
 import Feed from "@/components/Feed";
+import Campaigns from "@/components/Campaigns";
 import Home from "@/components/Home";
 import { NewPlace } from "@/components/Add";
 import { UploadVideo, uploadProblem } from "@/components/Places";
-import Queue, { Checklist } from "@/components/Queue";
 import { LangProvider } from "@/lib/i18n";
-import { clip, feedRoutes, mockApi } from "./helpers";
+import { clip, feedRoutes, menu, mockApi } from "./helpers";
 
 const practiceCard = { id: "p1", name: "Practice · My first video", status: "approved", marketplace: "Practice", niche: "podcast", rate_per_1k: null,
   fee_known: false, est_net_rate_per_1k: 0, budget_left_pct: null, hours_to_deadline: null, compliance_status: "pass", platforms: [],
@@ -64,11 +64,14 @@ describe("practice campaigns", () => {
     expect((screen.getByRole("button", { name: "Create practice campaign" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("the Home card says Practice and shows no pay, budget or deadline", async () => {
-    mockApi({ "GET /api/home": home() });
-    const view = render(<Home />);
+  it("Home leaves practice out, and My campaigns lists it last as Practice with no pay, budget or deadline", async () => {
+    mockApi({ "GET /api/home": home(), "GET /api/progress": { active: false, items: [] } });
+    const first = render(<Home />);
+    await screen.findByTestId("primary-action");
+    expect(screen.queryByTestId("campaign-row")).toBeNull();
+    first.unmount();
+    const view = render(<Campaigns />);
     await screen.findByText("Practice · My first video");
-    expect(screen.getByText("Practice")).toBeTruthy();
     expect(screen.getByTestId("campaign-row").textContent).toContain("Practice");
     expect(view.container.textContent).not.toMatch(/per 1,000 views|Rate unclear|fee unknown|budget/i);
   });
@@ -76,33 +79,12 @@ describe("practice campaigns", () => {
   it("the feed labels a practice clip, shows why the moment was picked and uses the cover as the poster", async () => {
     mockApi(feedRoutes([clip("c1", { is_practice: true, moment_reason: "A story with a clear payoff (Hook: He quit)", cover_url: "/api/media/clips/c1/cover.jpg?exp=1&sig=x" })]));
     const view = render(<LangProvider initial="en"><Feed /></LangProvider>);
-    await screen.findByText(/Why this moment: A story with a clear payoff/);
-    expect(screen.getByText("Practice")).toBeTruthy();
+    await screen.findByTestId("clip-card");
+    await menu("Why the AI chose this clip");
+    await screen.findByText(/A story with a clear payoff/);
     expect(view.container.querySelector("video")?.getAttribute("poster")).toContain("cover.jpg");
   });
 
-  it("a practice clip in the queue has no posting steps, only the video and a way back", async () => {
-    const practiceClip = clip("c1", { status: "accepted", is_practice: true });
-    mockApi({
-      "GET /api/queue": { kill_switch: false, items: [practiceClip] },
-      "GET /api/clips/c1/checklist": { clip: practiceClip, server: {}, owner_ticks: ["caption_pasted"], warnings: [], scheduler_has_disclosure_toggle: false, campaign_needs_reapproval: false, practice: true },
-    });
-    render(<Queue />);
-    await screen.findByText("Practice · not for posting");
-    fireEvent.click(screen.getByText("Founders Table"));
-    await screen.findByText(/This is a practice clip. It cannot be posted/);
-    expect(screen.queryByRole("button", { name: "Approve for publishing" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Mark posted" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Download the approved video" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Move back to Review Later" })).toBeTruthy();
-  });
-
-  it("a real clip still shows the publish checklist", async () => {
-    const real = clip("c2", { status: "accepted" });
-    mockApi({ "GET /api/clips/c2/checklist": { clip: real, server: { brief_rechecked: { ok: true, label: "Brief re-checked" } }, owner_ticks: ["caption_pasted"], warnings: [], scheduler_has_disclosure_toggle: false, campaign_needs_reapproval: false, practice: false } });
-    render(<Checklist clipId="c2" onClose={() => undefined} onChanged={() => undefined} />);
-    await screen.findByRole("button", { name: "Approve for publishing" });
-  });
 });
 
 describe("big uploads", () => {

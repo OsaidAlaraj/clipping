@@ -37,3 +37,12 @@ if (!(window as any).PointerEvent) {
   }
   (window as any).PointerEvent = PointerEventPolyfill;
 }
+
+// Mantine measures with ResizeObserver and scrolls options into view; jsdom has neither.
+if (!(window as any).ResizeObserver) {
+  (window as any).ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+}
+if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => undefined;
+
+// Mantine's autosizing text areas listen to font loading; jsdom has no document.fonts.
+if (!(document as any).fonts) Object.defineProperty(document, "fonts", { configurable: true, value: { addEventListener() {}, removeEventListener() {}, ready: Promise.resolve() } });

@@ -6,7 +6,7 @@ import Feed from "@/components/Feed";
 import { postBarLines } from "@/components/PostBar";
 import type { SwipeResult } from "@/lib/api";
 import { LangProvider } from "@/lib/i18n";
-import { clip, feedRoutes, mockApi, swipe } from "./helpers";
+import { clip, feedRoutes, menu, mockApi, swipe } from "./helpers";
 
 const TARGETS = [
   { platform: "tiktok", label: "TikTok", handle: "own_tt", manual: false },
@@ -35,7 +35,8 @@ const right = (card: Element) => swipe(card, [100, 300], [260, 300]);
 describe("swipe right: accept and confirm to post (decision 31)", () => {
   it("shows where a swipe would post on the card, before the swipe", async () => {
     await open([withTargets("c1"), withTargets("c2")]);
-    expect(screen.getByTestId("targets").textContent).toBe("Swipe right posts to TikTok @own_tt, Instagram @own_ig");
+    await menu("Details and caption");
+    expect((await screen.findByTestId("targets")).textContent).toBe("Swipe right posts to TikTok @own_tt, Instagram @own_ig");
   });
 
   it("a swipe right calls the swipe endpoint (not the plain accept) and the bar says what was queued, with Undo", async () => {
@@ -209,7 +210,8 @@ describe("Arabic and layout", () => {
   it("shows the Arabic labels for the target line, the bar and the Undo, with the layout mirrored", async () => {
     const { card } = await open([withTargets("c1"), withTargets("c2")], { "POST /api/clips/c1/swipe": result() }, "ar");
     expect(document.documentElement.dir).toBe("rtl");
-    expect(screen.getByTestId("targets").textContent).toContain("السحب لليمين ينشر على");
+    await menu("التفاصيل والوصف");
+    expect((await screen.findByTestId("targets")).textContent).toContain("السحب لليمين ينشر على");
     right(card);
     const bar = await screen.findByTestId("post-bar");
     await waitFor(() => expect(bar.textContent).toContain("سيُنشر على"));

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import Feed from "@/components/Feed";
 import { flushOutbox, readOutbox } from "@/lib/api";
 import { LangProvider } from "@/lib/i18n";
-import { clip, feedRoutes, mockApi, swipe } from "./helpers";
+import { clip, feedRoutes, menu, mockApi, shownClip, swipe } from "./helpers";
 
 const three = () => [
   clip("c1"),
@@ -28,26 +28,40 @@ async function rejectWith(card: Element, reason: string) {
 }
 
 describe("feed card", () => {
-  it("shows campaign, account, platform, language, duration, compliance and the priority reason", async () => {
-    await open(feedRoutes(three()));
-    expect(screen.getByText("Founders Table")).toBeTruthy();
-    expect(screen.getByText("@own_tt")).toBeTruthy();
-    expect(screen.getByText("TikTok")).toBeTruthy();
-    expect(screen.getByText("English")).toBeTruthy();
-    expect(screen.getByText("13 s")).toBeTruthy();
-    expect(screen.getByText("Rules OK")).toBeTruthy();
-    expect(screen.getByText("Top-paying campaign")).toBeTruthy();
-    expect(screen.getByText("1 of 3")).toBeTruthy();
+  it("shows only the clip and accept / reject; the campaign, account, platform, language, length and the reasons are behind the three dots", async () => {
+    const { view } = await open(feedRoutes(three()));
+    expect(shownClip()).toBe("c1");
+    expect(screen.getByRole("button", { name: "Accept" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy();
     expect(screen.getByRole("progressbar")).toBeTruthy();
+    expect(screen.getByText("1 of 3")).toBeTruthy();
+    for (const hidden of ["@own_tt", "TikTok", "Top-paying campaign", "Rules OK", "Why this moment"]) expect(view.container.textContent).not.toContain(hidden);
+    await menu("Details and caption");
+    const drawer = await screen.findByRole("dialog");
+    for (const text of ["Founders Table", "@own_tt", "TikTok", "English", "13 s"]) expect(within(drawer).getByText(new RegExp(text))).toBeTruthy();
+  });
+
+  it("the three dots tell why the AI chose the clip and what it is worth", async () => {
+    await open(feedRoutes([clip("c1", { moment_reason: "A story with a clear payoff" })]));
+    await menu("Why the AI chose this clip");
+    const drawer = await screen.findByRole("dialog");
+    expect(within(drawer).getByText(/A story with a clear payoff/)).toBeTruthy();
+    expect(within(drawer).getByText("Top-paying campaign")).toBeTruthy();
+  });
+
+  it("a rule problem shows on the clip as an alert and stops nothing", async () => {
+    await open(feedRoutes([clip("c1", { compliance_status: "fail" })]));
+    expect(screen.getByRole("button", { name: "Rules check: fail" }).textContent).toMatch(/rule is broken/);
+    expect((screen.getByRole("button", { name: "Accept" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("has labelled rail buttons, starts with sound on (owner note 11), and the Mute chip turns sound off and back on", async () => {
     const { card } = await open(feedRoutes(three()));
-    for (const label of ["Accept", "Reject", "Hooks", "Edit", "Review later"]) expect(screen.getByRole("button", { name: label })).toBeTruthy();
+    for (const label of ["Accept", "Reject"]) expect(screen.getByRole("button", { name: label })).toBeTruthy();
     const video = card.querySelector("video")!;
     expect(video.muted).toBe(false);
     expect(video.hasAttribute("playsinline")).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Mute" }));
+    await menu("Mute");
     await waitFor(() => expect(card.querySelector("video")!.muted).toBe(true));
     fireEvent.click(screen.getByRole("button", { name: "Tap for sound" })); // the same chip, now offering sound
     await waitFor(() => expect(card.querySelector("video")!.muted).toBe(false));
@@ -68,7 +82,8 @@ describe("feed card", () => {
 
   it("shows pay per clip on the card only when the setting says so", async () => {
     await open(feedRoutes(three(), {}, { pay_per_clip_display: "card" }));
-    expect(screen.getByText(/\$1\.50 per 1,000 views/)).toBeTruthy();
+    await menu("Details and caption");
+    expect(await screen.findByText(/\$1\.50 per 1,000 views/)).toBeTruthy();
   });
 });
 
@@ -79,7 +94,7 @@ describe("accept and reject gestures", () => {
     await waitFor(() => expect(mock.posts("/accept")).toHaveLength(1));
     expect(mock.posts("/accept")[0].path).toBe("/api/clips/c1/accept");
     expect(mock.posts("/accept")[0].body.session_id).toBe("s1");
-    await screen.findByText("Second Show");
+    await waitFor(() => expect(shownClip()).toBe("c2"));
     expect(screen.getByText("1 of 2")).toBeTruthy();
     expect(mock.posts("/reject")).toHaveLength(0);
   });
@@ -122,7 +137,7 @@ describe("accept and reject gestures", () => {
     await waitFor(() => expect(mock.posts("/api/reviews/undo")).toHaveLength(1));
     expect(mock.posts("/api/reviews/undo")[0].body.review_id).toBe("review-1");
     await screen.findByText("1 of 3");
-    expect(screen.getByText("Founders Table")).toBeTruthy();
+    expect(shownClip()).toBe("c1");
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
@@ -134,20 +149,23 @@ describe("accept and reject gestures", () => {
     expect(screen.getByText("1 of 2")).toBeTruthy();
   });
 
-  it("review later is neither an accept nor a reject", async () => {
+  it("Save is a mark, not a decision: the clip stays in place, the mark shows on it, nothing is sent, and it can be removed", async () => {
     const { mock } = await open(feedRoutes(three()));
-    fireEvent.click(screen.getByRole("button", { name: "Review later" }));
-    await waitFor(() => expect(mock.posts("/later")).toHaveLength(1));
-    expect(mock.posts("/accept").length + mock.posts("/reject").length).toBe(0);
-    await screen.findByText("1 of 2");
+    expect(screen.queryByTestId("saved-mark")).toBeNull();
+    await menu(/Save \(keeps it here\)/);
+    expect(screen.getByTestId("saved-mark")).toBeTruthy();
+    expect(shownClip()).toBe("c1");
+    expect(screen.getByText("1 of 3")).toBeTruthy();
+    expect(mock.posts("/later").length + mock.posts("/accept").length + mock.posts("/reject").length).toBe(0);
+    await menu(/Remove the saved mark/);                                      // and it can be unmarked
+    expect(screen.queryByTestId("saved-mark")).toBeNull();
   });
 
   it("swiping up skips a clip without deciding it: the next clip shows and the skip is reported with its place", async () => {
     const { mock, card } = await open(feedRoutes(three()));
     swipe(card, [150, 400], [150, 250]);
-    await waitFor(() => expect(screen.getByText("Second Show")).toBeTruthy());
+    await waitFor(() => expect(shownClip()).toBe("c2"));
     expect(screen.getByText("1 of 3")).toBeTruthy();
-    expect(screen.getByText("Lower: needs a compliance look")).toBeTruthy();
     await waitFor(() => expect(mock.posts("/api/clips/c1/skip")).toHaveLength(1));
     expect(mock.posts("/api/clips/c1/skip")[0].body.anchor_id).toBe("c3");        // it goes back behind the last clip
     expect(mock.calls.filter((c) => /\/(accept|reject|later)$/.test(c.path))).toHaveLength(0);
@@ -171,7 +189,7 @@ describe("accept and reject gestures", () => {
 describe("hooks sheet and keyboard", () => {
   it("lists every hook and a tap picks one as a new version", async () => {
     const { mock } = await open(feedRoutes(three(), { "POST /api/clips/c1/edit": { id: "c1v2", status: "rendering" } }));
-    fireEvent.click(screen.getByRole("button", { name: "Hooks" }));
+    await menu("Hooks");
     const dialog = await screen.findByRole("dialog", { name: "Hooks" });
     expect(within(dialog).getByText("Hook for c1", { selector: ".choice span" })).toBeTruthy();
     fireEvent.click(within(dialog).getByText("Second hook for c1"));
@@ -182,7 +200,7 @@ describe("hooks sheet and keyboard", () => {
 
   it("a thumb on a hook is sent and shows at once, a second tap on the same thumb clears it", async () => {
     const { mock } = await open(feedRoutes(three(), { "POST /api/hooks/c1-h1/rating": { id: "c1-h1", rating: 1 } }));
-    fireEvent.click(screen.getByRole("button", { name: "Hooks" }));
+    await menu("Hooks");
     const dialog = await screen.findByRole("dialog", { name: "Hooks" });
     const up = within(dialog).getAllByRole("button", { name: "Good hook" })[0];
     fireEvent.click(up);
@@ -201,7 +219,7 @@ describe("hooks sheet and keyboard", () => {
         ? { __status: 502, body: { error: "Could not write new hooks right now. Try again in a moment." } }
         : { hooks: [{ id: "n1", text: "Stop doing this", hook_type: "stakes", chosen: false, rank: 3, score: 0.7 }] },
     }));
-    fireEvent.click(screen.getByRole("button", { name: "Hooks" }));
+    await menu("Hooks");
     const dialog = await screen.findByRole("dialog", { name: "Hooks" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Regenerate hooks" }));
     await within(dialog).findByText("Stop doing this");
@@ -213,7 +231,7 @@ describe("hooks sheet and keyboard", () => {
 
   it("the edit sheet changes start and length in 0.1 s steps with - and + buttons", async () => {
     const { mock } = await open(feedRoutes(three(), { "POST /api/clips/c1/edit": { id: "c1v2", status: "rendering" } }));
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await menu("Edit");
     const dialog = await screen.findByRole("dialog", { name: "Edit clip" });
     expect(within(dialog).queryByRole("textbox", { name: /Start/ })).toBeNull();
     fireEvent.pointerDown(within(dialog).getByRole("button", { name: "Start plus 0.1" }));
@@ -228,7 +246,7 @@ describe("hooks sheet and keyboard", () => {
   it("desktop shortcuts: A accepts, R opens reasons, Esc closes, arrows move, U undoes", async () => {
     const { mock } = await open(feedRoutes(three()));
     fireEvent.keyDown(window, { key: "ArrowDown" });
-    await screen.findByText("Second Show");
+    await waitFor(() => expect(shownClip()).toBe("c2"));
     fireEvent.keyDown(window, { key: "ArrowUp" });          // nothing to go back to: skipped clips come back later
     expect(screen.getByText("1 of 3")).toBeTruthy();
     fireEvent.keyDown(window, { key: "r" });
@@ -269,8 +287,8 @@ describe("session", () => {
   it("Stop here saves the position and shows the summary", async () => {
     const { mock, card } = await open(feedRoutes(three()));
     swipe(card, [150, 400], [150, 250]);
-    await screen.findByText("Second Show");
-    fireEvent.click(screen.getByRole("button", { name: "Stop here" }));
+    await waitFor(() => expect(shownClip()).toBe("c2"));
+    await menu("Stop here");
     await screen.findByRole("region", { name: "Session summary" });
     expect(mock.posts("/stop")[0].body.position).toEqual({ campaign_id: null, clip_id: "c2" });
   });

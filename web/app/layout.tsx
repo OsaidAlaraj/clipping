@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 
+import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import { IBM_Plex_Sans_Arabic, Inter, Space_Grotesk } from "next/font/google";
 
 import Shell from "@/components/Shell";
+import "@mantine/core/styles.css";
 import "./globals.css";
 import "./ui.css";
 
@@ -23,7 +25,8 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" dir="ltr" className={`${inter.variable} ${grotesk.variable} ${plex.variable}`} suppressHydrationWarning>
+    <html lang="en" dir="ltr" className={`${inter.variable} ${grotesk.variable} ${plex.variable}`} {...mantineHtmlProps}>
+      <head><ColorSchemeScript defaultColorScheme="light" localStorageKey="clipping_theme" /></head>
       {/* Browser extensions such as Grammarly add attributes to <body> before React loads; this hides only that attribute mismatch. */}
       <body suppressHydrationWarning>
         <Shell>{children}</Shell>

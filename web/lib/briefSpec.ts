@@ -167,3 +167,60 @@ export function previewDecisions(spec: Spec, lang: Lang): string[] {
   if (val("account.requirements").length || val("audience.min_share").length) out.push(w.accounts);
   return out;
 }
+
+// ---------------------------------------------------------------- the tabbed form (F1): tabs, explicit states, plain unclear sentences
+
+export type FormTab = "campaign" | "montage" | "notes" | "advanced";
+/** Which tab shows each layer. Notes for the model are the editing-guidance items; Overlays live on the campaign page (logo panel). */
+export const LAYER_TAB: Record<string, FormTab> = {
+  identity: "campaign", payout: "campaign", platforms: "campaign", audience: "campaign", content: "campaign", captions: "campaign", sources: "campaign", deadlines: "campaign",
+  length: "montage", hook: "montage", assets: "montage", edit_style: "notes",
+  account: "advanced", submission: "advanced", performance: "advanced", enforcement: "advanced", rejection: "advanced", priority: "advanced",
+};
+export const TAB_ORDER: FormTab[] = ["campaign", "montage", "notes", "advanced"];
+
+/** Clip-length presets the owner asked for (15-30, 30-45, 45-60, 60-90 s). */
+export const LENGTH_PRESETS: [number, number][] = [[15, 30], [30, 45], [45, 60], [60, 90]];
+
+export type FieldState = "value" | "not_stated" | "not_applicable";
+export const fieldState = (item: SpecItem): FieldState => (item.status === "unclear" ? "not_stated" : item.status === "not_applicable" ? "not_applicable" : "value");
+
+export type FormAction = "set" | "not_stated" | "not_applicable" | "ignore" | "delete" | "restore";
+
+const BANS = ["content.forbidden", "content.safety_flag", "sources.forbidden_class", "audience.forbidden_regions"];
+const isBan = (item: SpecItem) => BANS.includes(item.key) || (item.key === "assets.logo" && item.value?.requirement === "forbidden") || (item.key === "captions.disclosure_policy" && item.value === "forbidden");
+
+/** The same rules as the server's brief_edit (before the campaign exists the change is made here, after it the server makes it).
+ *  Returns the new spec, or an error sentence: a blank value is refused, and removing a ban never turns it into permission. */
+export function applyLocal(spec: Spec, action: FormAction, id: string, value?: any): { spec: Spec } | { error: string } {
+  const item = spec.items.find((i) => i.id === id);
+  if (!item) return { error: "That field is not in this brief." };
+  if (action === "set") {
+    const blank = value === null || value === undefined || (typeof value === "string" && value.trim() === "") || (Array.isArray(value) && value.length === 0);
+    if (blank) return { error: "A field cannot be saved blank. Give it a value, or choose Not stated or Does not apply." };
+    return { spec: editItem(spec, id, { value }) };
+  }
+  if ((action === "not_applicable" || action === "ignore" || action === "delete") && isBan(item) && !item.allowed_by_owner)
+    return { error: "This is a ban in the brief. Removing it does not allow it: the ban stays enforced." };
+  const patch: Partial<SpecItem> =
+    action === "not_stated" ? { value: null, status: "unclear", source_quote: null, confidence: 0, origin: "owner" }
+    : action === "not_applicable" ? { value: null, status: "not_applicable", origin: "owner" }
+    : action === "ignore" ? { ignored: true }
+    : action === "delete" ? { dismissed: true }
+    : { ignored: false, dismissed: false, status: item.status === "not_applicable" ? "unclear" : item.status };
+  const items = spec.items.map((i) => (i.id === id ? { ...i, ...patch, changed_by: "owner", changed_at: new Date().toISOString() } : i));
+  const out = { ...spec, items };
+  return { spec: { ...out, blocking: blockingKeys(out) } };
+}
+
+/** A new owner-written item (a note for the model). */
+export function addOwnItem(spec: Spec, key: string, value: any): Spec {
+  const id = `own-${key}-${spec.items.length + 1}-${Date.now().toString(36)}`;
+  return { ...spec, items: [...spec.items, { id, layer: key.split(".")[0], key, value, source_quote: null, confidence: 1, status: "stated", origin: "owner", changed_by: "owner" }] };
+}
+
+/** The "unclear" banner in plain words (owner 2026-11-30): what the brief does not say, and that he chooses. */
+export function plainUnclear(label: string, lang: Lang): string {
+  const l = label.replace(/\s*\(.*\)\s*$/, "").toLowerCase();
+  return lang === "ar" ? `الإعلان لا يذكر شيئاً عن «${label}». أنت تختار، ويُستخدم الوضع التلقائي حتى تفعل.` : `The brief does not say anything about ${l}. You choose; Auto is used until you do.`;
+}

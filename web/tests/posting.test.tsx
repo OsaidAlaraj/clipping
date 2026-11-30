@@ -7,7 +7,6 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: any) => <a 
 
 import PostPanel from "@/components/PostPanel";
 import { Countdown } from "@/components/PostStatus";
-import Queue from "@/components/Queue";
 import ToastHost from "@/components/ToastHost";
 import { NetworkError, PLATFORM_LABEL, flushOutbox, readOutbox, sendOrQueue } from "@/lib/api";
 import { LangProvider } from "@/lib/i18n";
@@ -173,19 +172,6 @@ describe("the posting screen", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Could not load the posting options. Check your connection.");
   });
 
-  it("opens inside the Queue sheet in place of the old one-platform approval", async () => {
-    mockApi({
-      "GET /api/queue": { kill_switch: false, items: [clip("q1", { status: "accepted" })] },
-      "GET /api/clips/q1/checklist": { clip: clip("q1", { status: "accepted" }), server: server(), owner_ticks: TICKS, warnings: [], scheduler_has_disclosure_toggle: false, campaign_needs_reapproval: false, practice: false },
-      "GET /api/clips/q1/post-options": OPTIONS, "GET /api/clips/q1/post-status": { targets: [] },
-    });
-    render(<Queue />);
-    fireEvent.click(await screen.findByRole("button", { name: /Founders Table/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Publish checklist" });
-    await within(dialog).findByRole("button", { name: /Confirm and post/ });
-    expect(within(dialog).queryByRole("button", { name: "Approve for publishing" })).toBeNull();
-    expect(within(dialog).queryByRole("button", { name: "Mark posted" })).toBeNull();
-  });
 });
 
 describe("saving a tap offline (api)", () => {

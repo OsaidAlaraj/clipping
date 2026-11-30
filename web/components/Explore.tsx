@@ -8,6 +8,9 @@ import { api, ApiError, money, PLATFORM_LABEL } from "@/lib/api";
 import { cachedKeys, mutate, peek, useData } from "@/lib/data";
 import { showToast } from "@/lib/toast";
 import { useLang } from "@/lib/i18n";
+import { Button } from "@mantine/core";
+import { IconPlus } from "@tabler/icons-react";
+import { useAdd } from "./Add";
 import { Empty, PageHead, UiIcon } from "./ui";
 import { initials, tintFor } from "./Home";
 import { DetailSkeleton, ExploreSkeleton } from "./Skeleton";
@@ -178,6 +181,7 @@ export default function ExploreScreen() {
   const [note, setNote] = useState("");
   const [tab, setTab] = useState<"market" | "inbox">("market");
   const { tr } = useLang();
+  const add = useAdd();
   const [limit, setLimit] = useState(PAGE);
   const meData = useData<{ niches: string[]; all_niches: string[] }>("/api/me");
   const me = meData.data ?? null;
@@ -259,7 +263,10 @@ export default function ExploreScreen() {
   if (!data && !result.error) return <ExploreSkeleton />;
   return (
     <div className="page">
-      <PageHead title={tr("Explore", "استكشاف")} sub={tr("Paid campaigns worth your time, ranked for you.", "حملات مدفوعة تستحق وقتك، مرتّبة لك.")} />
+      <PageHead title={tr("Discover", "اكتشف")} sub={tr("Paid campaigns worth your time, ranked for you. Add one with a tap, or paste a brief.", "حملات مدفوعة تستحق وقتك، مرتّبة لك. أضف واحدة بضغطة، أو الصق بريف.")}>
+        <span className="grow" />
+        <Button variant="default" leftSection={<IconPlus size={16} />} onClick={() => add.open({ kind: "campaign" })}>{tr("Paste a brief", "الصق بريف")}</Button>
+      </PageHead>
       <div className="seg" role="tablist" aria-label={tr("Source", "المصدر")} style={{ maxWidth: 360 }}>
         <button role="tab" aria-selected={tab === "market"} onClick={() => setTab("market")}>{tr("Marketplaces", "المنصّات")}</button>
         <button role="tab" aria-selected={tab === "inbox"} onClick={() => setTab("inbox")}>{tr("Inbox", "الوارد")}</button>

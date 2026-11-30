@@ -6,7 +6,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@simplewebauthn/browser", () => ({ startRegistration: vi.fn(async () => ({ id: "c", response: {} })), startAuthentication: vi.fn(async () => ({ id: "c", response: {} })) }));
 
-import { Settings } from "@/components/More";
+import { Settings } from "@/components/Settings";
 import Shell from "@/components/Shell";
 import SignIn from "@/components/SignIn";
 import { LangProvider } from "@/lib/i18n";
@@ -28,6 +28,7 @@ describe("the cache never crosses from one operator to the next", () => {
     const assign = vi.fn(() => { expect(peek("/api/counts")).toBeUndefined(); expect(sessionStorage.getItem(KEY)).toBeNull(); });
     stubLocation({ assign });
     render(<LangProvider initial="en"><Settings /></LangProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: "This device" }));
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/signin"));
     expect(postMessage).toHaveBeenCalledWith({ type: "clear-data" });
@@ -43,7 +44,7 @@ describe("the cache never crosses from one operator to the next", () => {
     hydrateCache();
     expect(peek("/api/counts")).toBeUndefined();
     expect(sessionStorage.getItem(KEY)).toBeNull();
-    expect(view.container.textContent).not.toContain("99");
+    expect(view.container.querySelector(".shell")!.textContent).not.toContain("99");
   });
 
   it("a saved copy from the same operator still shows at once", () => {
