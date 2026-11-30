@@ -166,7 +166,7 @@ function LengthField({ items, lang, act }: { items: SpecItem[]; lang: Lang; act:
       <Chip.Group value={preset ? `${preset[0]}-${preset[1]}` : null} onChange={(v) => { if (!v) return; const [a, b] = v.split("-").map(Number); setRange([a, b]); commit([a, b]); }}>
         <Group gap="xs">{LENGTH_PRESETS.map(([a, b]) => <Chip key={a} value={`${a}-${b}`}>{a}–{b} {ar ? "ث" : "s"}</Chip>)}</Group>
       </Chip.Group>
-      <RangeSlider aria-label={ar ? "طول المقطع" : "Clip length"} min={5} max={180} step={1} minRange={1} value={range} onChange={setRange} onChangeEnd={commit} color="lime.3" />
+      <RangeSlider aria-label={ar ? "طول المقطع" : "Clip length"} min={5} max={180} step={1} minRange={1} value={range} onChange={setRange} onChangeEnd={commit} />
       <Text size="xs" c="dimmed">{ar ? "التلقائي هو الافتراضي حتى تختار." : "Auto is used until you pick a range."}</Text>
     </Stack>
   );
@@ -296,7 +296,7 @@ export function BriefReview({ spec, onChange, onPasteLink, onConfirm, busy = fal
 
       {error && <Text c="red" role="alert">{error}</Text>}
       {!hideConfirm && onConfirm && (
-        <Button fullWidth color="lime.3" c="ink.9" loading={busy} disabled={busy || c.unclear > 0} onClick={onConfirm}>
+        <Button fullWidth loading={busy} disabled={busy || c.unclear > 0} onClick={onConfirm}>
           {busy ? w.reading : c.unclear > 0 ? w.confirmBlocked : confirmLabel ?? w.confirm}
         </Button>
       )}

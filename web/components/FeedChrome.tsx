@@ -67,7 +67,7 @@ export function FeedFilterBar({ view, onView, counts, campaigns, selected, onSel
         <Popover position="bottom-end" withinPortal shadow="md">
           <Popover.Target>
             <ActionIcon variant="filled" color="dark" radius="xl" size={36} aria-label={tr("Choose campaigns", "اختر الحملات")}>
-              <IconFilter size={16} />{selected.length > 0 && <Badge size="xs" circle ms={2} color="lime.3" c="ink.9">{selected.length}</Badge>}
+              <IconFilter size={16} />{selected.length > 0 && <Badge size="xs" circle ms={2}>{selected.length}</Badge>}
             </ActionIcon>
           </Popover.Target>
           <Popover.Dropdown>

@@ -75,7 +75,7 @@ export function ReadingProgress({ seconds, onRetry }: { seconds: number; onRetry
   return (
     <Stack gap="xs" role="status" aria-label={tr("Reading the brief", "قراءة البريف")} data-testid="reading-progress">
       <Group justify="space-between"><Text fw={600}>{tr("Reading the brief", "نقرأ البريف")}</Text><Text size="sm" c="dimmed">{seconds} {tr("s", "ث")}</Text></Group>
-      <MProgress value={100} animated striped color="lime.3" aria-label={tr("Reading", "قراءة")} />
+      <MProgress value={100} animated striped aria-label={tr("Reading", "قراءة")} />
       <Stack gap={2}>
         <Text size="sm">✓ {tr("Brief sent", "أُرسل البريف")}</Text>
         <Text size="sm" fw={600}>… {tr("Reading the rules and the links in it", "نقرأ القواعد والروابط داخله")}</Text>
@@ -191,7 +191,7 @@ export function AddCampaign({ initial, onCreated }: { initial?: Shared; onCreate
       )}
       {error && <p className="error" role="alert">{error}</p>}
       {busy ? <ReadingProgress seconds={elapsed} onRetry={submit} />
-        : <Button fullWidth color="lime.3" c="ink.9" disabled={!form.name.trim() || !form.brief_text.trim()} onClick={submit}>{tr("Read the brief", "اقرأ البريف")}</Button>}
+        : <Button fullWidth disabled={!form.name.trim() || !form.brief_text.trim()} onClick={submit}>{tr("Read the brief", "اقرأ البريف")}</Button>}
     </div>
   );
 }

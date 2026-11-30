@@ -14,13 +14,13 @@ import { noteNavigation } from "./ui";
 
 /** The ClipMind mark and name. On the dark side menu the square is lime; on light pages it is near-black. */
 export function Logo({ size = 28, onDark = false }: { size?: number; onDark?: boolean }) {
-  const [bg, fg] = onDark ? ["#CCF24A", "#0E0E10"] : ["#0E0E10", "#CCF24A"];
+  const [bg, fg] = onDark ? ["var(--mantine-color-lime-3)", "var(--mantine-color-dark-9)"] : ["var(--mantine-color-dark-9)", "var(--mantine-color-lime-3)"];
   return (
     <span className="logo">
       <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
-        <rect width="100" height="100" rx="22" fill={bg} />
-        <path d="M65.56 34.44A22 22 0 1 0 65.56 65.56" fill="none" stroke={fg} strokeWidth="11" strokeLinecap="round" />
-        <circle cx="78" cy="50" r="5.5" fill={fg} />
+        <rect width="100" height="100" rx="22" style={{ fill: bg }} />
+        <path d="M65.56 34.44A22 22 0 1 0 65.56 65.56" fill="none" style={{ stroke: fg }} strokeWidth="11" strokeLinecap="round" />
+        <circle cx="78" cy="50" r="5.5" style={{ fill: fg }} />
       </svg>
       <span>ClipMind</span>
     </span>

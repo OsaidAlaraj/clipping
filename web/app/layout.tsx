@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
-import { IBM_Plex_Sans_Arabic, Instrument_Sans } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Inter, Space_Grotesk } from "next/font/google";
 
 import Shell from "@/components/Shell";
 import "@mantine/core/styles.css";
@@ -9,8 +9,9 @@ import "./globals.css";
 import "./ui.css";
 
 // Fonts are fetched once at build or dev start and served from the app itself; offline they fall back to the system font.
-const instrument = Instrument_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--f-latin", display: "swap" });
-const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--f-ar", display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--f-text", display: "swap" });
+const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--f-display", display: "swap" });
+const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--f-arabic", display: "swap" });
 
 export const metadata: Metadata = {
   title: "ClipMind",
@@ -24,7 +25,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" dir="ltr" className={`${instrument.variable} ${plex.variable}`} {...mantineHtmlProps}>
+    <html lang="en" dir="ltr" className={`${inter.variable} ${grotesk.variable} ${plex.variable}`} {...mantineHtmlProps}>
       <head><ColorSchemeScript defaultColorScheme="light" localStorageKey="clipping_theme" /></head>
       {/* Browser extensions such as Grammarly add attributes to <body> before React loads; this hides only that attribute mismatch. */}
       <body suppressHydrationWarning>

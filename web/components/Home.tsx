@@ -30,7 +30,7 @@ type HomeData = {
   kill_switch: { active: boolean };
 };
 
-const TINTS = ["#EEF8D2", "#E7E3FF", "#FFE8D6", "#DDEBFF", "#FFF4C7", "#F1E4FF"];
+const TINTS = ["var(--mantine-color-lime-1)", "var(--mantine-color-violet-1)", "var(--mantine-color-orange-1)", "var(--mantine-color-blue-1)", "var(--mantine-color-yellow-1)", "var(--mantine-color-grape-1)"];
 export function tintFor(id: string): string {
   let sum = 0;
   for (const ch of id) sum += ch.charCodeAt(0);
@@ -83,8 +83,8 @@ export default function Home() {
           <span className="eyebrow">{tr("Next", "التالي")}</span>
           <p className="big" dir="auto">{primary.what}</p>
           <p className="why">{primary.why}</p>
-          {primary.href === "#add" ? <Button fullWidth color="lime.3" c="ink.9" onClick={() => add.open({ kind: "video" })}>{primary.label}</Button>
-            : <Button component={Link} href={primary.href} fullWidth color="lime.3" c="ink.9">{primary.label}</Button>}
+          {primary.href === "#add" ? <Button fullWidth onClick={() => add.open({ kind: "video" })}>{primary.label}</Button>
+            : <Button component={Link} href={primary.href} fullWidth>{primary.label}</Button>}
         </section>
 
         {worst && (
@@ -106,7 +106,7 @@ export default function Home() {
           </Group>
           {rows.length === 0 ? (
             <Empty icon={UiIcon.flag} title={tr("No campaigns yet", "لا حملات بعد")} body={tr("Find one in Discover, or add one by pasting its brief.", "ابحث عن واحدة في اكتشف، أو أضف واحدة بلصق البريف.")}
-              action={<Group justify="center"><Button component={Link} href="/explore" color="lime.3" c="ink.9">{tr("Discover", "اكتشف")}</Button><Button variant="default" onClick={() => add.open({ kind: "campaign" })}>{tr("Paste a brief", "الصق بريف")}</Button></Group>} />
+              action={<Group justify="center"><Button component={Link} href="/explore">{tr("Discover", "اكتشف")}</Button><Button variant="default" onClick={() => add.open({ kind: "campaign" })}>{tr("Paste a brief", "الصق بريف")}</Button></Group>} />
           ) : (
             <Stack gap="sm">
               {rows.slice(0, 6).map(({ card, status }) => (

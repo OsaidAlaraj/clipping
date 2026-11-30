@@ -388,7 +388,7 @@ export function Profile() {
           </Group>
           <Text size="sm" c="dimmed">Before adding: switch the account to a professional (Creator or Business) account so the paid-partnership label is available, and link it to the marketplace.</Text>
           {error && <Text c="red" role="alert">{error}</Text>}
-          <Button color="lime.3" c="ink.9" disabled={!form.handle.trim()} onClick={add}>Add account</Button>
+          <Button disabled={!form.handle.trim()} onClick={add}>Add account</Button>
         </div>
       </section>
     </div>

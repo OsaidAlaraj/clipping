@@ -4,7 +4,7 @@ import { DirectionProvider, MantineProvider, useComputedColorScheme, useDirectio
 import { useEffect } from "react";
 
 import { LangProvider, useLang } from "@/lib/i18n";
-import { cssVariablesResolver, schemeManager, theme } from "@/lib/theme";
+import { schemeManager, theme } from "@/lib/theme";
 
 const manager = schemeManager();
 
@@ -23,7 +23,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <LangProvider>
       <DirectionProvider initialDirection="ltr" detectDirection={false}>
-        <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} colorSchemeManager={manager} defaultColorScheme="light">
+        <MantineProvider theme={theme} colorSchemeManager={manager} defaultColorScheme="light">
           <Sync />
           {children}
         </MantineProvider>

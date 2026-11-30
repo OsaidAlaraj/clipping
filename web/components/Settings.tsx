@@ -50,7 +50,7 @@ export function SettingRow({ setting, onSave }: { setting: Setting; onSave: (key
         </div>
         <Group gap={6} wrap="nowrap">
           <Text size="xs" c="dimmed" role="status" aria-live="polite" style={{ minWidth: 40, textAlign: "end" }}>{state === "saved" ? tr("Saved", "تم الحفظ") : ""}</Text>
-          <Badge color={isAuto ? "gray" : "lime.3"} c={isAuto ? undefined : "ink.9"} title={source} style={{ flex: "none", maxWidth: "none" }}>{isAuto ? "Auto" : shown}</Badge>
+          <Badge color={isAuto ? "gray" : undefined} title={source} style={{ flex: "none", maxWidth: "none" }}>{isAuto ? "Auto" : shown}</Badge>
         </Group>
       </Group>
       {setting.allowed ? (
@@ -186,7 +186,7 @@ export function Settings() {
                 <Stack gap={6} aria-label={tr("Emergency stop", "إيقاف الطوارئ")}>
                   <Group justify="space-between"><Title order={2} size="h5">{tr("Emergency stop", "إيقاف الطوارئ")}</Title><Badge color={kill_.active ? "red" : "green"}>{kill_.active ? tr("on", "مفعّل") : tr("off", "مطفأ")}</Badge></Group>
                   <Text size="sm" c="dimmed">{tr("Stops new jobs and hides every ready-to-post package.", "يوقف المهام الجديدة ويخفي كل حزم النشر الجاهزة.")}</Text>
-                  <Button fullWidth color={kill_.active ? "lime.3" : "red"} c={kill_.active ? "ink.9" : undefined} onClick={() => kill(!kill_.active)}>{kill_.active ? tr("Switch off", "أطفئه") : tr("Switch on now", "فعّله الآن")}</Button>
+                  <Button fullWidth color={kill_.active ? undefined : "red"} onClick={() => kill(!kill_.active)}>{kill_.active ? tr("Switch off", "أطفئه") : tr("Switch on now", "فعّله الآن")}</Button>
                 </Stack>
               )}
             </Stack>
