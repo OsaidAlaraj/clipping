@@ -10,7 +10,7 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: any) => <a 
 import Feed from "@/components/Feed";
 import { clearCache } from "@/lib/data";
 import { CampaignDetail } from "@/components/CampaignPage";
-import { Settings } from "@/components/More";
+import { Settings } from "@/components/Settings";
 import Transcript from "@/components/Transcript";
 import {
   applyEdit, clock, countTouched, dialectLabel, findSpans, normalise, paragraphs, percent, providerLabel, remapQueue, speakerNames, typed, wordAt, type Doc, type QueueItem, type Word,
@@ -549,6 +549,7 @@ describe("DW-2.3 accuracy in Settings, and the ways to reach the screen", () => 
       "GET /api/transcripts/accuracy": [{ provider: "deepgram", dialect: "ar-SA", wer: 0.042, words: 1240 }, { provider: "faster_whisper", dialect: "ar-SA", wer: 0.2, words: 980 }],
     });
     render(<Settings />);
+    fireEvent.click(await screen.findByRole("tab", { name: "This device" }));
     const rows = await screen.findAllByTestId("accuracy-row");
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toMatch(/Deepgram Nova-3.*Arabic \(Saudi Arabia\).*4\.2%.*1,240 words checked/);
@@ -559,12 +560,14 @@ describe("DW-2.3 accuracy in Settings, and the ways to reach the screen", () => 
   it("DW-2.3 Settings shows a skeleton while loading, an invitation when there is nothing yet, and a calm message on failure", async () => {
     mockApi({ "GET /api/settings": { settings: [], kill_switch: { active: false, reason: null } }, "GET /api/reference": { adapters: [], accounts: [] }, "GET /api/transcripts/accuracy": [] });
     const view = render(<Settings />);
+    fireEvent.click(await screen.findByRole("tab", { name: "This device" }));
     expect(view.container.querySelector("[aria-label='Transcript accuracy'][aria-busy='true'] .sk")).toBeTruthy();
     expect(await screen.findByText("Fix a transcript and its accuracy appears here.")).toBeTruthy();
     view.unmount();
     clearCache();   // a second visit with nothing cached
     mockApi({ "GET /api/settings": { settings: [], kill_switch: { active: false, reason: null } }, "GET /api/reference": { adapters: [], accounts: [] } });
     render(<Settings />);
+    fireEvent.click(await screen.findByRole("tab", { name: "This device" }));
     expect(await screen.findByText(/Accuracy could not be loaded/)).toBeTruthy();
   });
 

@@ -26,8 +26,8 @@ export function HomeSkeleton() {
 
 export function ExploreSkeleton() {
   return (
-    <div className="page" aria-busy="true" aria-label="Loading Explore">
-      <div className="row between"><h1>Explore</h1><Sk w={96} h={40} r={20} /></div>
+    <div className="page" aria-busy="true" aria-label="Loading Discover">
+      <div className="row between"><h1>Discover</h1><Sk w={96} h={40} r={20} /></div>
       <Sk h={48} r={24} />
       <div className="row between"><Sk w={220} h={48} r={24} /><Sk w={120} h={48} r={24} /></div>
       {[0, 1, 2, 3].map((n) => <CardSk key={n} />)}

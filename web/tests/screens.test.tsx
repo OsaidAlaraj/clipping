@@ -5,9 +5,11 @@ const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace: nav.push }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
 
+import { Alerts } from "@/components/Alerts";
 import Campaigns from "@/components/Campaigns";
 import Home from "@/components/Home";
-import { ReviewLater, Settings } from "@/components/More";
+import { ReviewLater } from "@/components/More";
+import { Settings } from "@/components/Settings";
 import Queue from "@/components/Queue";
 import ToastHost from "@/components/ToastHost";
 import { LangProvider } from "@/lib/i18n";
@@ -196,29 +198,69 @@ describe("Review Later and Settings", () => {
     await waitFor(() => expect(mock.posts("/accept")).toHaveLength(1));
   });
 
-  it("edits a setting, shows a refused value, and switches language to right-to-left", async () => {
+  it("a setting is a slider with a stepper that saves by itself, shows Saved and where its value comes from, and a refused value is shown", async () => {
     const settings = [
       { key: "session_length_min", value: 25, default: 25, min: 10, max: 60, allowed: null, scope: "operator" },
+      { key: "undo_window_s", value: 10, default: 10, min: 5, max: 30, allowed: null, scope: "operator" },
       { key: "pay_per_clip_display", value: "summary", default: "summary", min: null, max: null, allowed: ["card", "summary", "off"], scope: "operator" },
     ];
     const mock = mockApi({
       "GET /api/settings": { settings, kill_switch: { active: false, reason: null } },
       "GET /api/reference": { adapters: [], accounts: [] },
       "PUT /api/settings/session_length_min": (body: any) => (body.value > 60 ? { __status: 400, body: { error: "setting session_length_min = 99 is outside 10 to 60" } } : {}),
+      "PUT /api/settings/pay_per_clip_display": {},
       "POST /api/kill-switch": { active: true },
     });
     render(<LangProvider initial="en"><Settings /></LangProvider>);
     const input = await screen.findByLabelText("Session length (minutes) (10 to 60)");
+    expect(screen.getAllByText("Auto").length).toBeGreaterThan(0);                    // every setting says Auto or its value
+    expect(screen.getAllByRole("slider").length).toBe(2);                              // bounded numbers have a slider and a stepper
+    fireEvent.change(input, { target: { value: "30" } });
+    await waitFor(() => expect(mock.calls.some((c) => c.method === "PUT" && c.path.endsWith("/session_length_min") && c.body.value === 30)).toBe(true));
+    await screen.findByText("Saved");                                                  // no Save button per row
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     fireEvent.change(input, { target: { value: "99" } });
-    fireEvent.click(input.parentElement!.querySelector("button")!);
     await screen.findByText("setting session_length_min = 99 is outside 10 to 60");
-    expect(screen.getByLabelText("Pay per clip display")).toBeTruthy();
-    expect(screen.queryByText(/never override the hard rules/i)).toBeNull();
-    expect(screen.getByText("Always blocked")).toBeTruthy();
+    fireEvent.click(screen.getByText("On each card"));                                 // a small set is chips
+    await waitFor(() => expect(mock.calls.some((c) => c.method === "PUT" && c.path.endsWith("/pay_per_clip_display") && c.body.value === "card")).toBe(true));
     expect(screen.getByText("Where the pay per clip is shown while you review.")).toBeTruthy();   // one line of help per control
+  });
+
+  it("finds a setting by search across every tab", async () => {
+    mockApi({ "GET /api/settings": { settings: [{ key: "source_retention_days", value: 30, default: 30, min: 1, max: 365, allowed: null, scope: "system" }], kill_switch: { active: false, reason: null } }, "GET /api/reference": { adapters: [], accounts: [] } });
+    render(<LangProvider initial="en"><Settings /></LangProvider>);
+    fireEvent.change(await screen.findByLabelText("Search settings"), { target: { value: "retention" } });
+    expect(await screen.findByText("Source footage retention (days)")).toBeTruthy();
+    expect(screen.getByText("System setting")).toBeTruthy();
+  });
+
+  it("the emergency stop and the language switch live on their own tabs", async () => {
+    const mock = mockApi({ "GET /api/settings": { settings: [], kill_switch: { active: false, reason: null } }, "GET /api/reference": { adapters: [], accounts: [] }, "POST /api/kill-switch": { active: true } });
+    render(<LangProvider initial="en"><Settings /></LangProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: "Safety" }));
+    expect(await screen.findByText("Always blocked")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Switch on now" }));
     await waitFor(() => expect(mock.posts("/api/kill-switch")[0].body.active).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: "العربية" }));
+    fireEvent.click(screen.getByRole("tab", { name: "This device" }));
+    fireEvent.click(await screen.findByText("العربية"));
     await waitFor(() => expect(document.documentElement.dir).toBe("rtl"));
+  });
+});
+
+describe("Alerts", () => {
+  const alert = (id: string, extra: object = {}) => ({ id, type: "hard_block", severity: "warn", entity_type: "campaigns", entity_id: "a1", message: "Campaign a1: the fetch failed.", created_at: "2026-11-30T03:10:00Z", ...extra });
+  it("groups by campaign, folds repeats with a count, gives each one action button and acknowledges all the repeats at once", async () => {
+    const mock = mockApi({
+      "GET /api/alerts": { alerts: [alert("x1"), alert("x2"), alert("x3", { type: "brand_asset_missing", severity: "block", entity_type: "clips", entity_id: "k1", message: "Campaign a1: A clip was blocked." })] },
+      "GET /api/home": home({ campaigns: [card("a1", { status: "approved" })] }), "POST /api/alerts/": {},
+    });
+    render(<LangProvider initial="en"><Alerts /></LangProvider>);
+    const rows = await screen.findAllByTestId("alert");
+    expect(rows).toHaveLength(2);                                                   // the repeat is one row
+    expect(rows[0].textContent).toContain("Needs you");                             // worst first
+    const repeated = rows.find((r) => r.textContent!.includes("×2"))!;
+    expect(within(repeated).getByRole("link", { name: "Open campaign" }).getAttribute("href")).toBe("/campaign?id=a1");
+    fireEvent.click(within(repeated).getByRole("button", { name: "Done with all" }));
+    await waitFor(() => expect(mock.posts("/ack")).toHaveLength(2));
   });
 });

@@ -114,7 +114,8 @@ describe("profile", () => {
     });
     render(<LangProvider initial="en"><Profile /></LangProvider>);
     await screen.findByText("@pod_tt");
-    for (const name of ["Posting queue", "Review Later", "Ledger", "Alerts", "Settings"]) expect(screen.getByRole("link", { name: new RegExp(name) })).toBeTruthy();
+    for (const name of ["Ledger", "Alerts", "Settings"]) expect(screen.getByRole("link", { name: new RegExp(name) })).toBeTruthy();
+    for (const gone of ["Posting queue", "Review Later", "Accepted clips"]) expect(screen.queryByRole("link", { name: new RegExp(gone) })).toBeNull();
     fireEvent.change(screen.getByLabelText("Niche"), { target: { value: "gaming" } });
     fireEvent.change(screen.getByLabelText("Posts in", { selector: "#a-lang" }), { target: { value: "ar" } });
     fireEvent.change(screen.getByLabelText("Handle"), { target: { value: "@game_tt" } });
