@@ -182,7 +182,7 @@ def test_the_built_in_presets_exist_and_copy_into_a_level(world):
 
 
 def test_the_migration_moves_the_hand_edited_profile_values_and_leaves_later_edits_alone(db):
-    sql = (config.MIGRATIONS / "032_recipes.sql").read_text(encoding="utf-8")
+    sql = (config.MIGRATIONS / "034_recipes.sql").read_text(encoding="utf-8")
     updates = sql[sql.index("update content_profiles"):]
     with db.session(Actor.system()) as conn:
         conn.execute("""update content_profiles set config = config || '{"clips": 6, "max_clips": 12, "min_clips": 3, "length_min_s": 30}' where name = 'podcast'""")
