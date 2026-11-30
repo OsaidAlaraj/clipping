@@ -43,7 +43,8 @@ def _work(counts: dict | None) -> tuple[float, float]:
     return finished, total
 
 
-def _step(stage: str, running: dict | None, planned: int, done: int, clips_started, now, counts: dict | None = None) -> dict:
+def _step(stage: str, running: dict | None, planned: int, done: int, clips_started, now, counts: dict | None = None,
+          work_s: float | None = None) -> dict:
     """What is measured about the current step: `pct` (0 to 100) and `eta_s` are None when nothing real is known, and `detail` says
     what the numbers mean. Nothing here is a guess: the numbers come from the running job (seconds transcribed, seconds
     encoded) and from the speed this video's own clips have been made at."""
@@ -57,7 +58,8 @@ def _step(stage: str, running: dict | None, planned: int, done: int, clips_start
         finished, total = _work(counts)
         if total > 0:   # the hooks, renders and checks of every clip count, not only the clips that are completely finished
             pct = round(100 * min(finished / total, 1))
-            spent = (now - clips_started).total_seconds() if clips_started is not None else 0
+            # Real work time when every finished job knows when it started (P3b); the wall clock since the first job otherwise.
+            spent = work_s if work_s else (now - clips_started).total_seconds() if clips_started is not None else 0
             eta = round(spent * (total - finished) / finished) if finished > 0 and spent > 0 else None
         else:
             pct = round(100 * min((done + part) / planned, 1))
@@ -92,7 +94,9 @@ def overview(conn, actor: Actor) -> dict:
         """select source_id, type, status, count(*) as n, max(updated_at) as last,
                   (array_agg(error order by updated_at desc) filter (where status = 'failed'))[1] as error,
                   (array_agg(progress order by updated_at desc) filter (where status = 'running' and progress is not null))[1] as progress,
-                  min(created_at) as first_at
+                  min(coalesce(started_at, created_at)) as first_at,
+                  coalesce(sum(extract(epoch from updated_at - started_at)) filter (where status = 'done' and started_at is not null), 0) as work_s,
+                  count(*) filter (where status = 'done' and started_at is null) as unknown_start
            from jobs where owner_operator_id = %s and source_id = any(%s) and status <> 'cancelled'
            group by source_id, type, status""", (owner, ids)).fetchall() if ids else []
     counts = conn.execute(
@@ -120,6 +124,9 @@ def overview(conn, actor: Actor) -> dict:
             entry["running"][row["type"]] = {"progress": row["progress"]}
         if row["type"] in ("hooks", "render"):
             entry["clips_at"] = min(filter(None, (entry["clips_at"], row["first_at"])), default=None)
+        if row["type"] in JOB_WEIGHT and row["status"] == "done":
+            entry["work_s"] = entry.get("work_s", 0.0) + float(row["work_s"])
+            entry["legacy"] = entry.get("legacy", False) or int(row["unknown_start"]) > 0   # old rows: no start time, so no real work time
         entry["last"] = max(filter(None, (entry["last"], row["last"])), default=None)
         if row["status"] == "failed" and (entry["error_at"] is None or row["last"] > entry["error_at"]):
             entry["error"], entry["error_at"] = row["error"], row["last"]
@@ -134,7 +141,8 @@ def overview(conn, actor: Actor) -> dict:
         stage = _stage(info["types"], planned, done)
         finished_at = info["last"] or s["created_at"]
         running = next(iter(info["running"].values()), None) if stage in ("transcribing", "moments", "clips") else None
-        step = _step(stage, running, planned, done, info["clips_at"], now, info.get("counts"))
+        step = _step(stage, running, planned, done, info["clips_at"], now, info.get("counts"),
+                     None if info.get("legacy") else info.get("work_s"))
         if not failed and stage == "ready" and now - finished_at > dt.timedelta(minutes=READY_WINDOW_MIN):
             continue
         items.append({

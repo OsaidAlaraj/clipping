@@ -68,11 +68,12 @@ def propose(src, profile) -> tuple[list[dict], Decimal]:
     if not ep.lines:
         return [], Decimal("0")
     ids = {id(line): k for k, line in enumerate(ep.lines)}
-    picks, cost, last_error, answered = [], Decimal("0"), "the model returned nothing usable", False
+    picks, cost, last_error, answered, asked, parsed_total = [], Decimal("0"), "the model returned nothing usable", False, 0, 0
     sentence_ends = [line["end"] for line in ep.lines]
     for chunk in moments_pilot.chunks(ep.lines):
         minutes = (chunk[-1]["end"] - chunk[0]["start"]) / 60
         ask = max(3, min(MAX_PARSED // 2, math.ceil(minutes * PER_MINUTE)))
+        asked += ask
         request = {"task": "moment_scout", "payload": {
             "language": ep.language, "profile": {"name": profile.name, "moments": list(profile.moments), "info_ok": profile.info_ok},
             "avoid": src.brief["avoid"][:20], "include": src.brief["include"][:20], "min_s": round(lo), "max_s": round(hi),
@@ -87,6 +88,7 @@ def propose(src, profile) -> tuple[list[dict], Decimal]:
             last_error = str(exc)[:160]
             continue
         answered = True
+        parsed_total += len(parsed)
         for item in parsed:
             first, last = ep.lines[item["first"]], ep.lines[item["last"]]
             span = rank._span(ep, first, last, hi)
@@ -94,6 +96,8 @@ def propose(src, profile) -> tuple[list[dict], Decimal]:
             if fitted:
                 picks.append({"start_s": fitted[0], "end_s": fitted[1], "score": round(item["score"], 4), "reasons": [item["reason"]],
                               "source": "scout"})
+    src.funnel["asked"] = asked
+    src.funnel["scout"] = {"asked": asked, "answered": parsed_total, "fitted": len(picks)}
     if not answered:
         raise AppError(f"The scout found no usable moments ({last_error}).", "moments_scout_failed")
     return picks, cost

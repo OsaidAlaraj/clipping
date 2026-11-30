@@ -152,7 +152,7 @@ def claim_job(conn) -> dict | None:
     if kill_switch_on(conn):
         return None
     return conn.execute(
-        """update jobs set status = 'running', attempts = attempts + 1
+        """update jobs set status = 'running', attempts = attempts + 1, started_at = now()
            where id = (select j.id from jobs j
                          left join campaign_versions v on v.id = j.campaign_version_id
                          left join campaigns c on c.id = v.campaign_id

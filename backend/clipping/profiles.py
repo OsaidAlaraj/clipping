@@ -13,7 +13,7 @@ from dataclasses import dataclass
 FEATURES = ("hook", "standalone", "payoff", "emotion", "value", "energy", "peaks", "laughter", "length_fit")
 GENERAL = "general"
 MIN_LENGTH_S, MAX_LENGTH_S = 5.0, 180.0
-FLOOR_CLIPS = 2              # a video always gives at least this many (when it has that many usable moments)
+FLOOR_CLIPS = 3              # a video always gives at least this many (when it has that many usable moments)
 CEILING_PER_MIN = 1.5        # the most clips per source minute; the score cut-off, not this, decides the usual count
 SHORT_FLOOR_S = 8.0          # a short source never shrinks a window below this
 

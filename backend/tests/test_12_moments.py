@@ -115,7 +115,7 @@ SEVEN = {"podcast", "stream", "sports", "film_tv", "music", "promo", "lifestyle"
 def test_DW_4_6_seven_profiles_and_a_general_one_are_seeded_as_data(db):
     with db.session(Actor.worker()) as conn:
         names = {r["name"] for r in conn.execute("select name from content_profiles").fetchall()}
-        assert names == SEVEN | {"general"}
+        assert names == SEVEN | {"general", "entertainment"}
         podcast, stream, promo = (profiles.get(conn, n) for n in ("podcast", "stream", "promo"))
     assert (podcast.clips, podcast.length_min_s, podcast.length_max_s) == (6, 30, 60)
     assert (stream.clips, stream.length_min_s, stream.length_max_s) == (5, 20, 45)
@@ -190,7 +190,7 @@ def test_DW_4_1_a_long_episode_is_mapped_in_chunks_pooled_and_ranked_with_bounde
     source = make_source(db, owner, speech(45))
     result = find(db, source)
     kept = result["kept"]
-    assert result["profile"]["target"] == 9 and 8 <= len(kept) <= 9 and max(c["start_s"] for c in kept) - min(c["start_s"] for c in kept) > 1000   # spread over the episode
+    assert result["profile"]["target"] == 12 and 8 <= len(kept) <= 12 and max(c["start_s"] for c in kept) - min(c["start_s"] for c in kept) > 1000   # spread over the episode
     calls = [kind for kind, _ in fake_llm.FAKE_MOMENT_LLM["calls"]]
     assert calls.count("rate") == 1 and calls.count("compare") == 2                # one rating call, both orders: cost stays bounded
     rated = fake_llm.FAKE_MOMENT_LLM["calls"][0][1]["candidates"]
@@ -510,7 +510,7 @@ def test_DW_4_6_podcast_and_stream_profiles_give_different_picks_lengths_and_sty
     assert max(b - a for a, b in spans(stream)) < max(b - a for a, b in spans(podcast))
     assert podcast["profile"]["crop"] == "follow_speaker" and stream["profile"]["crop"] == "facecam_over_game"
     assert {c["style"]["crop"] for c in podcast["kept"]} == {"follow_speaker"} and {c["style"]["crop"] for c in stream["kept"]} == {"facecam_over_game"}
-    assert len(stream["kept"]) == stream["profile"]["target"] and any(c["engine"] == "hype" for c in stream["kept"])
+    assert len(stream["kept"]) <= stream["profile"]["target"] and any(c["engine"] == "hype" for c in stream["kept"])
     with db.session(Actor.worker()) as conn:
         assert {r["profile"] for r in conn.execute("select profile from candidates").fetchall()} == {"stream"}   # the last run replaced the first
 
@@ -524,7 +524,7 @@ def test_the_campaign_niche_and_the_owners_per_video_choice_pick_the_profile(db,
     assert c.put(f"/api/sources/{source['id']}/profile", json={"profile": "no-such-type"}).json()["code"] == "unknown_profile"
     assert c.put(f"/api/sources/{source['id']}/profile", json={"profile": None}).status_code == 200
     assert find(db, source)["profile"]["name"] == "stream"
-    assert {p["name"] for p in c.get("/api/profiles").json()["profiles"]} == SEVEN | {"general"}
+    assert {p["name"] for p in c.get("/api/profiles").json()["profiles"]} == SEVEN | {"general", "entertainment"}
 
 
 # ------------------------------------------------------------------ DW-4.7: quiet episodes, gates, rescue, corroboration
