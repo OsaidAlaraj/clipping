@@ -64,3 +64,9 @@ Found by web search; the pages were not opened one by one, so some may be paywal
 - Polished visual taste: Dribbble, Behance, Savee (savee.it), Godly (godly.website), Awwwards, Land-book, Siteinspire.
 - Competitor and neighbour products to study: Opus Clip, Descript, CapCut, Submagic, Captions, Riverside, VEED, Kapwing, Frame.io, Linear, Notion Calendar, Arc.
 - Keywords: "video editor dashboard", "AI clip generator UI", "upload progress state", "empty state", "settings toggle auto", "onboarding wizard", "form builder", "badge status chips", "template picker", "swipe cards review", "notification center", "dark mode SaaS", "bento layout".
+
+## Correction 2026-11-30: free sources only (Mobbin, Refero, Page Flows are mostly paywalled)
+- App Store / Google Play screenshots of Opus Clip, CapCut, Submagic, Captions, Descript, VEED (free, the real competitors).
+- YouTube walkthroughs ("Opus Clip walkthrough", "CapCut UI tour").
+- Dribbble, Behance, Pinterest, Godly, Siteinspire, Awwwards (free to browse).
+- Product Hunt gallery pages; Figma Community (free dashboard and video-app files).
