@@ -104,3 +104,23 @@ TalkNet-ASD: 524 stars, MIT, last push 2023-10-23 [V]. Light-ASD: 199 stars, MIT
 - CLIP prompts may be over-fitted to this one video; run a second sport before adopting.
 - verthor speed is not clean (shared CPU/GPU, libx264).
 - verthor has one maintainer and 28 stars: pin the commit if adopted.
+
+## 9. F2 follow-up (Developer, 2026-11-30): what was built and measured
+
+All numbers: `tools/engine_trials/f2_measure.py` (real `moments.find`, AI off, writes swallowed), `f2_framing_judge.py`, `f2_subject_boxes.py`. Joey = the 8.6 min 4K source; Max Amini = the kept 33 min stand-up. Signals-only ranking (no AI call), so the AI's own effect is **not** measured here. [V]
+
+**Frame look (engine `frames`)**. CLIP ViT-B/32 on onnxruntime (no torch in the app venv; export by `tools/export_clip_onnx.py`). Each frame (every 2 s, 3 s for sources over 15 min) is looked at as 6 tiles of a 1344x756 decode plus 3 whole-picture windows (small far riders need the tiles: the backflip's best rank was 18 with 3 windows and 6 with tiles). Prompts: `assets/frame-look-prompts.json`, per profile, generic (not jet-ski). The R2 jet-ski-specific prompts did no better on this pipeline (6/8), so no over-fit was kept.
+
+| | Joey | Max Amini (entertainment profile, the worst case) |
+|---|---|---|
+| frame-level AUC for "stunt frame" (hand labels +-2 s) | 0.84 | n/a |
+| top 12 peaks (8 s apart): stunts found of 8 / backflip G8 | 6 / **yes** | 0 peaks (0 of 660 frames reach the gate) |
+| kept windows without / with the engine | 5 / 8 | 19 / 19, identical windows |
+| stunts touched by kept windows, G8 in a clip | 0 / **3 (G1, G4, G8), G8 yes** | n/a |
+| cost | 294 s contended (34 s per source minute); about 107 s idle (12 s per minute) | 436 s contended for 33 min (13 s per source minute) |
+
+R2's 7/8 and precision 0.70 are **not** reproduced: with generic prompts and the ONNX pipeline the honest figure is 6/8 and precision 0.5 to 0.6 at 12. The raw softmax share saturates (98 % of Joey frames and 54 % of the stand-up frames were above 0.5 with a first prompt set), so a stage and interview "rest" set was added and the gate set to 0.985, and the ranking uses log-odds above that gate (`frame_look.strength`). The gate was set on these two videos only; sports and stream prompt sets are unmeasured (no such source kept).
+
+**Sponsor cards** (`sponsor_cards.py`). R2's rules plus: strip AND bar together (either alone gave 44 false spans on the stand-up: dark stage, white watermark), a black frame only in the last 12 s, a span needs 2 flagged frames in a row. Joey: precision 1.00, recall 0.97 (2 s bins; was 0.92 / 0.97). False spans on the three other kept sources: 0. Effect on the Joey run: card seconds inside kept windows 10.0 -> 0.4 trimmed + 8.0 under a crop between the bars (the strip is not in the picture, so nothing is sliced); clip 1 is cut back from 35.7 s to its 14.5 s clean part. OCR: **not tried** (no OCR engine in the venv; the burned-in bottom disclaimers at 20-39 s and 46-53 s are not covered). A card with both strips over footage cannot be told from a full-frame title card by pixels; windows more than 60 % card are set aside.
+
+**Framing judge** (8 human-labelled stunt frames: the rider's x on the 4K frame; a far rider counts). In crop: **centre 7/8** (misses G8), today's face tracker 5/8 (follows the foreground headphone man on G3, G5, G8), biggest-person follower 2/8, the frame look's tile hint 5/8. verthor was **not** re-run on this judge: it follows people like the biggest-person row, and R2 already showed it no better than the centre crop, so it stays not adopted. Adopted by measurement: action moments (frames engine) are framed on the centre crop, everything else keeps today's reframer. Only 8 labels, one video: the 7/8 is also luck of how the cameraman framed.

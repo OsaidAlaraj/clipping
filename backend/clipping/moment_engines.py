@@ -6,6 +6,8 @@
   hype    loudness, laughter, reaction, chat and replay peaks, for streams, sports and music
   pilot   the interim LLM picker of phase 2P
   vendor  the active `moments` adapter (Vizard, Klap), when its keys exist (or a fake in demo mode)
+  frames  the frame look (frame_look.py): CLIP scores one picture every 2-3 s against the profile's prompts, so a stunt or a big play
+          with no speech around it is proposed too; it also writes the per-second `action` series the shared features read
 
 Licence note: TextTiling is re-implemented from the paper's idea in signals.py; no third-party clipper code is copied."""
 from __future__ import annotations
@@ -14,7 +16,7 @@ import time
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from . import config, ffmpeg, moment_rank as rank, moments_pilot, moments_scout
+from . import config, ffmpeg, frame_look, moment_rank as rank, moments_pilot, moments_scout
 from .alerts import registry
 from .core import AppError, KillSwitchOn
 from .router import register
@@ -26,6 +28,10 @@ HYPE_SMOOTH_S = 5
 HYPE_PEAKS = 12
 HYPE_WEIGHTS = {"loud": 0.4, "laughter": 0.2, "reaction": 0.15, "chat": 0.15, "replay": 0.1}
 VENDOR_POLLS = 120
+FRAMES_MAX = 12            # frame-look moments proposed per source
+FRAMES_APART_S = 8.0       # two proposals this close are one moment
+FRAMES_LEAD = 0.4          # share of the window before the action (setup), the rest is the aftermath
+FRAMES_LENGTH = 0.25       # where in the profile's length range the window sits: action clips are short and punchy
 
 
 @dataclass
@@ -44,6 +50,7 @@ class Source:
     notes: list = field(default_factory=list)
     llm_state: str = "unused"       # unused -> ok | partial | unavailable, set by moments.find
     funnel: dict = field(default_factory=dict)      # how many moments each stage asked for, returned and removed (see moments.find)
+    sponsor: list = field(default_factory=list)     # the source's own sponsor-card spans [{"start", "end"}] (sponsor_cards.py)
     chosen: dict = field(default_factory=dict)      # why this content profile was used (owner, campaign type and brief, or category)
 
 
@@ -235,6 +242,41 @@ class ScoutEngine:
             return []
         source.cost += cost
         return found
+
+
+@register
+class FramesEngine:
+    """Moments seen, not heard. Costs about a quarter of real time on the CPU (timing is kept in the funnel)."""
+    name = "frames"
+
+    def available(self, conn) -> bool:
+        return frame_look.available()
+
+    def propose(self, source: Source, profile) -> list[dict]:
+        row = source.source
+        path = registry.get(source.conn, "storage").path(row["stored_path"])
+        if ffmpeg.probe(path).get("width") is None:
+            return []
+        emb, step, timing = frame_look.embeddings(path, str(row["file_hash"] or row["id"]), source.ep.duration)
+        prompts = frame_look.prompts_for(profile.name)
+        scores, which = frame_look.score(emb, prompts)
+        seconds = max(int(source.ep.duration + 0.999), 1)
+        strong = [frame_look.strength(v, prompts["min_score"]) for v in scores]       # 0 below the gate, so a talking video adds no noise
+        source.ep.add_series("action", [strong[min(int(t / step), len(strong) - 1)] if strong else 0.0 for t in range(seconds)])
+        lo, hi = source.length
+        want = lo + FRAMES_LENGTH * (hi - lo)
+        picks: list[dict] = []
+        for i in frame_look.peaks(scores, prompts["min_score"], FRAMES_APART_S, step)[:FRAMES_MAX]:
+            peak = i * step
+            window = HypeEngine._window(source.ep, peak + step / 2, want, lo, hi)
+            if window is None:
+                continue
+            m, s = int(peak) // 60, int(peak) % 60
+            picks.append({"start_s": window[0], "end_s": window[1], "score": strong[i], "peak_s": peak, "source": self.name,
+                          "reasons": [f"The picture shows {prompts['hits'][which[i]]} at {m}:{s:02d}"]})
+        source.funnel["frame_look"] = {**timing, "frames_scored": len(scores), "frames_over_min": sum(v >= prompts["min_score"] for v in scores),
+                                       "min_score": prompts["min_score"], "prompt_set": prompts["label"], "peaks": len(picks)}
+        return picks
 
 
 @register

@@ -482,7 +482,7 @@ def _render_request(conn, clip: dict, source: dict, platform: str | None, hook_t
     meta = clip.get("render_meta") or {}
     start, end = float(clip["start_s"]), float(clip["end_s"])
     request = {"start_s": start, "end_s": end, "language": clip["language"], "platform": platform, "crop": style.get("crop"),
-               "audio": style.get("audio"), "hook_text": hook_text, "emphasis": [],
+               "audio": style.get("audio"), "source_band": style.get("source_band"), "hook_text": hook_text, "emphasis": [],
                "hook_show_s": float(meta.get("hook_for_s") or get_setting(conn, "hook_show_s") or 0) or None,   # this clip's own hook time, else the global one; none = automatic
                "hook_from_s": meta.get("hook_from_s"), "hook_position": meta.get("hook_position"),
                "min_s": float(get_setting(conn, "clip_min_duration_s"))}      # tightening never takes the clip below the campaign minimum
