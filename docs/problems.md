@@ -283,3 +283,8 @@ Collected only, not fixed. Seen in `web/components/BriefReview.tsx`.
 - Evidence: review showed "0 items found · 2 need your answer" for the Joey campaign; the model adapter was active and a direct call with the same page text worked (38 s, items returned). `brief_spec.extract` and `brief_reader._llm` did `except AppError: return {}`, so any dropped call looked like an empty page.
 - Change: one quiet retry, then `read_failed` ("I could not read this campaign just now... press the button again"). Test added. Root cause of the single failure not known (the API log had no error line because the error was swallowed).
 - Also P39 (found with P35): the real Joey brief is the first brief with two handles; test briefs never had a list value, hence the 500 fixed earlier. Test added. Lesson: run a real saved page through intake before telling the owner to try.
+
+## P40 Brief review shows "Total budget ($) 2500" twice, both 0% (owner, 2026-11-30)
+- Evidence: two identical rows (value 2500, 0 % confidence, Edit/Remove each). 0 % confidence means they were placeholders the owner answered by hand.
+- Checked (backend, replayed): an empty read creates one placeholder for the budget; answering it and pasting link text (once or twice) leaves one item. So `merge_items`/`merge_pasted` do not duplicate. Not reproduced. Not a grouping bug in the labels (`briefSpec.ts` has one budget label).
+- Unknown: how two placeholders arose; suspect the review was built from two reads of the same campaign (the earlier failed read, which returned no items, then the retry), or the page state kept the older spec when re-adding. Needs the owner's exact steps.
