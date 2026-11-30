@@ -338,3 +338,8 @@ Counted from the screenshot of the Review feed on desktop, one clip:
 - Inside the video: our logo in the middle over the speaker's eyes, the captions, and the source's own graphics.
 About 25 separate things on one screen. The clip itself is a narrow strip (about a third of the width) with large black areas on both sides on desktop. The account shown is a placeholder ("sample_owner_ig"). The bottom block overlaps the video (P15 still open).
 Principle for the redesign (to discuss with him): the clip and two actions (accept, reject) are the screen; everything else is one tap away. Not fixed.
+
+## P48 Save (bookmark) makes the clip vanish from the feed (owner, 2026-11-30)
+- Evidence: after pressing the bookmark button the clip disappears. Code: `web/components/Feed.tsx` treats Save for later as a decision: "Accept, reject and save for later all work the same way: the clip leaves at once" (line 525) and moves it to Review Later (status `review_later`). It is built as a third decision, not as a mark.
+- Owner expectation: Save is a mark, not a decision. The clip stays in place and the button changes state (turns white/filled), and it can be unmarked. Decisions (accept, reject) move on; marks do not. Also, the three clips of the Joey run now sit in `review_later` because of this.
+- Not fixed. Same family as the controls model: one visible state per clip.
