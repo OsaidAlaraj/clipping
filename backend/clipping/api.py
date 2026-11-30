@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Respon
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from . import alerts, auth, brand_assets, brand_checks, brief_links, brief_reader, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
+from . import alerts, auth, brand_assets, buffer_link, post_checks, brand_checks, brief_links, brief_reader, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
 from .adapters import vendors
 from .core import AppError, get_settings, kill_switch, set_kill_switch, set_setting
 from .db import Actor, get_db
@@ -203,8 +203,17 @@ class PublishIn(BaseModel):
 
 class PostIn(BaseModel):
     platforms: list[str]
-    ticks: dict
+    ticks: dict | None = None          # the old manual checklist: accepted and ignored, the system checks by itself
     request_id: str
+    timing: str = "window"             # "window" (inside the posting window) or "now"
+
+
+class TimingIn(BaseModel):
+    timing: str
+
+
+class CaptionIn(BaseModel):
+    text: str
 
 
 class TargetLinkIn(BaseModel):
@@ -350,10 +359,11 @@ def reference(actor: Actor = Depends(current_actor)):
             "marketplaces": conn.execute("select slug, name, platforms, source_adapter, scraper_enabled, terms_version, terms_read_at, notes from marketplaces where slug <> %s order by name", (campaigns.PRACTICE_SLUG,)).fetchall(),
             "categories": conn.execute("select name from categories order by name").fetchall(),
             "reason_codes": review.REASON_CODES,
-            "accounts": conn.execute(
+            "accounts": [{**a, "buffer": buffer_link.link_state(a)} for a in conn.execute(
                 """select id, platform, handle, status, status_note, niche, language, platform_account_id, audience_tier1_pct,
-                          audience_countries, audience_source, audience_updated_at
-                   from accounts order by niche nulls last, platform""").fetchall(),
+                          audience_countries, audience_source, audience_updated_at, buffer_service, buffer_channel_id,
+                          buffer_channel_name, buffer_linked_at
+                   from accounts order by niche nulls last, platform""").fetchall()],
             "adapters": conn.execute("select stage, provider, plan, active, is_fake, quota_used, quota_limit, cost_month_usd, paused_reason, fallback_provider from adapters order by stage, provider").fetchall(),
         }
 
@@ -1142,10 +1152,11 @@ def post_options(clip_id: str, actor: Actor = Depends(current_actor)):
 
 @app.post("/api/clips/{clip_id}/post")
 def post_clip(clip_id: str, body: PostIn, actor: Actor = Depends(current_actor)):
-    return run(actor, publish.confirm_post, actor, clip_id, body.platforms, body.ticks, body.request_id)
+    return run(actor, publish.confirm_post, actor, clip_id, body.platforms, body.ticks, body.request_id, None, body.timing)
 
 
 class SwipeIn(BaseModel):
+    timing: str = "window"             # "window": a post outside the posting window waits for it; "now": post now
     request_id: str | None = None
     session_id: str | None = None
     client_action_id: str | None = None
@@ -1158,7 +1169,19 @@ class SwipeUndoIn(BaseModel):
 @app.post("/api/clips/{clip_id}/swipe")
 def swipe_clip(clip_id: str, body: SwipeIn, actor: Actor = Depends(current_actor)):
     """Swipe right in the feed: accept and confirm the posts in one owner action (decision 31)."""
-    return run(actor, publish.swipe_confirm, actor, clip_id, body.request_id, body.session_id, body.client_action_id)
+    return run(actor, publish.swipe_confirm, actor, clip_id, body.request_id, body.session_id, body.client_action_id, body.timing)
+
+
+@app.post("/api/clips/{clip_id}/post-timing")
+def post_timing(clip_id: str, body: TimingIn, actor: Actor = Depends(current_actor)):
+    """The choice behind a posting-window alert: send the waiting posts now, or inside the window."""
+    return run(actor, publish.set_timing, actor, clip_id, body.timing)
+
+
+@app.put("/api/clips/{clip_id}/caption")
+def put_caption(clip_id: str, body: CaptionIn, actor: Actor = Depends(current_actor)):
+    """The owner's own caption in full (the video and its accepted hash are untouched)."""
+    return run(actor, post_checks.set_caption, actor, clip_id, body.text)
 
 
 @app.post("/api/clips/{clip_id}/swipe/undo")

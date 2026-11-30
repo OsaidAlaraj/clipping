@@ -99,9 +99,19 @@ def _is_open_question(text: str) -> bool:
     return "?" in text or "؟" in text
 
 
+# Words that are common in speech but name no topic. They are never made into hashtags (#little #around #start was a real caption).
+VAGUE_TAGS = set("""little around start started starting kind sort really actually basically literally pretty quite enough maybe probably
+always never still even ever again once twice something anything everything nothing someone anyone everyone people person guys guy
+thing things stuff matter matters simple time times lot lots bit much many more most less least first last next another other same such whole every each
+good great best better bigger biggest small right left back down away keep keeps kept take takes took come comes came gone going gonna
+know knew want wanted need needed look looked looks getting gets make makes made let say says said tell told think thought feel felt
+yeah okay well just like also very over under after before through between without within about because though while where when what""".split())
+
+
 def hashtag_candidates(transcript: str, language: str, limit: int = 8) -> list[str]:
-    """Hashtags taken from what the clip talks about: its most repeated meaningful words (as said), shortest stem first on ties."""
-    stems = content_stems(transcript, language)
+    """Hashtags taken from what the clip talks about: its most repeated meaningful words (as said), shortest stem first on ties.
+    Vague everyday words are skipped, so no junk hashtag is ever invented."""
+    stems = [s for s in content_stems(transcript, language) if language == "ar" or s not in VAGUE_TAGS]
     counts: dict[str, int] = {}
     for s in stems:
         counts[s] = counts.get(s, 0) + 1

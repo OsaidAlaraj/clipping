@@ -213,17 +213,11 @@ def test_other_gate_failures_still_post_by_swipe(posting):
     assert swipe(posting, clip)["targets"]
 
 
-def test_a_stale_brief_check_refuses_the_swipe_with_its_own_code_and_a_recheck_lets_the_next_swipe_through(posting):
+def test_a_stale_manual_brief_recheck_no_longer_stops_the_swipe(posting):
+    """P1: the system checks "brief unchanged since approval" itself (approved version, and a re-read when the brief has a readable
+    source). The owner is never asked to re-check by hand; only a brief that really changed refuses the swipe (see test_34)."""
     clip = swipe_clip(posting)
     posting.monkeypatch.setattr(campaigns, "RECHECK_VALID_HOURS", 0)   # every earlier check counts as older than the window
-    with pytest.raises(AppError) as err:
-        swipe(posting, clip)
-    assert err.value.code == "brief_stale"
-    assert posting.rows("select status from clips where id = %s", clip)[0]["status"] == "ready_for_review"
-    campaign = posting.rows("select campaign_id from clips where id = %s", clip)[0]["campaign_id"]
-    with posting.db.session(posting.owner) as conn:
-        assert campaigns.recheck_brief(conn, posting.owner, campaign, unchanged_confirmed=True)["changed"] is False
-    posting.monkeypatch.setattr(campaigns, "RECHECK_VALID_HOURS", 6)
     assert len(swipe(posting, clip)["targets"]) == 3
 
 
