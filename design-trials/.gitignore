@@ -1,0 +1,4 @@
+node_modules/
+.next/
+*.mp4
+results/*.tmp
