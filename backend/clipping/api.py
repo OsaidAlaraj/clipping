@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Respon
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from . import alerts, auth, brand_assets, brand_checks, brief_links, brief_reader, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
+from . import alerts, auth, brand_assets, buffer_link, brand_checks, brief_links, brief_reader, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
 from .adapters import vendors
 from .core import AppError, get_settings, kill_switch, set_kill_switch, set_setting
 from .db import Actor, get_db
@@ -350,10 +350,11 @@ def reference(actor: Actor = Depends(current_actor)):
             "marketplaces": conn.execute("select slug, name, platforms, source_adapter, scraper_enabled, terms_version, terms_read_at, notes from marketplaces where slug <> %s order by name", (campaigns.PRACTICE_SLUG,)).fetchall(),
             "categories": conn.execute("select name from categories order by name").fetchall(),
             "reason_codes": review.REASON_CODES,
-            "accounts": conn.execute(
+            "accounts": [{**a, "buffer": buffer_link.link_state(a)} for a in conn.execute(
                 """select id, platform, handle, status, status_note, niche, language, platform_account_id, audience_tier1_pct,
-                          audience_countries, audience_source, audience_updated_at
-                   from accounts order by niche nulls last, platform""").fetchall(),
+                          audience_countries, audience_source, audience_updated_at, buffer_service, buffer_channel_id,
+                          buffer_channel_name, buffer_linked_at
+                   from accounts order by niche nulls last, platform""").fetchall()],
             "adapters": conn.execute("select stage, provider, plan, active, is_fake, quota_used, quota_limit, cost_month_usd, paused_reason, fallback_provider from adapters order by stage, provider").fetchall(),
         }
 

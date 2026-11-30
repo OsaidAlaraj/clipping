@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 import psycopg
 from psycopg.types.json import Jsonb
 
-from . import campaigns, config, connections, ffmpeg, packaging, quality_gate, review
+from . import buffer_link, campaigns, config, connections, ffmpeg, packaging, quality_gate, review
 from .adapters import buffer_publishing, publishing  # noqa: F401  (buffer_publishing registers the Buffer provider)
 from .adapters.oauth import PLATFORM_LABEL, PLATFORMS
 from .alerts import raise_alert, registry
@@ -292,6 +292,7 @@ def post_options(conn, actor, clip_id) -> dict:
         platforms.append({
             "platform": platform, "label": PLATFORM_LABEL[platform],
             "account": {"id": str(account["id"]), "handle": account["handle"]} if account else None,
+            "buffer": buffer_link.link_state(account) if account and via_buffer() else None,
             "connection_state": "buffer" if via_buffer() else connection["state"] if connection else "not_connected",
             "allowed": blocked is None, "blocked_reason": blocked, "manual_only": not usable, "existing_target": held.get(platform),
             "checklist": {"server": state["server"], "owner_ticks": state["owner_ticks"]}, "warnings": state["warnings"]})
@@ -680,7 +681,10 @@ def stage_publish(conn, job: dict) -> Decimal:
                "file_path": str(registry.get(conn, "storage").path(clip["file_path"])), "caption": packaging.caption_for(clip, target["platform"]),
                "options": {"privacy": "public", "paid_partnership": True}}
     if via_buffer():
-        request["handle"] = conn.execute("select handle from accounts where id = %s", (target["account_id"],)).fetchone()["handle"]
+        account = conn.execute("select handle, buffer_channel_id from accounts where id = %s", (target["account_id"],)).fetchone()
+        request["handle"] = account["handle"]
+        if account["buffer_channel_id"]:
+            request["buffer_channel_id"] = account["buffer_channel_id"]
     cost = ZERO
     try:
         result, cost = registry.call(conn, "publishing", "publish_video", request, target["owner_operator_id"], provider=publishing.provider_name())

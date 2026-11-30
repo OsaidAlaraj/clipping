@@ -48,6 +48,10 @@ def outcome(state: str, post_id: str | None = None, url: str | None = None, reas
     return {"state": state, "platform_post_id": post_id, "url": url, "reason": reason}
 
 
+class BufferError(Exception):
+    """Buffer could not be read; the message is a plain sentence for the owner."""
+
+
 class _Stop(Exception):
     """An outcome that is already decided."""
 
@@ -73,8 +77,21 @@ class BufferPublishing(Adapter):
         return Decimal(0)
 
     # ------------------------------------------------------------------ public interface
+    def list_channels(self) -> list[dict]:
+        """Every channel of the key's first organization, as Buffer reports them (read-only: a query, never a mutation).
+        Raises BufferError with a plain sentence when Buffer cannot be read."""
+        if not config.env("BUFFER_ACCESS_TOKEN"):
+            raise BufferError("Buffer is not set up: BUFFER_ACCESS_TOKEN is missing in .env.")
+        try:
+            with self._client() as client:
+                return self._all_channels(client)
+        except _Stop as stop:
+            raise BufferError(stop.result["reason"]) from None
+        except httpx.HTTPError as exc:
+            raise BufferError(f"Could not reach Buffer ({type(exc).__name__}).") from None
+
     def publish_video(self, connection_id, platform: str, file_path: str, caption: str, options: dict | None = None,
-                      handle: str | None = None) -> dict:
+                      handle: str | None = None, buffer_channel_id: str | None = None) -> dict:
         started, hosted = False, None
         try:
             if platform not in PLATFORMS:
@@ -85,7 +102,7 @@ class BufferPublishing(Adapter):
             if not config.env("BUFFER_ACCESS_TOKEN"):
                 raise _Stop(outcome("failed", reason="Buffer is not set up: BUFFER_ACCESS_TOKEN is missing in .env."))
             with self._client() as client:
-                channel = self._channel(client, platform, handle)
+                channel = self._channel(client, platform, handle, buffer_channel_id)
                 if dry_run():
                     raise _Stop(outcome("failed", reason=f"Dry run: found the Buffer channel '{channel['name']}' for {label}. "
                                                          "Nothing was sent to Buffer and nothing was published."))
@@ -192,15 +209,25 @@ class BufferPublishing(Adapter):
             stop("Buffer's answer could not be read")
         return body["data"]
 
-    def _channel(self, client, platform: str, handle: str | None) -> dict:
-        """The unlocked Buffer channel for this platform whose name matches the account handle (or the only one there is)."""
-        label = PLATFORM_LABEL[platform]
+    def _all_channels(self, client) -> list[dict]:
         orgs = ((self._gql(client, ORGS).get("account") or {}).get("organizations")) or []
         if not orgs or not isinstance(orgs[0], dict) or not orgs[0].get("id"):
             raise _Stop(outcome("failed", reason="Buffer has no organization for this key. Open Buffer once and finish its setup."))
         data = self._gql(client, CHANNELS, {"input": {"organizationId": orgs[0]["id"]}})
-        channels = [c for c in (data.get("channels") or []) if isinstance(c, dict) and str(c.get("service", "")).lower() == SERVICE[platform]
-                    and not c.get("isLocked") and not c.get("isDisconnected") and isinstance(c.get("id"), str)]
+        return [c for c in (data.get("channels") or []) if isinstance(c, dict) and isinstance(c.get("id"), str)]
+
+    def _channel(self, client, platform: str, handle: str | None, channel_id: str | None = None) -> dict:
+        """The unlocked Buffer channel for this account: the linked one when the account has a link, else the one for this platform
+        whose name matches the account handle (or the only one there is)."""
+        label = PLATFORM_LABEL[platform]
+        channels = [c for c in self._all_channels(client) if str(c.get("service", "")).lower() == SERVICE[platform]
+                    and not c.get("isLocked") and not c.get("isDisconnected")]
+        if channel_id:
+            linked = [c for c in channels if c["id"] == channel_id]
+            if linked:
+                return linked[0]
+            raise _Stop(outcome("failed", reason=f"The Buffer channel linked to this {label} account is gone, locked or disconnected. "
+                                                 "Reconnect it in Buffer or run tools/link_buffer_accounts.py again."))
         if not channels:
             raise _Stop(outcome("failed", reason=f"No usable {label} channel in Buffer. Connect it in Buffer (Free allows 3 channels)."))
         want = (handle or "").strip().lstrip("@").lower()
