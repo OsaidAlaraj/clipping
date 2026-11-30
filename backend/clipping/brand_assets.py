@@ -319,6 +319,7 @@ def for_render(conn, campaign_id) -> list[dict]:
         item = {k: (float(v) if hasattr(v, "as_tuple") else v) for k, v in dict(row).items()}
         item["id"] = str(row["id"])
         item["path"] = str(_storage().path(row["file_key"])) if row["file_key"] else None
+        item["variants"] = [{**v, "path": str(_storage().path(v["file_key"]))} for v in (row.get("variants") or []) if isinstance(v, dict) and v.get("file_key")]
         out.append(item)
     return out
 

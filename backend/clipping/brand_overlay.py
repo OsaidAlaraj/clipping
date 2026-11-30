@@ -111,15 +111,37 @@ def input_args(asset: dict) -> list[str]:
     return [*args, "-i", path]
 
 
-def chain_for(asset: dict, index: int, box: dict, start: float, label: str) -> str:
-    filters = ["format=rgba", *_key_chain(asset), f"scale={box['w']}:{box['h']}:flags=bicubic", "format=rgba",
+def _smart(asset: dict, width: int, height: int, safe: tuple, bands: list, luma_at) -> dict | None:
+    """Per-clip logo placement (logo_place): corner clear of the subject and the captions, a legible warning, the black or white variant by the
+    brightness behind it. None when the asset is not a still logo whose file can be analysed: the fixed placement then applies."""
+    from . import logo_place
+
+    if asset.get("kind") != "logo" or asset.get("media_kind") != "image" or not asset.get("path"):
+        return None
+    info = logo_place.analyse(asset["path"])
+    avoid = [logo_place.SUBJECT, *[(0.0, lo, 1.0, hi) for lo, hi in bands]]
+    placed = logo_place.plan(info, asset, width, height, safe, avoid, luma_at)
+    if not placed["parts"]:
+        return None
+    chosen, reason = logo_place.pick_variant(asset.get("variants") or [], placed.get("luma"))
+    paths = {v["tone"]: v for v in asset.get("variants") or [] if v.get("path")}
+    use = paths.get(chosen["tone"]) if chosen else None
+    swapped = bool(use and Path(use["path"]).is_file())
+    used = {**asset, "path": use["path"]} if swapped else asset
+    tone = chosen["tone"] if swapped else next((v.get("tone") for v in asset.get("variants") or [] if v.get("primary")), None)
+    return {**placed, "asset": used, "variant": tone, "variant_reason": reason if swapped else "one logo file, no colour choice"}
+
+
+def chain_for(asset: dict, index: int, box: dict, start: float, label: str, crop: tuple | None = None) -> str:
+    cut = [f"crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]}"] if crop else []
+    filters = ["format=rgba", *cut, *_key_chain(asset), f"scale={box['w']}:{box['h']}:flags=bicubic", "format=rgba",
                f"setpts=PTS-STARTPTS+{start:.3f}/TB"]
     return f"[{index}:v]" + ",".join(filters) + f"[{label}]"
 
 
 def build(assets: list[dict], first_input: int, last: str, duration: float, width: int, height: int, platform: str | None,
           hook_text: str | None, hook_position: str | None, hook_show_s: float | None, hook_from_s: float | None,
-          has_audio: bool) -> tuple[list[str], str, str, list[dict], list[dict]]:
+          has_audio: bool, luma_at=None) -> tuple[list[str], str, str, list[dict], list[dict]]:
     """(extra input args, graph text, last label, applied report, mixed-in audio inputs).
     The graph text starts with ';' and follows the label `last`; it may be empty. Text assets are not handled here (they are subtitle lines)."""
     from .adapters import caption_render
@@ -138,22 +160,32 @@ def build(assets: list[dict], first_input: int, last: str, duration: float, widt
         hook_from = float(hook_from_s or 0.0)
         if hook_text and s < hook_from + (hook_show_s or 5.0) + 0.6 and e > hook_from:
             bands.append(hook_band)
-        box = place(asset, width, height, safe, bands)
+        placed = _smart(asset, width, height, safe, bands, luma_at)
+        pieces = placed["parts"] if placed else [{"crop": None, "box": place(asset, width, height, safe, bands), "role": "logo"}]
+        asset = placed["asset"] if placed else asset
         start = window(asset, duration)[0] if asset["mode"] != "every_n" else 0.0
         enable = enable_expr(asset, duration)
-        ov = f"bo{index}"
-        graph += ";" + chain_for(asset, index, box, start, ov)
-        out = f"bv{index}"
-        eof = "pass" if asset.get("loop_mode") == "once" and asset["media_kind"] == "video" else "repeat"
-        graph += f";[{current}][{ov}]overlay=x={box['x']}:y={box['y']}:eof_action={eof}" + (f":enable='{enable}'" if enable else "") + f"[{out}]"
-        inputs += input_args(asset)
-        current = out
+        first_index = index
+        for piece in pieces:
+            box = piece["box"]
+            ov, out = f"bo{index}", f"bv{index}"
+            graph += ";" + chain_for(asset, index, box, start, ov, piece["crop"])
+            eof = "pass" if asset.get("loop_mode") == "once" and asset["media_kind"] == "video" else "repeat"
+            graph += f";[{current}][{ov}]overlay=x={box['x']}:y={box['y']}:eof_action={eof}" + (f":enable='{enable}'" if enable else "") + f"[{out}]"
+            inputs += input_args(asset)
+            current = out
+            index += 1
+        index = first_index
+        box = pieces[0]["box"]
         report.update(box=box, keyed=bool(_key_chain(asset)), key_color=asset.get("key_color") if _key_chain(asset) else None,
                       window_s=[round(s, 2), round(e, 2)], mode=asset["mode"], safe_box=list(safe))
+        if placed:
+            report["placement"] = {"notes": placed["notes"], "slot": placed["slot"], "warning_text_px": placed["text_px"], "split": placed["split"],
+                                   "variant": placed["variant"], "variant_reason": placed["variant_reason"], "parts": [p["box"] for p in pieces]}
         applied.append(report)
         if asset.get("keep_audio") and has_audio and asset["media_kind"] == "video" and asset.get("has_audio"):
             audio_inputs.append({"index": index, "start": start})
-        index += 1
+        index += len(pieces)
     return inputs, graph, current, applied, audio_inputs
 
 
