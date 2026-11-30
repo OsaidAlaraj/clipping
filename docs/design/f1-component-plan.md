@@ -4,6 +4,18 @@ Sources read in full: `docs/design/wireframes.html` (7 sections), `docs/specs/sp
 
 Rule of the merge: **wireframes decide structure, flow and words; Mantine 9 supplies the parts; brand tokens decide colour tokens, states, motion and RTL rules.** Where wireframes and brand tokens disagree on a look detail, section 1 says which wins. Do not re-decide; list anything not covered in your baton.
 
+## 0. Colour rule (owner, 2026-11-30: overrides every hex value elsewhere in this plan and in brand-tokens.md)
+Use **only Mantine 9's built-in palettes and defaults**, no custom 10-shade tuples, no hand-picked hex. Values verified from `@mantine/core` 9.8.3 `default-colors.mjs`.
+| Role | Mantine token | Value |
+|---|---|---|
+| Accent and primary buttons | `primaryColor: "lime"`, `primaryShade: { light: 3, dark: 4 }`, `autoContrast: true` (dark text on lime) | lime[3] `#c0eb75`, lime[4] `#a9e34b` (closest built-in to the drawn `#CCF24A`) |
+| Page background | Mantine default: light `gray[0]` `#f8f9fa`, dark `dark[7]` `#242424` | cards stay white (`Paper`/`Card` default) in light, `dark[6]` in dark |
+| Text | Mantine default: light `gray[9]` `#212529`, dark `dark[0]` `#C9C9C9`; secondary = `dimmed` | |
+| "Ink" surfaces (hero card, nav pill, selected chip) | `dark[9]` `#141414` with white text | |
+| Borders | default (`gray[3]` `#dee2e6`, dark `dark[4]`) | |
+| Status | `red` (filled shade 8, light fill [0]/[1]), `yellow`, `green`, `blue` | used only for badges and alerts, `variant="light"` |
+Keep from the wireframes: lime is the only accent; one lime primary button per screen; pill radius for buttons and chips; no lime text on white. Where a row below names a hex, use the token above instead. Set the theme once in `createTheme`; every component reads it.
+
 ## 1. Conflicts between the sources, decided
 
 | # | Detail | Wireframes | Brand tokens | Decision (why) |
