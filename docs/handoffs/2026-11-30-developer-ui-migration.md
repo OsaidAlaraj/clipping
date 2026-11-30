@@ -45,3 +45,24 @@ Passes (p95 within 10 %, no new long frames). The gate also caught a real bug: t
 4. Feed JS is +336 KB (Mantine); acceptable on the gate, worth a bundle look later.
 5. `web/pnpm-workspace.yaml` (pnpm store on drive L) is untracked on purpose; do not commit it.
 **Anything NOT to redo:** the design-system choice (Mantine), the gate method, the tab/chip/slider decisions above (they follow owner-notes), the deletion of Library/Queue/Checklist.
+
+---
+## Addendum after the lead's component plan (docs/design/f1-component-plan.md), same day
+
+**Done against the plan:** merged feature/phase-e-posting (8d50597); section 0 colour rule applied in one `createTheme` (lime primary, shade 3 light / 4 dark, autoContrast, gray and dark neutrals, dark[9] ink, red/yellow/green/blue status; no custom tuples; the legacy CSS variables now point at `--mantine-color-*`, and the hard-coded hex values in the stylesheets were replaced by Mantine tokens, except colours that are user data or sit on video); fonts back to Inter + Space Grotesk + IBM Plex Sans Arabic; radii 18 / 14 / 99 / badge 8; selected Chip = dark[9] fill with a check; `docs/design/mantine-catalogue-notes.md` written (2b). Commit da9634d plus one theme tweak (ActionIcon gray).
+**Gate again after the colour change (feed-real.mjs, label after2):** p95 7.0 to 7.1 ms at 1x, 4x p99 7.1 to 13.9 ms, 1 to 4 frames over 50 ms per run, JS 1022 KB. Passes.
+**Screenshots (390 px, EN and AR, light and dark):** `L:\Projects\Clipping\.scratch\f1\shots2\{light,dark}-{en,ar}-{home,campaigns,campaign,alerts,settings,review,review-menu}.png`. Looked at: dark-en-home, light-en-campaign (fine). Not looked at one by one: the other 26.
+
+**NOT built from the plan (honest list; I did the earlier owner-notes structure instead, and ran out of room):**
+1. Phase 3 New project sheet (Drawer: campaign chips + video + Create, no redirect). The Add sheet is still the old two-tab flow.
+2. Home as a Projects list with "n of m clips ready", step pips and a failed project floating to the top. Home shows campaign rows with one status each.
+3. Recipe sheet, Filtered sheet restyle, clip modal with score ring and four lines, waiting states per project (plan phase 7). Not started; the backend has no resolver (plan section 4).
+4. Explore Best 5, Explore filters in Mantine, Ledger and Transcript, Dropzone / `FileInput` for adding a file, `@mantine/charts`, `Stepper` for reading steps, `CopyButton`, `Kbd`, `Skeleton`, `Indicator` on the nav count. Old CSS is still loaded for these.
+5. **Trim control with wavesurfer.js 8 + Regions: not done.** The Edit sheet still has the 0.1 s steppers. Not tried on a phone width, so no fallback decision was needed.
+6. Nav is five places without a plus (Home, Discover, Campaigns, Videos, Profile); the plan's nav has a lime plus that opens New project. Conflict, see below.
+
+**Conflicts / questions (not guessed):**
+- Plan section 0 versus decision 3: I took section 0 (Mantine body colours, so the warm #F3F3EF is gone).
+- Owner notes (page structure) ask for a **My campaigns** page with a status per campaign; the plan has no such page (campaigns live in Home Projects and Explore, conflict 9). I built the page; keep or drop is the lead's call.
+- Owner notes say Library, Queue and the Publish checklist are deleted: done, matching plan row 8.
+- Plan keeps the nav plus button; owner notes say Add is a button on Discover and My campaigns. I followed the owner notes.

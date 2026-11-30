@@ -13,7 +13,7 @@ export const theme = createTheme({
   components: {
     Badge: { defaultProps: { variant: "light", radius: 8 }, styles: { label: { textTransform: "none" } } },
     Button: { defaultProps: { size: "md", radius: 99 }, styles: { root: { minHeight: 44 } } },
-    ActionIcon: { defaultProps: { size: 44, variant: "subtle", radius: 99 } },
+    ActionIcon: { defaultProps: { size: 44, variant: "subtle", radius: 99, color: "gray" } },
     Chip: { defaultProps: { size: "md", radius: 99, variant: "filled", color: "dark.9" } },
     TextInput: { defaultProps: { size: "md" } },
     NumberInput: { defaultProps: { size: "md" } },

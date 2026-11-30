@@ -45,10 +45,10 @@ const routes = {
   "/api/campaigns/a1/brand-assets": { assets: [] },
 };
 
-for (const lang of ["en", "ar"]) {
+for (const scheme of ["light", "dark"]) for (const lang of ["en", "ar"]) {
   const browser = await chromium.launch({ channel: "msedge" });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: "block" });
-  await ctx.addInitScript((l) => { try { localStorage.setItem("clipping_lang", l); } catch {} }, lang);
+  await ctx.addInitScript((l) => { try { localStorage.setItem("clipping_lang", l[0]); localStorage.setItem("clipping_theme", l[1]); } catch {} }, [lang, scheme]);
   const page = await ctx.newPage();
   await page.route("**/api/**", (route) => {
     const url = new URL(route.request().url());
@@ -59,11 +59,11 @@ for (const lang of ["en", "ar"]) {
   for (const [name, p] of [["home", "/"], ["campaigns", "/campaigns"], ["campaign", "/campaign?id=a1"], ["alerts", "/alerts"], ["settings", "/settings"], ["review", "/review"]]) {
     await page.goto(base + p, { waitUntil: "load" });
     await page.waitForTimeout(name === "review" ? 2500 : 1200);
-    await page.screenshot({ path: path.join(out, `${lang}-${name}.png`) });
+    await page.screenshot({ path: path.join(out, `${scheme}-${lang}-${name}.png`) });
     if (name === "review") {
       await page.getByRole("button", { name: /More about this clip|المزيد عن هذا المقطع/ }).click();
       await page.waitForTimeout(400);
-      await page.screenshot({ path: path.join(out, `${lang}-review-menu.png`) });
+      await page.screenshot({ path: path.join(out, `${scheme}-${lang}-review-menu.png`) });
     }
   }
   await browser.close();
