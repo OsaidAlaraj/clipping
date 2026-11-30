@@ -1,0 +1,65 @@
+{
+ "campaign": {
+  "name": "Joey x Streetbike Tommy Jet Ski Backflip",
+  "types": [
+   "Entertainment"
+  ],
+  "constraints": [
+   "['Entertainment']",
+   "Lead with a strong hook and focus on the funniest, most exciting, or most memorable moments.",
+   "Do not add product claims, purchase prompts, or competitor branding.",
+   "Purchased views, bots, engagement exchanges, paid boosting, and other artificial traffic are prohibited.",
+   "funniest, most exciting, or most memorable moments"
+  ]
+ },
+ "segments": [
+  {
+   "id": "65a65ef6",
+   "rank": 1,
+   "start_s": 41.535,
+   "end_s": 77.255,
+   "text": "I'm gonna kinda piss off my surgeon. I just had major spine surgery about seven weeks ago, and I'm gonna be trying to backflip with Mark Gomez. So we're gonna be having a lot of fun. Stay tuned. Havasu's gonna be rad. Let's go. Sabi, what are we doing today? We're",
+   "production_hook": "Backflip seven weeks after major spine surgery"
+  },
+  {
+   "id": "d26e73b8",
+   "rank": 2,
+   "start_s": 107.82,
+   "end_s": 136.02,
+   "text": "I'm gonna enter in the clip that I tried to backflip a Jet Ski. How many years ago? Six, seven? Can't remember what it was. It was hot. Was hot. It was The water was salty. The... We had mechanical problems, but there's a lot of issues, but I need redemption. And we are here to do it today with five time world champion Mark Gomez. He's nice enough to come out with these really awesome freestyle skis that he runs and to teach streetbike Tommy how to do a backflip on the water. And",
+   "production_hook": "I tried to backflip a Jet Ski"
+  },
+  {
+   "id": "fdcd21c4",
+   "rank": 3,
+   "start_s": 307.35,
+   "end_s": 348.705,
+   "text": "The sensation of you let the carpet come out from under you Yeah. You let this just keep your toes up Yeah. And look between your arms Yeah. You're in a better spot anyway because it's gonna actually help you initiate the flip. Right. So let's get heavy on the hook. Yeah, boy. Was gonna hit the water. I opened my eyes because I was like, alright. I have to be hitting now. But now it's upside down. I was like, no way. I'm a... And it was like, bah. Okay. So here's the one thing you can do to improve this. Okay. As you more... The gas, comes down, squeeze the pole, come back up.",
+   "production_hook": "Squeeze the pole come back up"
+  },
+  {
+   "id": "9d835312",
+   "rank": 4,
+   "start_s": 204.325,
+   "end_s": 228.08,
+   "text": "I was like, what is that sound? I'm on Comms with Mark right now. I'm talking to you guys and Mark Gomez. It's stoked because he's landing in perfect position to do it again. He's such a cool guy. Now I know why he has so many children.",
+   "production_hook": "Now I know why he has so many children"
+  },
+  {
+   "id": "9fc07697",
+   "rank": 5,
+   "start_s": 388.435,
+   "end_s": 419.47,
+   "text": "35 flavors. They come in strengths of three, six, and nine milligram. Three, six, nine. Damn girl, five. Get pouch. Get pouch. Get pouch. Spent the morning trying to learn backflips on Jet Ski's with Mark Gomez. Now we're on the lake with Griffin Steinfeld, and he just flew by extremely fast. And we're pulling up to a wrap up. So we're just chilling for the evening. It's super fun. Wet Wednesday, everybody. Hi. How are you doing? Good",
+   "production_hook": "What if you learned backflips on a Jet Ski?"
+  },
+  {
+   "id": "01a96889",
+   "rank": 6,
+   "start_s": 418.63,
+   "end_s": 463.795,
+   "text": "How are you doing? Good job. Good job. Job. The the day is young still. We're We're done with it. We're just gonna hang for a little bit and maybe start making some passes, give us some people some rides, and have some fun. So this is a... This is kind of my spare parts boat. Yeah. But it's a all aluminum six liter LS two with with the cam in it. Should be right around 500, 515 horsepower, and the boat probably weighs, like, six fifty, 600 feet now, 700 pounds right around there. A horsepower per pound. We'll get a little done and cool off and go for some. You're watching. Oh my god. All it takes one dude to fire up their boat and start dripping.",
+   "production_hook": "A horsepower per pound"
+  }
+ ]
+}

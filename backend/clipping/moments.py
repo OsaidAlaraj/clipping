@@ -8,6 +8,7 @@ then a cut-off relative to the episode with a floor, the profile's minimum clip 
 Nothing is dropped silently: a moment that is set aside is stored with its reason and layer and the owner can rescue it."""
 from __future__ import annotations
 
+import datetime as dt
 import math
 
 from psycopg.types.json import Jsonb
@@ -49,7 +50,14 @@ def _source(conn, source_id, version, profile) -> Source:
     words = transcripts.load(conn, source_id)["words"]
     duration = float(row["duration_s"] or 0) or words[-1]["end"]
     language = row["language"] if row["language"] in ("en", "ar") else "en"
-    prof = profile if isinstance(profile, profiles.Profile) else profiles.get(conn, profile) if profile else profiles.for_source(conn, row, campaign)
+    chosen: dict = {}
+    if isinstance(profile, profiles.Profile):
+        prof, chosen = profile, {"by": "caller", "profile": profile.name, "label": profile.label}
+    elif profile:
+        prof = profiles.get(conn, profile)
+        chosen = {"by": "caller", "profile": prof.name, "label": prof.label}
+    else:
+        prof, chosen = profiles.choose(conn, row, campaign, version)
     brief = rank.brief_terms(version.get("rules_json"), transcripts.key_terms_for(campaign, version))
     low, high = float(get_setting(conn, "clip_min_duration_s")), float(get_setting(conn, "clip_max_duration_s"))
     if brief["length"]:
@@ -57,6 +65,7 @@ def _source(conn, source_id, version, profile) -> Source:
     ep = rank.Episode(words, duration, language, signals.load(conn, source_id))
     src = Source(conn, row, campaign, version, ep, prof, prof.length_for(duration, (low, high)), brief, row["owner_operator_id"])
     src.campaign_length = (low, high)
+    src.chosen = chosen
     return src
 
 
@@ -89,9 +98,10 @@ def _gather(src: Source) -> list[dict]:
     conn, prof = src.conn, src.profile
     names = router.route(conn, prof)
     src.engines = names
-    pool_size = max(router.POOL_SLOTS, 4 * prof.target(src.ep.duration))          # a long episode needs a wider pool
+    pool_size = max(router.POOL_SLOTS, 4 * prof.ceiling(src.ep.duration))         # a long episode needs a wider pool
     slots = router.allocate(router.shares(conn, prof, names, src.owner_id), pool_size)
     proposals: dict[str, list[dict]] = {}
+    src.funnel["engines"] = {}
     for name in names:
         try:
             found = router.ENGINES[name].propose(src, prof)
@@ -101,8 +111,11 @@ def _gather(src: Source) -> list[dict]:
             src.notes.append(f"The {name} engine failed ({type(exc).__name__}).")
             found = []
         proposals[name] = [{**c, "engine": name} for c in (_valid(i, src.ep) for i in found) if c]
+        src.funnel["engines"][name] = {"proposed": len(found), "usable": len(proposals[name])}
         router.record(conn, prof, name, "try", src.owner_id)
-    return _take(proposals, slots, pool_size)
+    pool = _take(proposals, slots, pool_size)
+    src.funnel["returned"] = sum(len(v) for v in proposals.values())
+    return pool
 
 
 # ------------------------------------------------------------------ layer 1
@@ -271,6 +284,7 @@ def find(conn, source_id, campaign_version, profile=None) -> dict:
         c["id"] = f"m{i}"
     live, gated = _gate(src, pool)             # gates first: a moment that cannot be used must not hide a usable duplicate
     live, merged = rank.dedupe(src.ep, live)
+    src.funnel.update(pooled=len(pool), gated=len(gated), overlap_removed=merged)
     weights = weights_for(conn, src.profile, src.owner_id)
     _features(src, live, weights)
     refused = _rate(src, live, weights)
@@ -278,13 +292,18 @@ def find(conn, source_id, campaign_version, profile=None) -> dict:
     live = [c for c in live if c["id"] not in refused]
     _compare(src, live)
     live.sort(key=lambda c: (-round(c["score"], 6), -c["signal"], c["start_s"]))
-    target = src.profile.target(src.ep.duration)
+    target = src.profile.ceiling(src.ep.duration)
     kept, why, cutoff = rank.select(live, src.profile, target)
     for c in live:
         if c not in kept:
             asides.append({**c, "filtered": (why[c["id"]], 2 if c["score"] < cutoff else 3)})
+    src.funnel.update(content_refused=len(refused), rated=len(live),
+                      threshold_removed=sum(1 for c in live if c not in kept and c["score"] < cutoff),
+                      cap_removed=sum(1 for c in live if c not in kept and c["score"] >= cutoff), kept=len(kept),
+                      topped_up=sum(1 for c in kept if c["score"] < cutoff))
     result = _finish(src, kept, gated + asides, target, cutoff, merged)
     _store(src, result)
+    _record_funnel(conn, source_id, result)
     _alerts(src, result, len(gated), len(pool))
     return result
 
@@ -302,7 +321,9 @@ def _finish(src: Source, kept: list[dict], aside: list[dict], target: int, cutof
     lo, hi = src.length
     return {"kept": out_kept, "filtered": out_filtered, "cost": src.cost, "notes": src.notes, "route": src.engines,
             "llm": src.llm_state, "cutoff": cutoff, "merged": merged,
-            "profile": {"name": src.profile.name, "label": src.profile.label, **src.profile.style(), "length": [lo, hi], "target": target}}
+            "profile": {"name": src.profile.name, "label": src.profile.label, **src.profile.style(), "length": [lo, hi], "target": target,
+                        "floor": src.profile.floor, "chosen": src.chosen},
+            "funnel": {**src.funnel, "cutoff": cutoff, "ceiling": target, "floor": src.profile.floor, "stored_filtered": min(len(aside), MAX_FILTERED)}}
 
 
 def _store(src: Source, result: dict) -> None:
@@ -326,6 +347,22 @@ def _store(src: Source, result: dict) -> None:
         cand["id"] = str(inserted["id"])
         if status == "new" and hook.get("pattern"):
             hook_patterns.record(conn, hook["pattern"], src.ep.language, src.profile.name, "use", src.owner_id)
+
+
+def _record_funnel(conn, source_id, result: dict) -> None:
+    """Keep what this run did, so the Filtered sheet can say why moments disappeared (P45)."""
+    conn.execute("update source_assets set moments_run = %s where id = %s", (Jsonb({
+        "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "profile": result["profile"],
+        "funnel": result["funnel"], "route": result["route"], "llm": result["llm"], "notes": result["notes"][:5]}), source_id))
+
+
+def runs(conn, campaign_id=None) -> list[dict]:
+    """The last moment run of each source of the campaign (or of every approved campaign): profile, why it was chosen, the funnel."""
+    return conn.execute(
+        """select s.id as source_id, s.origin_url, c.id as campaign_id, c.name as campaign_name, s.moments_run as run
+           from source_assets s join campaigns c on c.id = s.campaign_id
+           where s.moments_run is not null and s.deleted_at is null and c.status = 'approved' and (%s::uuid is null or c.id = %s)
+           order by (s.moments_run->>'at') desc limit 20""", (campaign_id, campaign_id)).fetchall()
 
 
 def _alerts(src: Source, result: dict, gated: int, pooled: int) -> None:
@@ -389,4 +426,4 @@ def set_profile(conn, actor, source_id, name: str | None) -> dict:
     return row
 
 
-__all__ = ["find", "rescue", "learn", "filtered_list", "set_profile", "weights_for"]
+__all__ = ["runs", "find", "rescue", "learn", "filtered_list", "set_profile", "weights_for"]

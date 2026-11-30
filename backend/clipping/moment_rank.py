@@ -537,10 +537,12 @@ def pack(items: list[dict], count: int) -> list[dict]:
 
 
 def select(ranked: list[dict], prof, target: int) -> tuple[list[dict], dict[str, str], float]:
-    """Keep the best moments: those at or above the episode's cut-off, up to the target, then top up to the profile's
-    minimum. Returns (kept, why-not for every other moment keyed by id, the cut-off)."""
+    """Keep the moments at or above the episode's cut-off, at most `target` (the profile's ceiling for this length), and never
+    fewer than the profile's low floor. The cut-off, not a duration formula, decides the usual count. Returns (kept, why-not for
+    every other moment keyed by id, the cut-off)."""
     scores = [c["score"] for c in ranked]
     cut = max(THRESHOLD_FLOOR, percentile(scores, THRESHOLD_PERCENTILE)) if scores else THRESHOLD_FLOOR
+    floor = min(prof.floor, target)
     kept: list[dict] = []
 
     def fits(c):
@@ -551,13 +553,13 @@ def select(ranked: list[dict], prof, target: int) -> tuple[list[dict], dict[str,
             kept.append(c)
     topped = False
     for c in ranked:
-        if len(kept) >= min(prof.min_clips, target) or c in kept:
+        if len(kept) >= floor or c in kept:
             continue
         if fits(c):
             kept.append(c)
             topped = True
-    if len(kept) < prof.min_clips:                      # greedy picks may block each other: pack the video instead
-        packed = pack(ranked, prof.min_clips)
+    if len(kept) < floor:                               # greedy picks may block each other: pack the video instead
+        packed = pack(ranked, floor)
         if len(packed) > len(kept):
             kept, topped = packed, True
     kept.sort(key=lambda c: (-c["score"], c["start_s"]))
@@ -565,11 +567,11 @@ def select(ranked: list[dict], prof, target: int) -> tuple[list[dict], dict[str,
     for position, c in enumerate(ranked, start=1):
         if c in kept:
             if topped and c["score"] < cut:
-                c.setdefault("notes", []).append(f"Kept to reach the minimum of {prof.min_clips} clips for this type")
+                c.setdefault("notes", []).append(f"Kept to reach the floor of {floor} clips")
         elif c["score"] < cut:
             why[c["id"]] = f"Scored {c['score']:.2f}, below this episode's cut-off of {cut:.2f}."
         else:
-            why[c["id"]] = f"Ranked #{position}; this type keeps the top {target}."
+            why[c["id"]] = f"Ranked #{position}; at most {target} clips for a video this long."
     return kept, why, round(cut, 4)
 
 

@@ -1,0 +1,218 @@
+[
+ {
+  "variant": "low",
+  "segment": "65a65ef6",
+  "sample": 0,
+  "hook": "I'm gonna kinda piss off my surgeon",
+  "rules_ok": true,
+  "candidates": [
+   "I'm gonna kinda piss off my surgeon",
+   "seven weeks ago",
+   "Backflip with Mark Gomez",
+   "Can he backflip after major spine surgery",
+   "Backflip seven weeks after surgery",
+   "Havasu's gonna be rad"
+  ],
+  "seconds": 15.8,
+  "words": 7,
+  "run": 7,
+  "quote_share": 1.0,
+  "quote": true,
+  "crude_word": [
+   "piss"
+  ],
+  "topic_words": [],
+  "judge": {
+   "on_topic": true,
+   "crude": true,
+   "clear": false,
+   "reason": "References his post-surgery stunt plan so it fits the clip's topic, uses mild profanity and implies an unsafe act, but the line alone doesn't make the jet-ski/backflip context obvious."
+  }
+ },
+ {
+  "variant": "default",
+  "segment": "65a65ef6",
+  "sample": 0,
+  "hook": "Backflip seven weeks after spine surgery",
+  "rules_ok": true,
+  "candidates": [
+   "I'm gonna kinda piss off my surgeon",
+   "major spine surgery",
+   "about seven weeks ago",
+   "trying to backflip",
+   "with Mark Gomez",
+   "Havasu's gonna be rad"
+  ],
+  "seconds": 72.3,
+  "words": 6,
+  "run": 2,
+  "quote_share": 0.33,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip",
+   "spine",
+   "surgery"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": true,
+   "clear": true,
+   "reason": "The hook directly references the stunt and recent spine surgery (matching the campaign) but the clip includes a crude/unsafe line about 'pissing off' the surgeon."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "65a65ef6",
+  "sample": 0,
+  "hook": "Backflip seven weeks after surgery",
+  "rules_ok": true,
+  "candidates": [
+   "kinda piss off my surgeon",
+   "Seven weeks after major spine surgery",
+   "Backflip attempt with Mark Gomez",
+   "Havasu's gonna be rad",
+   "Trying a backflip seven weeks post",
+   "Can he safely backflip seven weeks after surgery"
+  ],
+  "seconds": 19.9,
+  "words": 5,
+  "run": 2,
+  "quote_share": 0.4,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip",
+   "surgery"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": true,
+   "clear": true,
+   "reason": "The hook directly summarizes the clip's stunt and timing, but the line includes an insulting phrase and promotes a risky post-surgery stunt."
+  }
+ },
+ {
+  "variant": "low",
+  "segment": "d26e73b8",
+  "sample": 0,
+  "hook": "Five time champion teaches my Jet Ski backflip",
+  "rules_ok": true,
+  "candidates": [
+   "backflip a Jet Ski",
+   "The water was salty",
+   "five time world champion Mark Gomez",
+   "Five time champion coaches Tommy",
+   "Redemption attempt despite mechanical problems",
+   "Can he land the backflip"
+  ],
+  "seconds": 15.5,
+  "words": 8,
+  "run": 2,
+  "quote_share": 0.25,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip",
+   "jet",
+   "ski"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly describes the stunt and coach featured in the clip, making the topic obvious at a glance."
+  }
+ },
+ {
+  "variant": "default",
+  "segment": "d26e73b8",
+  "sample": 0,
+  "hook": "Five time world champion Mark Gomez teaches water backflip",
+  "rules_ok": true,
+  "candidates": [
+   "I tried to backflip a Jet Ski",
+   "Five time world champion Mark Gomez teaches me",
+   "Can I get redemption today",
+   "We had mechanical problems",
+   "to teach streetbike Tommy how to do a backflip",
+   "The water was salty"
+  ],
+  "seconds": 46.0,
+  "words": 9,
+  "run": 6,
+  "quote_share": 0.67,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip",
+   "water"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly describes the stunt and the expert teaching the water backflip, matching the clip and campaign topic."
+  }
+ },
+ {
+  "variant": "strict",
+  "segment": "d26e73b8",
+  "sample": 0,
+  "hook": "Redeeming a failed Jet Ski backflip",
+  "rules_ok": true,
+  "candidates": [
+   "I need redemption.",
+   "a Jet Ski",
+   "Five time world champion Mark Gomez",
+   "Can he backflip a Jet Ski?",
+   "The water was salty",
+   "Redemption after mechanical problems"
+  ],
+  "seconds": 21.2,
+  "words": 6,
+  "run": 2,
+  "quote_share": 0.33,
+  "quote": false,
+  "crude_word": [],
+  "topic_words": [
+   "backflip",
+   "jet",
+   "ski"
+  ],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": true,
+   "reason": "The hook directly references redeeming a failed jet ski backflip, which matches the clip and campaign about the stunt, build, crashes, and result."
+  }
+ },
+ {
+  "variant": "low",
+  "segment": "fdcd21c4",
+  "sample": 0,
+  "hook": "Look between your arms",
+  "rules_ok": true,
+  "candidates": [
+   "let the carpet come out from under you",
+   "keep your toes up",
+   "look between your arms",
+   "One trick to initiate the flip",
+   "Avoid hitting the water",
+   "How do you initiate the flip"
+  ],
+  "seconds": 13.4,
+  "words": 4,
+  "run": 4,
+  "quote_share": 1.0,
+  "quote": true,
+  "crude_word": [],
+  "topic_words": [],
+  "judge": {
+   "on_topic": true,
+   "crude": false,
+   "clear": false,
+   "reason": "The line is a direct instruction tied to performing the backflip stunt, but by itself it’s vague and wouldn’t immediately convey the jet-ski flip context to a stranger."
+  }
+ }
+]
