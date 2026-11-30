@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 import psycopg
 from psycopg.types.json import Jsonb
 
-from . import buffer_link, campaigns, config, connections, ffmpeg, packaging, quality_gate, review
+from . import buffer_link, campaigns, config, connections, ffmpeg, packaging, post_checks, quality_gate, review
 from .adapters import buffer_publishing, publishing  # noqa: F401  (buffer_publishing registers the Buffer provider)
 from .adapters.oauth import PLATFORM_LABEL, PLATFORMS
 from .alerts import raise_alert, registry
@@ -254,25 +254,31 @@ def next_slot(window: dict, earliest: dt.datetime) -> dt.datetime:
     return slot if slot > earliest else slot + dt.timedelta(days=1)
 
 
-def plan_times(conn, actor, accounts: list[dict], now: dt.datetime) -> list[dt.datetime]:
-    """One time per account, in order: each inside its own account's window and at least `post_stagger_min` after the one before."""
+def plan_times(conn, actor, accounts: list[dict], now: dt.datetime, use_window: bool = True) -> list[dt.datetime]:
+    """One time per account, in order: each inside its own account's window (unless the owner chose to post now) and at least
+    `post_stagger_min` after the one before."""
     gap = dt.timedelta(minutes=int(get_setting(conn, "post_stagger_min", actor.operator_id)))
     times: list[dt.datetime] = []
     for account in accounts:
         earliest = now if not times else times[-1] + gap
-        times.append(next_slot(_posting_window(conn, account), earliest))
+        times.append(next_slot(_posting_window(conn, account), earliest) if use_window else earliest)
     return times
 
 
 def _view(row: dict) -> dict:
     return {"id": str(row["id"]), "clip_id": str(row["clip_id"]), "platform": row["platform"], "state": row["state"],
             "scheduled_at": row["scheduled_at"], "url": row["url"], "reason": row["reason"], "manual": row["manual"],
-            "account_id": str(row["account_id"]), "privacy": row["privacy"], "submit_by": row.get("submit_by")}
+            "account_id": str(row["account_id"]), "privacy": row["privacy"], "submit_by": row.get("submit_by"),
+            "draft_only": bool((row.get("checklist_json") or {}).get("draft_only"))}
 
 
 def post_options(conn, actor, clip_id) -> dict:
     """What the post screen shows: per platform, the account, its connection, the checklist and any warnings."""
     clip_id = _id(clip_id, "clip")
+    clip = review.get_clip(conn, clip_id)
+    campaign, rules = _rules_of(conn, clip)
+    draft_only = post_checks.needs_preapproval(rules)
+    now = _now()
     held = {r["platform"]: r["state"] for r in conn.execute(
         "select platform, state from post_targets where clip_id = %s and state <> all(%s)", (clip_id, list(ENDED))).fetchall()}
     platforms = []
@@ -289,14 +295,23 @@ def post_options(conn, actor, clip_id) -> dict:
             blocked = "This clip is already going to this platform."
         else:
             blocked = None
+        failed, caption, alerts = [], None, []
+        if state["platform_allowed"] and account is not None:
+            failed = post_checks.failed_checks(conn, actor, state, campaign, rules, recheck=False)
+            caption = post_checks.caption_for_platform(conn, state["clip"], campaign, rules, platform)
+            window = _posting_window(conn, account)
+            alerts = post_checks.timing_alerts(conn, state, now, window, next_slot(window, now), "window")
         platforms.append({
             "platform": platform, "label": PLATFORM_LABEL[platform],
             "account": {"id": str(account["id"]), "handle": account["handle"]} if account else None,
             "buffer": buffer_link.link_state(account) if account and via_buffer() else None,
             "connection_state": "buffer" if via_buffer() else connection["state"] if connection else "not_connected",
             "allowed": blocked is None, "blocked_reason": blocked, "manual_only": not usable, "existing_target": held.get(platform),
-            "checklist": {"server": state["server"], "owner_ticks": state["owner_ticks"]}, "warnings": state["warnings"]})
-    return {"platforms": platforms}
+            "checks": [c for c in failed if c["kind"] == post_checks.BLOCKING], "alerts": [c for c in failed if c["kind"] == post_checks.ALERT] + alerts,
+            "caption": caption, "draft_only": draft_only,
+            "checklist": {"server": state["server"], "owner_ticks": state["owner_ticks"]},      # the old sheet's checklist; new screens use checks/alerts
+            "warnings": state["warnings"]})
+    return {"platforms": platforms, "notice": DRAFT_NOTICE if draft_only else None}
 
 
 _TARGET_WITH_DEADLINE = """select t.*, p.posted_at + make_interval(mins => %s) as submit_by
@@ -320,8 +335,31 @@ def _idempotency_key(clip_id, platform: str, request_id: str) -> str:
     return stable_hash([str(clip_id), platform, request_id])
 
 
-def confirm_post(conn, actor, clip_id, platforms, ticks, request_id, via: str | None = None) -> dict:
-    """Gate 3 for several platforms at once: ONE owner tap queues one post per platform, spaced out on each account's own window.
+def _rules_of(conn, clip: dict) -> tuple[dict, dict]:
+    """(campaign, the rules of the version the clip was accepted under)."""
+    campaign = campaigns.get_campaign(conn, clip["campaign_id"])
+    version = conn.execute("select rules_json from campaign_versions where id = %s", (clip["campaign_version_id"],)).fetchone()
+    return campaign, (version["rules_json"] if version else None) or {}
+
+
+DRAFT_NOTICE = ("This campaign needs drafts approved before anything is posted. A draft is saved in Buffer and nothing is published. "
+                "Send the draft to the campaign for approval, then publish it from Buffer and paste the link here.")
+
+
+def _automatic_record(state: dict, via: str | None, draft_only: bool, alerts: list[dict]) -> dict:
+    """What is kept with a confirmed post: the checks the system ran (all passed, or only alerts remain) and when."""
+    # Only reached when no blocking check failed, so each of these is true: the account, the file and the brief are right.
+    server = {"account_owned_and_allowed": True, "file_hash_matches_approved": True, "brief_unchanged": True}
+    return {"checks": "passed", "server": server, "warnings": state["warnings"], "file_hash": state["clip"]["file_hash"],
+            "approved_at": dt.datetime.now(dt.timezone.utc).isoformat(), "alerts": [a["id"] for a in alerts], "draft_only": draft_only,
+            "ticks": {}, "confirm_via": "swipe" if via == "swipe" else "owner"}
+
+
+def confirm_post(conn, actor, clip_id, platforms, ticks=None, request_id=None, via: str | None = None, timing: str = "window") -> dict:
+    """Gate 3 for several platforms at once: ONE owner tap queues one post per platform, spaced out on each account's own window
+    (or right away when `timing` is "now"). The system runs the checks itself (see post_checks): a failed blocking check refuses with
+    its sentences, a rule problem comes back as an alert with a choice and never stops the post. That is the swipe path (`via="swipe"`),
+    the owner's only trigger. Without `via` this is the old posting sheet, kept as a manual fallback: it still needs the owner's ticks.
     All or nothing. A replayed `request_id` returns the targets it already made and creates none."""
     if actor.kind != "operator" or actor.role not in ("admin", "operator"):
         raise GateError("Posting needs the owner's own confirm.")
@@ -330,11 +368,13 @@ def confirm_post(conn, actor, clip_id, platforms, ticks, request_id, via: str | 
         raise AppError("The request needs an id so a double tap cannot post twice.", "request_id_required")
     request_id = request_id.strip()
     if (replayed := _targets_of(conn, clip_id, request_id)):
-        return {"targets": replayed}
+        return {"targets": replayed, "alerts": [], "notice": DRAFT_NOTICE if any(t["draft_only"] for t in replayed) else None}
     if (not isinstance(platforms, list) or not platforms or any(p not in PLATFORMS for p in platforms)
             or len(set(platforms)) != len(platforms)):
         raise AppError("Choose each platform once: YouTube, Instagram or TikTok.", "bad_platforms")
-    if not isinstance(ticks, dict):
+    if timing not in ("window", "now"):
+        raise AppError("Choose to post now or to schedule inside the posting window.", "bad_timing")
+    if via != "swipe" and not isinstance(ticks, dict):
         raise AppError("The checklist ticks are missing.", "checklist_incomplete")
     require_kill_switch_off(conn)
     clip = review.get_clip(conn, clip_id)
@@ -345,19 +385,37 @@ def confirm_post(conn, actor, clip_id, platforms, ticks, request_id, via: str | 
                                                  (clip_id, platforms, list(ENDED))).fetchall()]
     if taken:
         raise AppError(f"This clip is already going to {', '.join(PLATFORM_LABEL[p] for p in taken)}. One account per platform.", "already_targeted")
-    states, records = {}, {}
+    campaign, rules = _rules_of(conn, clip)
+    draft_only = post_checks.needs_preapproval(rules)
+    states, found, blocking = {}, {}, []
     for platform in platforms:
         states[platform] = checklist(conn, actor, clip_id, platform)
         if not states[platform]["platform_allowed"]:
             raise AppError(f"This campaign does not allow {PLATFORM_LABEL[platform]} posts.", "platform_not_allowed")
-        try:
-            records[platform] = _checklist_record(states[platform], ticks.get(platform), via)
-        except AppError as exc:
-            raise AppError(f"{PLATFORM_LABEL[platform]}: {exc}", exc.code) from None
+        found[platform] = post_checks.failed_checks(conn, actor, states[platform], campaign, rules, recheck=via == "swipe")
+        blocking += [{**c, "platform": platform} for c in found[platform] if c["kind"] == post_checks.BLOCKING]
+    if blocking and via == "swipe":      # the old sheet has its own server checks (and ticks) below
+        raise post_checks.ChecksFailed(blocking)
     earliest = _now()
     if via == "swipe":   # the first post must not leave before the owner's Undo window (and its grace) has passed
         earliest += dt.timedelta(seconds=float(get_setting(conn, "undo_window_s", actor.operator_id)) + review.UNDO_GRACE_S + 2)
-    times = plan_times(conn, actor, [states[p]["account"] for p in platforms], earliest)
+    accounts = [states[p]["account"] for p in platforms]
+    times = plan_times(conn, actor, accounts, earliest, use_window=timing == "window")
+    alerts = []
+    for platform in platforms:
+        window = _posting_window(conn, states[platform]["account"])
+        slot = next_slot(window, earliest)
+        alerts += [{**a, "platform": platform} for a in found[platform] if a["kind"] == post_checks.ALERT]
+        alerts += [{**a, "platform": platform} for a in post_checks.timing_alerts(conn, states[platform], earliest, window, slot, timing)]
+    if via == "swipe":
+        records = {p: _automatic_record(states[p], via, draft_only, [a for a in alerts if a["platform"] == p]) for p in platforms}
+    else:
+        records = {}
+        for platform in platforms:
+            try:
+                records[platform] = {**_checklist_record(states[platform], ticks.get(platform), via), "draft_only": draft_only}
+            except AppError as exc:
+                raise AppError(f"{PLATFORM_LABEL[platform]}: {exc}", exc.code) from None
     if clip["status"] == "accepted":
         meta = dict(clip["render_meta"] or {}, checklist=records[platforms[0]])
         conn.execute("update clips set status = 'ready_to_post', render_meta = %s where id = %s", (Jsonb(meta), clip_id))
@@ -379,9 +437,39 @@ def confirm_post(conn, actor, clip_id, platforms, ticks, request_id, via: str | 
         made.append(row)
         if not manual:
             enqueue(conn, "publish", {"target_id": str(row["id"])}, actor.operator_id, campaign_version_id=clip["campaign_version_id"], run_after=when)
-        audit(conn, "post.confirmed", "post_targets", row["id"], {"platform": platform, "manual": manual, **({"via": via} if via else {})},
+        audit(conn, "post.confirmed", "post_targets", row["id"], {"platform": platform, "manual": manual, "draft_only": draft_only,
+                                                                  "timing": timing, **({"via": via} if via else {})},
               rule_version_id=clip["campaign_version_id"])
-    return {"targets": [_view(r) for r in made]}
+    return {"targets": [_view(r) for r in made], "alerts": alerts, "notice": DRAFT_NOTICE if draft_only else None}
+
+
+def set_timing(conn, actor, clip_id, timing: str) -> dict:
+    """The choice behind a window alert: move the clip's posts that have not started sending to now, or into the posting window.
+    A post never leaves before the Undo window of the swipe that confirmed it has passed."""
+    if actor.kind != "operator" or actor.role not in ("admin", "operator"):
+        raise GateError("Posting needs the owner's own confirm.")
+    if timing not in ("window", "now"):
+        raise AppError("Choose to post now or to schedule inside the posting window.", "bad_timing")
+    clip_id = _id(clip_id, "clip")
+    require_kill_switch_off(conn)
+    targets = conn.execute("select * from post_targets where clip_id = %s and state = 'scheduled' and owner_operator_id = %s order by scheduled_at for update",
+                           (clip_id, actor.operator_id)).fetchall()
+    if not targets:
+        raise AppError("Nothing is waiting to be sent for this clip.", "nothing_scheduled")
+    earliest = _now() + dt.timedelta(seconds=2)
+    accepted = conn.execute("select created_at from reviews where clip_id = %s and decision = 'accept' order by created_at desc limit 1", (clip_id,)).fetchone()
+    if accepted:
+        hold = accepted["created_at"] + dt.timedelta(seconds=float(get_setting(conn, "undo_window_s", actor.operator_id)) + review.UNDO_GRACE_S + 2)
+        earliest = max(earliest, hold)
+    accounts = [conn.execute("select * from accounts where id = %s", (t["account_id"],)).fetchone() for t in targets]
+    times = plan_times(conn, actor, accounts, earliest, use_window=timing == "window")
+    out = []
+    for target, when in zip(targets, times):
+        row = conn.execute("update post_targets set scheduled_at = %s where id = %s returning *", (when, target["id"])).fetchone()
+        conn.execute("update jobs set run_after = %s where type = 'publish' and payload->>'target_id' = %s", (when, str(target["id"])))
+        audit(conn, "post.timing_chosen", "post_targets", target["id"], {"timing": timing, "at": when.isoformat()})
+        out.append(_view(row))
+    return {"targets": out}
 
 
 def feed_targets(conn, actor, clips: list[dict]) -> None:
@@ -423,7 +511,7 @@ def _compliance_warning(clip: dict) -> str | None:
     return "Compliance needs a look" + (": " + ", ".join(n for n in names if n) if any(names) else "") + "."
 
 
-def swipe_confirm(conn, actor, clip_id, request_id, session_id=None, client_action_id=None) -> dict:
+def swipe_confirm(conn, actor, clip_id, request_id, session_id=None, client_action_id=None, timing: str = "window") -> dict:
     """Decision 31: a swipe right in the review feed accepts the clip AND is the owner's confirm to post, one tap for every platform
     the clip can go to. It stands in for the account, caption and hashtag ticks (the card showed them); the disclosure toggle is never
     part of it. A clip that failed compliance does not post (the screen opens the report). A practice campaign accepts the clip and
@@ -435,7 +523,8 @@ def swipe_confirm(conn, actor, clip_id, request_id, session_id=None, client_acti
         if request_id and (replayed := _targets_of(conn, clip_id, request_id)):          # a repeated tap: the same answer, nothing new
             first = conn.execute("select * from reviews where clip_id = %s and decision = 'accept' order by created_at desc limit 1", (clip_id,)).fetchone()
             handles = {str(a["id"]): a["handle"] for a in conn.execute("select id, handle from accounts where id = any(%s)", ([t["account_id"] for t in replayed],)).fetchall()}
-            return {"review": first, "clip_id": clip_id, "practice": False, "warning": None, "skipped": [],
+            return {"review": first, "clip_id": clip_id, "practice": False, "warning": None, "skipped": [], "alerts": [],
+                    "notice": DRAFT_NOTICE if any(t["draft_only"] for t in replayed) else None,
                     "targets": [{**t, "label": PLATFORM_LABEL[t["platform"]], "handle": handles.get(t["account_id"])} for t in replayed]}
         clip = review.get_clip(conn, clip_id)
         if clip["compliance_status"] not in ("pass", "review"):
@@ -447,7 +536,7 @@ def swipe_confirm(conn, actor, clip_id, request_id, session_id=None, client_acti
             raise AppError(f"A clip that is {clip['status']} cannot be posted from a swipe.", "bad_status")
         decision = review.accept(conn, actor, clip_id, session_id, client_action_id) if clip["status"] == "ready_for_review" else None
         base = {"review": decision, "clip_id": clip_id, "practice": bool(clip["is_practice"]), "warning": _compliance_warning(clip),
-                "targets": [], "skipped": []}
+                "targets": [], "skipped": [], "alerts": [], "notice": None}
         if clip["is_practice"]:
             return base                                  # accepted, never queued: the existing refusal stays in force
         require_kill_switch_off(conn)
@@ -456,8 +545,11 @@ def swipe_confirm(conn, actor, clip_id, request_id, session_id=None, client_acti
         base["skipped"] = [{"platform": o["platform"], "label": o["label"], "reason": o["blocked_reason"]} for o in options if not o["allowed"]]
         if not chosen:
             return base
-        made = confirm_post(conn, actor, clip_id, chosen, {p: {t: True for t in SWIPE_TICKS} for p in chosen},
-                            request_id or client_action_id, via="swipe")["targets"]
+        confirmed = confirm_post(conn, actor, clip_id, chosen, None, request_id or client_action_id, via="swipe", timing=timing)
+        made = confirmed["targets"]
+        base["alerts"], base["notice"] = confirmed["alerts"], confirmed["notice"]
+        if base["warning"]:       # a campaign-rule warning is an alert with no choice: the post goes ahead
+            base["alerts"].append(post_checks.check("compliance", post_checks.ALERT, base["warning"], applied=timing, choices=[]))
         handles = {str(a["id"]): a["handle"] for a in conn.execute("select id, handle from accounts where id = any(%s)",
                                                                  ([t["account_id"] for t in made],)).fetchall()}
         base["targets"] = [{**t, "label": PLATFORM_LABEL[t["platform"]], "handle": handles.get(t["account_id"])} for t in made]
@@ -619,7 +711,7 @@ def _apply(conn, target: dict, result) -> None:
                     f"{PLATFORM_LABEL[target['platform']]} post: {out['reason'] or 'see the post card'}"[:300])
     if state in ("draft", "private"):
         raise_alert(conn, target["owner_operator_id"], FINISH_ALERT, "warn", "post_targets", target["id"],
-                    finish_message(target["platform"], state))
+                    (out["reason"] if state == "draft" and out["reason"] else finish_message(target["platform"], state))[:300])
     if state == "processing":
         try:
             enqueue(conn, "post_status", {"target_id": str(target["id"]), "round": 0}, target["owner_operator_id"],
@@ -639,6 +731,8 @@ def _send_blocker(conn, target: dict) -> str | None:
         return KILLED
     if row["is_practice"]:
         return "Practice campaigns are never posted."
+    if (target["checklist_json"] or {}).get("draft_only") and not via_buffer():
+        return "This campaign needs a draft approved first and this route cannot save a draft. Save a draft by hand and paste the link."
     if target["connection_id"] is None and not via_buffer():
         return "The account was disconnected. Post by hand and paste the link."
     if row["account_status"] != "active":
@@ -654,6 +748,12 @@ def _send_blocker(conn, target: dict) -> str | None:
 FINISH_CLAIMED = 2        # attempts: 1 for the upload, 2 while one finish_publish is in flight. A third means the second never came back.
 KILLED = "The kill switch was on."
 WORKER_STOPPED = "The worker stopped while sending. Check the platform before trying again."
+
+
+def _caption_to_send(conn, target: dict, clip: dict) -> str:
+    """The caption as the platform gets it: the stored one plus anything the brief requires that it lacks (see post_checks)."""
+    campaign, rules = _rules_of(conn, clip)
+    return post_checks.caption_for_platform(conn, clip, campaign, rules, target["platform"])["text"]
 
 
 def stage_publish(conn, job: dict) -> Decimal:
@@ -676,10 +776,10 @@ def stage_publish(conn, job: dict) -> Decimal:
     if claimed is None:
         return ZERO                 # cancelled (or taken) a moment ago
     Database.checkpoint(conn)       # `sending` is now durable
-    clip = conn.execute("select file_path, caption_text, render_meta from clips where id = %s", (target["clip_id"],)).fetchone()
+    clip = conn.execute("select file_path, caption_text, render_meta, language, campaign_id, campaign_version_id from clips where id = %s", (target["clip_id"],)).fetchone()
     request = {"connection_id": target["connection_id"], "platform": target["platform"],
-               "file_path": str(registry.get(conn, "storage").path(clip["file_path"])), "caption": packaging.caption_for(clip, target["platform"]),
-               "options": {"privacy": "public", "paid_partnership": True}}
+               "file_path": str(registry.get(conn, "storage").path(clip["file_path"])), "caption": _caption_to_send(conn, target, clip),
+               "options": {"privacy": "public", "paid_partnership": True, "draft": bool((target["checklist_json"] or {}).get("draft_only"))}}
     if via_buffer():
         account = conn.execute("select handle, buffer_channel_id from accounts where id = %s", (target["account_id"],)).fetchone()
         request["handle"] = account["handle"]

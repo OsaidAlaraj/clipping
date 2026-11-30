@@ -121,6 +121,9 @@ class BufferPublishing(Adapter):
             if not isinstance(post_id, str) or not ID_RE.match(post_id):
                 raise _Stop(self._unsure("Buffer's answer had no post id"))
             _HOSTED[post_id] = hosted
+            if (options or {}).get("draft"):
+                return outcome("draft", post_id, None, f"Saved as a draft in Buffer for {label}. Nothing is published: send it to the campaign for "
+                                                       "approval, then publish it from Buffer and paste the post link here.")
             return outcome("processing", post_id, None, None)
         except _Stop as stop:
             if stop.result["state"] == "failed":
@@ -240,9 +243,12 @@ class BufferPublishing(Adapter):
     def _input(self, platform: str, channel_id: str, caption: str, url: str, options: dict) -> dict:
         delay = int(self.cfg.get("due_delay_s", 60))
         mode = self.cfg.get("share_mode", "customScheduled")
-        body = {"channelId": channel_id, "text": caption, "schedulingType": "automatic", "mode": mode,
+        draft = bool(options.get("draft"))
+        body = {"channelId": channel_id, "text": caption, "schedulingType": "automatic", "mode": "addToQueue" if draft else mode,
                 "assets": [{"video": {"url": url}}]}
-        if mode == "customScheduled":
+        if draft:       # a Buffer draft is never published until someone schedules it (CreatePostInput.saveToDraft)
+            body["saveToDraft"] = True
+        elif mode == "customScheduled":
             body["dueAt"] = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=delay)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
         if platform == "instagram_reels":
             body["metadata"] = {"instagram": {"type": "reel", "shouldShareToFeed": True}}
