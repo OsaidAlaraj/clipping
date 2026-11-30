@@ -299,7 +299,7 @@ def test_a_youtube_fetch_without_metadata_stores_none(made, monkeypatch):
 
 
 def test_a_direct_link_fetch_records_no_youtube_inputs(made, monkeypatch):
-    def fake_download(url, dest):
+    def fake_download(url, dest, progress=None):
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(Path(made.footage).read_bytes() + b"\x02")
         return dest
