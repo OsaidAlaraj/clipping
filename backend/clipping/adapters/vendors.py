@@ -361,7 +361,7 @@ class AzureOpenAILLM(Adapter):
                 "response_format": {"type": "json_object"}}
         if not _reasoning_model(deployment):
             body["temperature"] = 0   # reasoning models (gpt-5 family, o-series) accept only their default
-        effort = (self.cfg.get("effort") or {}).get(task, "low" if campaign_aware or task in LOW_EFFORT_TASKS else None)   # hooks stay on the provider default effort: hooks-3 bake-off showed low gives 58 % quote-style lines vs 33 % (docs/bakeoff/hooks-3)
+        effort = (self.cfg.get("effort") or {}).get(task, "low" if task in LOW_EFFORT_TASKS else None)   # hooks stay on the provider default effort: hooks-3 owner blind pick on 6 clips, default 3, low 1, strict+low 0, none 2 (docs/bakeoff/hooks-3)
         if effort and _reasoning_model(deployment):
             body["reasoning_effort"] = effort
         with http_client(180 if task in REASONING_TASKS or task in SLOW_TASKS else 60) as client:   # a long transcript takes a reasoning model a while
