@@ -240,3 +240,8 @@ Only the Funnel host expires links by itself. The R2 path deletes the file once 
 - P5/P1 (hooks): `reasoning_effort=low` for hook_brief/hook_write/hook_edit (analyst: 41 s to 18 s on 2 segments). Quality at low effort is NOT measured: **needs a hook bake-off before it is trusted**; per-task override in the LLM adapter config `effort` (set `{"hook_write": null}` style entries to undo). A deployment that rejects the parameter is retried without it.
 - P3 (time left): the clips stage now counts the work of every job (hooks, renders, checks) instead of only fully finished clips, and the time left is spent/finished x remaining. Not yet checked on a live run.
 - Still open: P1 render face-tracking cost (A3), P2 half-res render, P12 doubled source subtitles, P13 hook style.
+
+## P34 Adding a campaign by link gives a review page where every field is "unclear" (owner, 2026-11-30)
+- Evidence: owner added https://contentrewards.com/c/campaigns/c78dfc62-45dc-45cd-896c-75b63a4f674c; the campaign page shows Model, Rate, Minimum views, Maximum per clip, Budget, Platforms, Music all "unclear", with "Confirm rules and approve" first. Screenshot in the conversation of 2026-11-30.
+- Cause (hypothesis, not yet checked): the link page needs the owner's sign-in, so the system only has the link, not the brief text. Nothing on the page says this, so it looks like a broken result.
+- Design problem: the screen should say "I could not read this page, paste the brief text" instead of asking to confirm empty rules. This is spine step 1 (browser clipper). Status: open, not fixed.
