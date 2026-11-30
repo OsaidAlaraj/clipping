@@ -610,11 +610,17 @@ def extract(conn, registry, markdown: str, owner_id=None, now: dt.datetime | Non
         raise AppError("Paste the brief text.", "empty_brief")
     raw: Any = {}
     cost = 0
-    try:
-        raw, cost = registry.call(conn, "llm", "complete_json", {"task": "brief_spec", "payload": {
-            "brief_text": markdown[:30000], "catalog": llm_catalog()}}, owner_id)
-    except AppError:
-        raw = {}
+    request = {"task": "brief_spec", "payload": {"brief_text": markdown[:30000], "catalog": llm_catalog()}}
+    failure: AppError | None = None
+    for _attempt in range(2):   # one quiet retry: a single slow or dropped call must not look like an empty brief
+        try:
+            raw, cost = registry.call(conn, "llm", "complete_json", request, owner_id)
+            failure = None
+            break
+        except AppError as exc:
+            failure = exc
+    if failure is not None:   # still nothing: say so. Before, this returned "0 items found" as if the page were empty.
+        raise AppError("I could not read this campaign just now: the reading service did not answer. Press the button again.", "read_failed")
     spec = build_spec(markdown, raw, now)
     spec["cost_usd"] = float(cost or 0)
     return spec

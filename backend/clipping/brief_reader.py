@@ -9,12 +9,15 @@ from .core import AppError
 
 
 def _llm(conn, registry, text: str, owner_id) -> Any:
-    try:
-        raw, _cost = registry.call(conn, "llm", "complete_json", {"task": "brief_spec", "payload": {
-            "brief_text": text[:30000], "catalog": brief_spec.llm_catalog()}}, owner_id)
-        return raw
-    except AppError:
-        return {}
+    request = {"task": "brief_spec", "payload": {"brief_text": text[:30000], "catalog": brief_spec.llm_catalog()}}
+    for attempt in range(2):   # one quiet retry, then give up quietly: a pasted link page is an extra, the main read already worked
+        try:
+            raw, _cost = registry.call(conn, "llm", "complete_json", request, owner_id)
+            return raw
+        except AppError:
+            if attempt:
+                return {}
+    return {}
 
 
 def add_pasted_text(conn, registry, spec: dict, url: str, text: str, owner_id=None, status: str = "pasted") -> dict:

@@ -207,3 +207,25 @@ def test_a_brief_with_several_required_handles_does_not_crash_and_reaches_the_ca
     brief_wiring.apply(rules, spec)
     caption, _, mentions = pipeline.build_caption("#ad", "A hook", rules)
     assert "@meetjoey" in mentions and "@street_bike_tommy" in mentions and "@meetjoey" in caption
+
+
+def test_a_reading_service_that_fails_twice_is_an_error_not_an_empty_brief():
+    """The owner saw '0 items found' when the model call failed; now the failure is shown, and one retry is quiet."""
+    import pytest
+    from clipping import brief_spec
+    from clipping.core import AppError
+
+    class Flaky:
+        def __init__(self, fails): self.fails, self.calls = fails, 0
+        def call(self, *args, **kwargs):
+            self.calls += 1
+            if self.calls <= self.fails:
+                raise AppError("model busy", "llm_down")
+            return {"items": []}, 0
+
+    ok = Flaky(1)
+    brief_spec.extract(None, ok, "Pay $2 per 1,000 views on Instagram.")
+    assert ok.calls == 2   # the first failure was retried and hidden
+    with pytest.raises(AppError) as raised:
+        brief_spec.extract(None, Flaky(2), "Pay $2 per 1,000 views on Instagram.")
+    assert raised.value.code == "read_failed"
