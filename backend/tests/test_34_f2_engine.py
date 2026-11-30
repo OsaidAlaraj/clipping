@@ -155,3 +155,8 @@ def test_a_dark_stage_is_not_a_sponsor_card():
     assert f[1] and not sponsor_cards.is_card(f, 600.0, 2000.0)
     black = np.zeros((360, 640), np.uint8)
     assert not sponsor_cards.is_card(sponsor_cards.flags(black), 600.0, 2000.0) and sponsor_cards.is_card(sponsor_cards.flags(black), 1995.0, 2000.0)
+
+
+def test_centre_style_crops_the_middle_even_when_a_face_is_known():
+    g = media.layout_graph("centre", 3840, 2160, 1080, 1920, 0.1)
+    assert "crop=1214:2160:1313:0" in g or "crop=1216:2160:1312:0" in g          # the middle 31.6 % of a 4K frame, not the face at 10 %

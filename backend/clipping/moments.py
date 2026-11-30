@@ -303,6 +303,9 @@ def _candidate(src: Source, c: dict, variants: dict | None = None) -> dict:
     if src.llm_state in ("unavailable",):
         reasons.append("Ranked on audio and transcript signals only: the AI was not available")
     style = src.profile.style()
+    if c.get("peak_s") is not None:      # an action moment: the plain centre crop kept the stunt in 7 of 8 labelled frames, the face tracker in 5 (docs/research/engine-oss.md, F2)
+        style = {**style, "crop": "centre"}
+        reasons = [*reasons[:4], "Framed on the centre: measured to keep the action in view better than following a face"][:5]
     card = c.get("sponsor")
     if card:
         reasons = [*reasons[:4], f"The source's own sponsor card: {card['note']}"][:5] if card.get("note") else reasons
