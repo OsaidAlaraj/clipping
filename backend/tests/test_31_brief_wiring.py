@@ -229,3 +229,18 @@ def test_a_reading_service_that_fails_twice_is_an_error_not_an_empty_brief():
     with pytest.raises(AppError) as raised:
         brief_spec.extract(None, Flaky(2), "Pay $2 per 1,000 views on Instagram.")
     assert raised.value.code == "read_failed"
+
+
+@pytest.mark.parametrize("junk", [None, "text", 7, ["a"], {"x": 1}, [["a"]], [{"a": 1}], True])
+def test_no_shape_of_model_answer_can_crash_the_brief_reader(junk):
+    """Same rule as the rules agent: whatever the model returns, the review screen gets a spec and no exception."""
+    from clipping import brief_spec, brief_wiring
+
+    text = "Pay $2 per 1,000 views on Instagram. Tag @a and @b. Minimum 30 seconds."
+    answers = [junk, {"items": junk}, {"items": [junk]}, {"items": [{"key": junk, "value": junk, "quote": junk, "confidence": junk}]},
+               {"items": [{"key": "captions.required_mentions", "value": junk, "quote": text[:20], "confidence": 0.9}]},
+               {"items": [{"key": "platforms.allowed", "value": junk, "quote": text[:20], "confidence": junk}]}]
+    for raw in answers:
+        spec = brief_spec.validate_spec(brief_spec.build_spec(text, raw))
+        assert isinstance(spec["items"], list)
+        brief_wiring.apply({}, spec)

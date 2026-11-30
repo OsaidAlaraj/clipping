@@ -226,3 +226,28 @@ def test_scraped_campaign_is_rechecked_through_its_source_adapter(db, owner):
         assert campaigns.recheck_brief(conn, owner, result["campaign"]["id"])["changed"] is False
         vendors.FAKE_SOURCE["briefs"]["cr-1"] = brief("01") + "\nYou must not show competitor logos."
         assert campaigns.recheck_brief(conn, owner, result["campaign"]["id"])["changed"] is True
+
+
+def test_a_model_flag_without_a_code_does_not_crash_the_intake():
+    """The model once returned a hard block with a quote but no code; the code did proposed['code'] and the app answered 500."""
+    text = brief("01")
+    quote = text.split(".")[0][:60]
+    raw = {"hard_blocks": [{"quote": quote}, "not a dict", {"code": "x_flag", "quote": quote, "reason": "Plain reason"}]}
+    result = agent_a.validate(raw, text, CTX)
+    codes = [b["code"] for b in result["hard_blocks"]]
+    assert "agent_flag" in codes and "x_flag" in codes
+
+
+@pytest.mark.parametrize("junk", [None, "text", 7, ["a"], {"x": 1}, [["a"]], [{"a": 1}], True])
+def test_no_shape_of_model_answer_can_crash_the_rules_agent(junk):
+    """The app answered 500 whenever the model returned an unexpected shape. Every field gets every kind of junk."""
+    text = brief("01")
+    fields = ["payout", "platforms_allowed", "platforms_quote", "languages_allowed", "languages_quote", "accounts", "disclosure",
+              "content_rules", "music_policy", "music_quote", "required_assets", "risk_flags", "deadline", "hard_blocks"]
+    for field in fields:
+        result = agent_a.validate({field: junk}, text, CTX)
+        assert "rules_json" in result
+    nested = {"payout": {"model": junk, "rate_per_1k": junk, "quotes": junk}, "accounts": {"quote": junk, "max_per_platform": junk},
+              "disclosure": {"quote": junk}, "content_rules": [junk, {"text": junk, "quote": junk, "requirement": junk}],
+              "required_assets": [junk, {"type": junk, "quote": junk}], "hard_blocks": [junk, {"code": junk, "quote": junk}]}
+    assert "rules_json" in agent_a.validate(nested, text, CTX)

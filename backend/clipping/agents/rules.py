@@ -111,6 +111,16 @@ def deterministic_hard_blocks(brief_text: str, rules: dict, licence_ref: str | N
     return blocks
 
 
+def _items(value) -> list:
+    """A model answer field that should be a list: anything else is an empty list (never an exception)."""
+    return value if isinstance(value, list) else []
+
+
+def _in(value, allowed) -> bool:
+    """Membership that cannot raise on a list or dict from the model (unhashable)."""
+    return isinstance(value, str) and value in allowed
+
+
 def validate(raw: dict, brief_text: str, ctx: dict) -> dict:
     """Turn raw LLM output into a rules JSON (spec 11.2) that only contains what the brief says."""
     brief_norm = norm(brief_text)
@@ -124,7 +134,7 @@ def validate(raw: dict, brief_text: str, ctx: dict) -> dict:
         value = raw_payout.get(field)
         ok = value is not None and is_verbatim(quotes.get(field), brief_norm)
         if field == "model":
-            ok = ok and value in MODELS
+            ok = ok and _in(value, MODELS)
         else:
             ok = ok and isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0
         payout[field] = value if ok else None
@@ -135,11 +145,11 @@ def validate(raw: dict, brief_text: str, ctx: dict) -> dict:
     if payout["model"] in (None, "cpm") and payout["rate_per_1k"] is None:
         unclear.append("payout.rate_per_1k")
 
-    platforms = [p for p in raw.get("platforms_allowed") or [] if p in PLATFORMS]
+    platforms = [p for p in _items(raw.get("platforms_allowed")) if _in(p, PLATFORMS)]
     if not platforms or not is_verbatim(raw.get("platforms_quote"), brief_norm):
         platforms = []
         unclear.append("platforms_allowed")
-    languages = [code for code in raw.get("languages_allowed") or [] if code in ("en", "ar")]
+    languages = [code for code in _items(raw.get("languages_allowed")) if _in(code, ("en", "ar"))]
     if not is_verbatim(raw.get("languages_quote"), brief_norm):
         languages = []   # not stated: not a required field, the owner picks per source
 
@@ -156,24 +166,24 @@ def validate(raw: dict, brief_text: str, ctx: dict) -> dict:
                       "forbidden_by_brief": bool(raw_disc.get("forbidden_by_brief")), "quote": norm(raw_disc["quote"])}
 
     content_rules = []
-    for rule in raw.get("content_rules") or []:
+    for rule in _items(raw.get("content_rules")):
         if not isinstance(rule, dict) or not rule.get("text"):
             continue
         quoted = is_verbatim(rule.get("quote"), brief_norm)
-        requirement = rule.get("requirement") if rule.get("requirement") in ("required", "forbidden", "allowed") else "unclear"
+        requirement = rule.get("requirement") if _in(rule.get("requirement"), ("required", "forbidden", "allowed")) else "unclear"
         content_rules.append({"text": norm(str(rule["text"])), "category": str(rule.get("category") or "other"),
                               "requirement": requirement if quoted else "unclear",
                               "quote": norm(rule["quote"]) if quoted else None})
 
-    music = raw.get("music_policy") if raw.get("music_policy") in MUSIC else "unclear"
+    music = raw.get("music_policy") if _in(raw.get("music_policy"), MUSIC) else "unclear"
     if music != "unclear" and not is_verbatim(raw.get("music_quote"), brief_norm):
         music = "unclear"
     if music == "unclear":
         unclear.append("music_policy")
 
     wanted = {a["type"]: a for a in required_assets(brief_text)}
-    for proposed in raw.get("required_assets") or []:    # the agent may add one, with a verbatim quote
-        if isinstance(proposed, dict) and proposed.get("type") in REQUIRED_ASSET_TYPES and proposed["type"] not in wanted and is_verbatim(proposed.get("quote"), brief_norm):
+    for proposed in _items(raw.get("required_assets")):    # the agent may add one, with a verbatim quote
+        if isinstance(proposed, dict) and _in(proposed.get("type"), REQUIRED_ASSET_TYPES) and proposed["type"] not in wanted and is_verbatim(proposed.get("quote"), brief_norm):
             wanted[proposed["type"]] = {"type": proposed["type"], "quote": norm(proposed["quote"])}
 
     rules = {
@@ -183,15 +193,18 @@ def validate(raw: dict, brief_text: str, ctx: dict) -> dict:
         "disclosure": disclosure, "content_rules": content_rules, "music_policy": music,
         "music_quote": norm(raw["music_quote"]) if music != "unclear" else None,
         "required_assets": list(wanted.values()),
-        "risk_flags": [str(f) for f in raw.get("risk_flags") or []][:20],
+        "risk_flags": [str(f) for f in _items(raw.get("risk_flags"))][:20],
         "deadline": raw.get("deadline") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(raw.get("deadline") or "")) else None,
     }
     blocks = deterministic_hard_blocks(brief_text, rules, ctx.get("licence_ref"), int(ctx.get("max_accounts", 1)))
     seen = {b["code"] for b in blocks}
-    for proposed in raw.get("hard_blocks") or []:   # the agent may add a block, with a verbatim quote
-        if isinstance(proposed, dict) and proposed.get("code") not in seen and is_verbatim(proposed.get("quote"), brief_norm):
-            blocks.append({"code": str(proposed["code"]), "reason": "Flagged by Agent A.", "quote": norm(proposed["quote"])})
-            seen.add(proposed["code"])
+    for proposed in _items(raw.get("hard_blocks")):   # the agent may add a block, with a verbatim quote
+        if not isinstance(proposed, dict):
+            continue
+        code = str(proposed.get("code") or "agent_flag")   # a model answer without a code used to raise KeyError and the app answered 500
+        if code not in seen and is_verbatim(proposed.get("quote"), brief_norm):
+            blocks.append({"code": code, "reason": str(proposed.get("reason") or "Flagged by Agent A."), "quote": norm(proposed["quote"])})
+            seen.add(code)
     rules["hard_blocks"] = blocks
     status = "blocked" if blocks else "review" if unclear else "pass"
     return {"rules_json": rules, "unclear_fields": unclear, "hard_blocks": blocks, "compliance_status": status}
