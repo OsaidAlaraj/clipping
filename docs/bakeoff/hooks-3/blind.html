@@ -7,5 +7,4 @@ label{display:block;padding:10px;border-radius:8px;margin:6px 0;background:#1c1c
 const app=document.getElementById('app');D.forEach((c,i)=>{const d=document.createElement('div');d.className='c';d.innerHTML='<b>Clip '+(i+1)+'</b><details><summary>What is said</summary>'+c.text+'</details>'+c.options.concat(['none']).map((o,j)=>'<label><input type=radio name=s'+i+' value='+j+(S[c.id]==j?' checked':'')+'> <span>'+o.replace(/</g,'&lt;')+'</span></label>').join('');
 d.onchange=e=>{S[c.id]=+e.target.value;localStorage.setItem('h3',JSON.stringify(S))};app.appendChild(d)});
 function fin(){const k=JSON.parse(atob(K));const t={};D.forEach(c=>{const j=S[c.id];if(j===undefined)return;const v=j<c.options.length?k[c.id][j].join('+'):'none';t[v]=(t[v]||0)+1});
-document.getElementById('out').textContent='Picks per variant: '+JSON.stringify(t,null,1)+'
-Answers: '+JSON.stringify(S)}</script>
+document.getElementById('out').textContent='Picks per variant: '+JSON.stringify(t,null,1)+'\nAnswers: '+JSON.stringify(S)}</script>

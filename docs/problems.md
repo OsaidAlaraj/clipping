@@ -417,3 +417,9 @@ Goes to the P1 publishing session (after F1): swipe-right confirm, Buffer channe
 
 ## P55 The engine misses the stunts it is asked for (R2 trial, 2026-11-30)
 On the Joey source 8 jet-ski stunts were labelled by hand (`tools/engine_trials/truth_joey.json`); our 6 clips touch 1, the backflip (~358 s) is in none. Audio, motion and scene-cut signals find 0 to 1 of 8 (chance 1.4); a CLIP zero-shot frame look every 2 s finds 7 of 8. Far-away stunts are also lost by the reframer (speck in 4K, crop shows empty sea). Details and numbers: `docs/research/engine-oss.md`. Not fixed.
+
+## P49 update, 2026-11-30: owner blind pick of hooks (6 clips)
+Result: default effort 3, low 1, strict (low + campaign rules) 0, none of them good 2. Decision: hooks run at the provider default effort again (`vendors.py`); the campaign hook rules text stays. Cost is slower hooks (about 60 s vs 17 s per hook). Two clips had no good line in any variant, so hook quality is still open; next step is better hook prompts or a different model, tested blind again. Sample is small (6 clips, one owner).
+
+## P13 / P49 update, 2026-11-30: narrated-headline hooks (bake-off 4)
+New default hook texts (`backend/clipping/hook_prompts.py`, wired in `vendors.py`): a third-person editor headline about the story's tension, no quoting. On 12 segments (6 Joey, 3 English, 3 Arabic): quote lines 2 to 0, 4-word copies 3 to 0, first-person lines 2 to 0; cost is about 15 s slower per hook (58 s vs 43 s). Not proven better to the owner's eye: blind page `docs/bakeoff/hooks-4/blind.html` waits for the owner's pick. Weak spots: 3 of 12 lines judged off-topic, one number (650) not checked against the full clip. Details `docs/bakeoff/hooks-4/summary.md`, rules `docs/research/hook-patterns.md`. Status: open until the owner picks.
