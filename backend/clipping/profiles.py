@@ -64,6 +64,8 @@ class Profile:
     route: tuple
     needs_speech: bool
     info_ok: bool
+    fixed_clips: int | None = None       # the owner's own number of clips (the Recipe's "number of clips"); None = the cut-off decides
+    cutoff_pct: int | None = None        # the owner's own score cut-off percentile (the Recipe's "score cut-off"); None = moment_rank's default
 
     @classmethod
     def build(cls, name: str, config: dict | None) -> "Profile":
@@ -105,7 +107,10 @@ class Profile:
 
     def ceiling(self, duration_s: float) -> int:
         """The most clips one video may give. The score cut-off decides how many come out below this; the ceiling only stops
-        a long, rich video from flooding the queue (about CEILING_PER_MIN clips per minute of source, never above max_clips)."""
+        a long, rich video from flooding the queue (about CEILING_PER_MIN clips per minute of source, never above max_clips).
+        A number the owner set in the Recipe (`fixed_clips`) replaces the formula."""
+        if self.fixed_clips:
+            return int(self.fixed_clips)
         by_length = math.ceil(float(duration_s) / 60 * CEILING_PER_MIN)
         return min(max(by_length, self.floor, 1), self.max_clips)
 

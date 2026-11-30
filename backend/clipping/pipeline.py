@@ -10,7 +10,7 @@ from pathlib import Path
 
 from psycopg.types.json import Jsonb
 
-from . import ad_label, brand_assets, brand_checks, brief_wiring, config, ffmpeg, hook_patterns, hook_rules, job_progress, layouts, language_check, music, packaging, quality_gate, render_check, signals, templates, transcripts
+from . import ad_label, brand_assets, brand_checks, brief_wiring, config, ffmpeg, hook_patterns, hook_rules, job_progress, layouts, language_check, music, packaging, quality_gate, recipe, render_check, signals, templates, transcripts
 from .adapters import music as _music_adapters  # noqa: F401  (registers the music stage providers)
 from .adapters.base import AdapterPaused
 from .adapters.vendors import ContentFiltered
@@ -222,7 +222,9 @@ def stage_moments(conn, job: dict) -> Decimal:
     source, campaign, version = _source_ctx(conn, job["payload"]["source_id"])
     owner = source["owner_operator_id"]
     try:
-        result = moments.find(conn, source["id"], version)
+        # the Recipe's count, length range and cut-off ride on the profile the engine runs with (recipe.profile_for_source)
+        profile, _, _ = recipe.profile_for_source(conn, source, campaign, version, _likely_account_id(conn, source, campaign, version))
+        result = moments.find(conn, source["id"], version, profile)
     except KillSwitchOn:
         raise
     except Exception as exc:
@@ -233,6 +235,13 @@ def stage_moments(conn, job: dict) -> Decimal:
             _manual_selection_alert(conn, owner, campaign, source, "no moment qualified")
         return result["cost"]
     return result["cost"] + _schedule_candidates(conn, source, campaign, version, result["kept"])
+
+
+def _likely_account_id(conn, source: dict, campaign: dict, version: dict | None):
+    """The account a clip of this video would go to, so the account's default Recipe applies when the moments are chosen."""
+    niche = conn.execute("select name from categories where id = %s", (campaign["category_id"],)).fetchone()
+    account = pick_account(conn, source["owner_operator_id"], ((version or {}).get("rules_json") or {}).get("platforms_allowed") or [], niche["name"] if niche else None)
+    return account["id"] if account else None
 
 
 def _schedule_candidates(conn, source: dict, campaign: dict, version: dict, rows: list[dict]) -> Decimal:
@@ -563,25 +572,39 @@ def stage_render(conn, job: dict) -> Decimal:
     key = f"clips/{clip['id']}/final.mp4"
     out = storage.path(key)
     words = _words(conn, source)
-    render_clip = _render_request(conn, clip, source, platform, meta.get("hook_text"))
+    # The Recipe (campaign rule > clip > project > account > Auto): what it resolves is what runs below.
+    rec = recipe.by_key(recipe.resolve(conn, recipe.build_context(conn, clip=clip, source=source, campaign=campaign, version=version,
+                                                                  account_id=account_id, template=template["spec"])))
+    template = {**template, "spec": recipe.template_spec(template["spec"], rec)}         # tighten, zoom and the caption style
+    render_clip = _render_request(conn, clip, source, platform, meta.get("hook_text") if rec["hook"]["value"] is not False else None)
+    if rec["captions"]["value"] is False:
+        render_clip["captions"] = False
+    if rec["hook_style"]["mode"] != "auto":
+        render_clip["hook_position"] = meta.get("hook_position") or rec["hook_style"]["value"]   # the clip editor's own pick still wins
+    if rec["camera"]["mode"] != "auto":
+        render_clip["crop"] = rec["camera"]["value"]
     render_clip["min_s"] = brief_wiring.min_clip_s(version["rules_json"], render_clip["min_s"])   # the brief's own minimum length (brief_spec)
-    if meta.get("layout") in layouts.KINDS:
-        render_clip["layout"] = meta["layout"]       # the owner's pick for this clip; without one the render suggests
+    if rec["layout"]["value"] in layouts.KINDS and rec["layout"]["mode"] != "auto":
+        render_clip["layout"] = rec["layout"]["value"]   # the owner's pick (this clip's, else the video's or the account's); without one the render suggests
     render_clip["layout_hints"] = " ".join(brief_wiring.edit_style(version["rules_json"]))    # "split screens and over-the-top reactions work"
     render_clip["feed"] = layouts.pick_feed(config.data_dir() / "feeds", str(clip["id"]))     # a second feed (gameplay, a reaction file) when the owner added one
     needed = brand_assets.missing(conn, campaign["id"], version["rules_json"])   # the brief asks for a logo / end card / overlay and none is attached
     if needed:
         raise_alert(conn, owner, "brand_asset_missing", "block", "clips", clip["id"], f"{campaign['name']}: {brand_assets.missing_sentence(needed)} The clip is blocked.")
         raise AppError(brand_assets.missing_sentence(needed), "brand_asset_missing")
-    attached = brand_assets.for_render(conn, campaign["id"])
+    attached = brand_assets.for_render(conn, campaign["id"]) if rec["brand"]["value"] is not False else []
     render_clip["brand_assets"] = attached
     account_row = conn.execute("select niche from accounts where id = %s", (account_id,)).fetchone() if account_id else None
     meta["account_warnings"] = brief_wiring.account_warnings(version["rules_json"], account_row)   # shown to the owner before posting
     story = _story(conn, clip, campaign, version, words)
     if story:
         render_clip["story"] = story
+    meta["recipe"] = recipe.summary(rec)      # what was decided and who decided it, for the review screen
     meta["story"] = story or None          # plain words for the review screen: "why this opening"
-    bed = _pick_music(conn, clip, campaign, render_clip, words, platform)
+    if rec["music"]["mode"] == "off":
+        bed = {"record": None, "skipped": "Music is off for this clip (" + rec["music"]["source"].replace("_", " ") + ")."}
+    else:
+        bed = _pick_music(conn, clip, campaign, render_clip, words, platform)
     if bed and bed.get("path"):
         render_clip["music"] = bed
     result, cost = registry.call(conn, "render", "render_clip", {

@@ -28,7 +28,7 @@ def test_scout_picks_are_cut_on_sentence_ends_inside_the_length_range(db, owner)
     result = find(db, make_source(db, owner, speech(10)))
     scouted = [c for c in result["kept"] + [f["candidate"] for f in result["filtered"]] if c["source"] == "scout"]
     assert _calls() and "scout" in result["route"] and scouted
-    assert all(30 - 1 <= c["end_s"] - c["start_s"] <= 60 + 1 for c in scouted)
+    assert all(20 - 1 <= c["end_s"] - c["start_s"] <= 60 + 1 for c in scouted)
     units = _calls()[0]["units"]
     assert all(len(u) == 6 and isinstance(u[0], int) for u in units)           # ids, never times, are what the model names
 

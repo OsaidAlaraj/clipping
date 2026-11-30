@@ -610,6 +610,8 @@ class FFmpegRender(Adapter):
                                     cell.get("caption_y") if isinstance(cell.get("caption_y"), (int, float)) else None, max(1, math.ceil(float(cell.get("caption_words") or KARAOKE_WORDS))))
         else:
             events = caption_events(shown_words, c0, c1, social, shown_emphasis, tpl["accent"])
+        if clip.get("captions") is False:      # the owner's Recipe turned captions off for this clip: the label and hook still draw
+            events = []
         ass = build_ass(width, height, c1 - c0, events, label, rtl, tpl, clip.get("hook_text"), chosen if chosen != caption_render.DEFAULT_STYLE else None,
                         clip.get("hook_show_s"), clip.get("hook_from_s"), clip.get("hook_position"))
         brand_text, text_applied = brand_overlay.text_events(clip.get("brand_assets") or [], c1 - c0, width, height)   # the brand's required line, in the same subtitle pass

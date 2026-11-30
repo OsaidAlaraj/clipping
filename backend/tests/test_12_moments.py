@@ -117,9 +117,9 @@ def test_DW_4_6_seven_profiles_and_a_general_one_are_seeded_as_data(db):
         names = {r["name"] for r in conn.execute("select name from content_profiles").fetchall()}
         assert names == SEVEN | {"general", "entertainment"}
         podcast, stream, promo = (profiles.get(conn, n) for n in ("podcast", "stream", "promo"))
-    assert (podcast.clips, podcast.length_min_s, podcast.length_max_s) == (6, 30, 60)
-    assert (stream.clips, stream.length_min_s, stream.length_max_s) == (5, 20, 45)
-    assert (promo.clips, promo.length_min_s, promo.length_max_s) == (4, 15, 30)
+    assert (podcast.clips, podcast.length_min_s, podcast.length_max_s) == (15, 20, 60)
+    assert (stream.clips, stream.length_min_s, stream.length_max_s) == (10, 15, 45)
+    assert (promo.clips, promo.length_min_s, promo.length_max_s) == (8, 12, 30)
     assert podcast.crop != stream.crop and podcast.audio != stream.audio and podcast.edit != stream.edit
     assert abs(sum(podcast.weights.values()) - 1) < 1e-9
 
@@ -147,9 +147,9 @@ def test_a_profile_with_missing_or_broken_fields_uses_the_defaults(db):
 def test_a_short_video_shrinks_the_length_range_and_the_campaign_range_wins(db):
     with db.session(Actor.worker()) as conn:
         podcast = profiles.get(conn, "podcast")
-    assert podcast.length_for(3600) == (30, 60) and podcast.length_for(60)[0] < 30 and podcast.length_for(5)[0] >= profiles.SHORT_FLOOR_S
+    assert podcast.length_for(3600) == (20, 60) and podcast.length_for(60)[0] < 20 and podcast.length_for(5)[0] >= profiles.SHORT_FLOOR_S
     assert podcast.length_for(3600, (5, 20)) == (5, 20) and podcast.length_for(3600, (40, 50)) == (40, 50)
-    assert podcast.target(60) == 3 and podcast.target(1800) == 6 and podcast.target(7200) == 12
+    assert podcast.target(60) == 5 and podcast.target(1800) == 15 and podcast.target(7200) == 30
 
 
 # ------------------------------------------------------------------ DW-4.1: ranked, snapped, de-duplicated, with reasons
@@ -168,7 +168,7 @@ def test_DW_4_1_a_fixture_episode_gives_ranked_snapped_deduplicated_moments_with
         assert c["reasons"] and all(isinstance(r, str) and r for r in c["reasons"])
         assert any(abs(c["start_s"] + 0.05 - s) < 0.02 for s in starts)          # cut on a sentence start
         assert any(abs(c["end_s"] - 0.15 - e) < 0.02 for e in ends)              # and a sentence end
-        assert 30 <= c["end_s"] - c["start_s"] <= 60 and 0 <= c["start_s"] and c["end_s"] <= source["duration_s"] and c["source"] and c["features"]
+        assert 20 <= c["end_s"] - c["start_s"] <= 60 and 0 <= c["start_s"] and c["end_s"] <= source["duration_s"] and c["source"] and c["features"]
     for a, b in itertools.combinations(spans(result), 2):
         assert rank.overlap_share(a, b) <= rank.MAX_OVERLAP                       # no duplicates by overlap
     with db.session(Actor.worker()) as conn:
@@ -190,7 +190,7 @@ def test_DW_4_1_a_long_episode_is_mapped_in_chunks_pooled_and_ranked_with_bounde
     source = make_source(db, owner, speech(45))
     result = find(db, source)
     kept = result["kept"]
-    assert result["profile"]["target"] == 12 and 8 <= len(kept) <= 12 and max(c["start_s"] for c in kept) - min(c["start_s"] for c in kept) > 1000   # spread over the episode
+    assert result["profile"]["target"] == 30 and 8 <= len(kept) <= 30 and max(c["start_s"] for c in kept) - min(c["start_s"] for c in kept) > 1000   # spread over the episode
     calls = [kind for kind, _ in fake_llm.FAKE_MOMENT_LLM["calls"]]
     assert calls.count("rate") == 1 and calls.count("compare") == 2                # one rating call, both orders: cost stays bounded
     rated = fake_llm.FAKE_MOMENT_LLM["calls"][0][1]["candidates"]
@@ -506,7 +506,7 @@ def test_DW_4_6_podcast_and_stream_profiles_give_different_picks_lengths_and_sty
     podcast, stream = find(db, source, "podcast"), find(db, source, "stream")
     assert podcast["profile"]["name"] == "podcast" and stream["profile"]["name"] == "stream"
     assert spans(podcast) != spans(stream)
-    assert all(30 <= b - a <= 60 for a, b in spans(podcast)) and all(20 <= b - a <= 45 for a, b in spans(stream))
+    assert all(20 <= b - a <= 60 for a, b in spans(podcast)) and all(15 <= b - a <= 45 for a, b in spans(stream))
     assert max(b - a for a, b in spans(stream)) < max(b - a for a, b in spans(podcast))
     assert podcast["profile"]["crop"] == "follow_speaker" and stream["profile"]["crop"] == "facecam_over_game"
     assert {c["style"]["crop"] for c in podcast["kept"]} == {"follow_speaker"} and {c["style"]["crop"] for c in stream["kept"]} == {"facecam_over_game"}

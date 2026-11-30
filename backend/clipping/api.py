@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Respon
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from . import alerts, auth, brand_assets, brand_checks, brief_links, brief_reader, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
+from . import recipe, alerts, auth, brand_assets, brand_checks, brief_links, brief_reader, campaigns, config, connections, discovery, ledger, library, moments, ops, originality, packaging, pipeline, profiles, progress, publish, ranking, review, sources, templates, transcripts
 from .adapters import vendors
 from .core import AppError, get_settings, kill_switch, set_kill_switch, set_setting
 from .db import Actor, get_db
@@ -983,6 +983,61 @@ def get_feed(campaign_id: str | None = None, actor: Actor = Depends(current_acto
                 "undo_window_s": review.get_setting(conn, "undo_window_s", actor.operator_id),
                 "session_length_min": review.get_setting(conn, "session_length_min", actor.operator_id),
                 "pay_per_clip_display": review.get_setting(conn, "pay_per_clip_display", actor.operator_id)}
+
+
+# ------------------------------------------------------------------ Recipes (docs/specs/recipe-api.md)
+
+def _level(level: str) -> str:
+    if level not in ("account", "project", "clip"):
+        raise HTTPException(404, "Recipes live on an account, a project or a clip.")
+    return level
+
+
+@app.get("/api/recipes/presets")
+def list_recipe_presets(actor: Actor = Depends(current_actor)):
+    return {"presets": run(actor, recipe.presets, actor)}
+
+
+@app.put("/api/recipes/presets/mine")
+def put_my_recipe_preset(body: dict[str, Any], actor: Actor = Depends(current_actor)):
+    return run(actor, recipe.put_mine, actor, body)
+
+
+@app.get("/api/recipes/{level}/{ref_id}")
+def get_recipe(level: str, ref_id: str, actor: Actor = Depends(current_actor)):
+    return run(actor, recipe.get_level, _level(level), ref_id)
+
+
+@app.put("/api/recipes/{level}/{ref_id}")
+def put_recipe(level: str, ref_id: str, body: dict[str, Any], actor: Actor = Depends(current_actor)):
+    return run(actor, recipe.put_level, actor, _level(level), ref_id, body)
+
+
+@app.delete("/api/recipes/{level}/{ref_id}")
+def delete_recipe(level: str, ref_id: str, actor: Actor = Depends(current_actor)):
+    return run(actor, recipe.clear_level, actor, _level(level), ref_id)
+
+
+@app.get("/api/recipes/{level}/{ref_id}/effective")
+def get_recipe_effective(level: str, ref_id: str, campaign_id: str | None = None, actor: Actor = Depends(current_actor)):
+    with get_db().session(actor) as conn:
+        return recipe.effective(conn, recipe.context_for(conn, _level(level), ref_id, campaign_id))
+
+
+@app.get("/api/projects/{source_id}/filtered")
+def get_project_filtered(source_id: str, actor: Actor = Depends(current_actor)):
+    """The moments set aside for one video, each with a one-line reason."""
+    return {"filtered": run(actor, recipe.filtered, source_id)}
+
+
+@app.post("/api/candidates/{candidate_id}/bring-back")
+def bring_back_moment(candidate_id: str, actor: Actor = Depends(current_actor)):
+    """Bring a filtered moment back. A moment set aside by a hard rule (layer 1) stays set aside."""
+    with get_db().session(actor) as conn:
+        row = conn.execute("select status, filtered_layer from candidates where id = %s", (candidate_id,)).fetchone()
+        if row and row["status"] == "filtered" and row["filtered_layer"] == 1:
+            raise AppError("A rule of the campaign set this moment aside, so it cannot be brought back.", "hard_rule")
+        return moments.rescue(conn, actor, candidate_id)
 
 
 @app.post("/api/candidates/{candidate_id}/rescue")
