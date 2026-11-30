@@ -206,6 +206,10 @@ def download_to(url: str, dest: Path, report=None) -> Path:
     fetch.download(url, part, report, target=direct_download_url(url), drive=link_kind(url) == "drive")
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(part), str(dest))
+    try:
+        part.parent.rmdir()   # no empty folder is left behind (fails quietly while another partial file is there)
+    except OSError:
+        pass
     return dest
 
 
