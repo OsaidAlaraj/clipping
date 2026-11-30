@@ -245,3 +245,8 @@ Only the Funnel host expires links by itself. The R2 path deletes the file once 
 - Evidence: owner added https://contentrewards.com/c/campaigns/c78dfc62-45dc-45cd-896c-75b63a4f674c; the campaign page shows Model, Rate, Minimum views, Maximum per clip, Budget, Platforms, Music all "unclear", with "Confirm rules and approve" first. Screenshot in the conversation of 2026-11-30.
 - Cause (hypothesis, not yet checked): the link page needs the owner's sign-in, so the system only has the link, not the brief text. Nothing on the page says this, so it looks like a broken result.
 - Design problem: the screen should say "I could not read this page, paste the brief text" instead of asking to confirm empty rules. This is spine step 1 (browser clipper). Status: open, not fixed.
+
+## P35 "Request failed (500)" when reading a campaign (owner, 2026-11-30)
+- Evidence: web log `Failed to proxy http://127.0.0.1:8787/api/campaigns/spec Error: socket hang up` (ECONNRESET). The API itself stayed up (health ok).
+- Likely cause (not reproduced here, the endpoint needs the owner's sign-in): reading a brief fetches each link and calls the model once per page; the Next proxy gives up after 30 s by default.
+- Change made: `experimental.proxyTimeout` 300 s in `web/next.config.mjs`; app restarted. Not yet confirmed by the owner. If it still fails, the API log is the next place to look (the API's own errors are not written to a file today: a gap).
