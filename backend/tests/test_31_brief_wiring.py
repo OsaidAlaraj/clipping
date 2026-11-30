@@ -195,3 +195,15 @@ def test_read_brief_marks_a_page_that_needs_a_sign_in_and_takes_the_pasted_text(
 def test_the_api_models_accept_the_spec_and_the_override():
     assert api.IntakeIn(marketplace="m", name="n", brief_text="t", spec={"items": []}).spec == {"items": []}
     assert api.LinkIn(url="https://x.com", override_whitelist=True).override_whitelist is True
+
+
+def test_a_brief_with_several_required_handles_does_not_crash_and_reaches_the_caption():
+    """The Joey brief lists two handles; a list as a value used to raise 'unhashable type: list' and the app answered 500."""
+    from clipping import brief_wiring, pipeline
+
+    spec = {"items": [{"key": "captions.required_mentions", "status": "stated", "value": ["@meetjoey", "@street_bike_tommy"],
+                       "source_quote": "Tag @meetjoey and @street_bike_tommy on Instagram.", "dismissed": False}]}
+    rules: dict = {}
+    brief_wiring.apply(rules, spec)
+    caption, _, mentions = pipeline.build_caption("#ad", "A hook", rules)
+    assert "@meetjoey" in mentions and "@street_bike_tommy" in mentions and "@meetjoey" in caption

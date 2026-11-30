@@ -45,9 +45,13 @@ def apply(rules: dict, spec: dict) -> list[dict]:
     have = {r.get("text") for r in rules.setdefault("content_rules", [])}
     for key in ("captions.required_hashtags", "captions.required_mentions"):
         for i in spec["items"]:
-            if i["key"] == key and i["status"] in ("stated", "conflict") and i["value"] and i["value"] not in have:
-                rules["content_rules"].append({"text": i["value"], "category": "caption", "requirement": "required", "quote": i["source_quote"]})
-                have.add(i["value"])
+            if i["key"] != key or i["status"] not in ("stated", "conflict") or not i["value"]:
+                continue
+            # A brief with several handles gives a list ("@a", "@b"): one rule with all of them, never a list as a dict/set key (that was a 500).
+            text = " ".join(str(v) for v in i["value"]) if isinstance(i["value"], (list, tuple)) else str(i["value"])
+            if text.strip() and text not in have:
+                rules["content_rules"].append({"text": text, "category": "caption", "requirement": "required", "quote": i["source_quote"]})
+                have.add(text)
 
     # Disclosure: forbidden turns the label off (the owner sees the decision); required keeps it on.
     policy = first("captions.disclosure_policy")
