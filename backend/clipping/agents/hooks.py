@@ -37,7 +37,8 @@ def validate(raw: dict, segment_text: str, avoid=(), rejected: list | None = Non
     segment_norm = " ".join(segment_text.lower().split())
     language = language or ("ar" if re.search("[؀-ۿ]", segment_text) else "en")
     pool: list[dict] = []
-    for item in (raw or {}).get("hooks") or []:
+    items = raw.get("hooks") if isinstance(raw, dict) else None
+    for item in items if isinstance(items, list) else []:
         if not isinstance(item, dict):
             continue
         text = " ".join(str(item.get("text") or "").split())
@@ -114,22 +115,23 @@ def _raw_from_spec(brief_pick: str | None, written: list[dict]) -> dict:
     return {"hooks": items}
 
 
-def _spec_call(conn, registry, segment_text, language, owner_id, avoid, constraints, fix) -> tuple[dict, object]:
+def _spec_call(conn, registry, segment_text, language, owner_id, avoid, constraints, fix, campaign=None) -> tuple[dict, object]:
     """Producer -> writer -> editor (bake-off 2): the producer names what is worth watching and the concrete anchors, the writer writes six lines each built
     on one anchor, the editor picks and sharpens one. No format formulas, so no empty teasers ('Wait for ...', 'Bet you ...')."""
+    extra = {"campaign": campaign} if campaign else {}
     brief, cost1 = registry.call(conn, "llm", "complete_json", {"task": "hook_brief", "payload": {"transcript": segment_text, "language": language}}, owner_id)
     written, cost2 = registry.call(conn, "llm", "complete_json", {"task": "hook_write", "payload": {
-        "transcript": segment_text, "language": language, "brief": brief, "avoid": list(avoid), "constraints": constraints, "fix": fix}}, owner_id)
+        "transcript": segment_text, "language": language, "brief": brief, "avoid": list(avoid), "constraints": constraints, "fix": fix, **extra}}, owner_id)
     lines = [w for w in (written or {}).get("hooks") or [] if isinstance(w, dict) and w.get("text")]
     if not lines:
         return {"hooks": []}, cost1 + cost2
     final, cost3 = registry.call(conn, "llm", "complete_json", {"task": "hook_edit", "payload": {
-        "transcript": segment_text, "language": language, "brief": brief, "candidates": [w["text"] for w in lines], "avoid": list(avoid)}}, owner_id)
+        "transcript": segment_text, "language": language, "brief": brief, "candidates": [w["text"] for w in lines], "avoid": list(avoid), **extra}}, owner_id)
     return _raw_from_spec((final or {}).get("hook"), lines), cost1 + cost2 + cost3
 
 
 def run(conn, registry, segment_text: str, language: str, candidate_score, owner_id=None, avoid=(), patterns=(), niche: str | None = None,
-        avoid_formats=(), hook_constraints=()) -> tuple[list[dict], object]:
+        avoid_formats=(), hook_constraints=(), campaign: dict | None = None) -> tuple[list[dict], object]:
     """Hooks that pass the rules (hook_rules). The first two tries use the producer, writer, editor chain (`_spec_call`); the last falls back to the lexicon
     formats. A set that is too small is re-asked, each time naming what was wrong with the rejected lines and the lines to avoid, so a regenerate never
     repeats itself. `hook_constraints` are the campaign's own hook rules (strings): the model is told to obey every one."""
@@ -140,7 +142,7 @@ def run(conn, registry, segment_text: str, language: str, candidate_score, owner
     constraints = [str(c) for c in hook_constraints or ()]
     for attempt in range(3):
         if attempt < 2:
-            raw, cost = _spec_call(conn, registry, segment_text, language, owner_id, seen, constraints, hook_rules.feedback(rejected))
+            raw, cost = _spec_call(conn, registry, segment_text, language, owner_id, seen, constraints, hook_rules.feedback(rejected), campaign)
         else:
             raw, cost = registry.call(conn, "llm", "complete_json", {"task": "hooks", "payload": {
                 "segment_text": segment_text, "language": language, "niche": niche or "general", "candidate_score": float(candidate_score or 0.6),
@@ -149,7 +151,7 @@ def run(conn, registry, segment_text: str, language: str, candidate_score, owner
         total_cost += cost
         rejected = []
         hooks = validate(raw, segment_text, seen, rejected, language, avoid_formats)
-        seen += [str(i.get("text")) for i in (raw or {}).get("hooks") or [] if isinstance(i, dict) and i.get("text")]   # a retry must not repeat
+        seen += [str(i.get("text")) for i in (raw.get("hooks") if isinstance(raw, dict) and isinstance(raw.get("hooks"), list) else []) if isinstance(i, dict) and i.get("text")]   # a retry must not repeat
         if len(hooks) >= 2:
             return hooks, total_cost
     raise AppError("The AI could not write good hooks for this clip. Try again in a moment.", "hooks_failed")

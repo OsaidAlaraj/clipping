@@ -323,6 +323,12 @@ LLM_SYSTEM = {
             "بنتيجة واحدة لكل زوج."),
     },
 }
+CAMPAIGN_HOOK_RULES = (" CAMPAIGN: the user message also has campaign (name, type, topic, rules). You write a HEADLINE in the voice of an editor, not a quote: "
+                       "never copy more than three consecutive words of the speech, and never use mode 'quote'. Say what happens in the clip or why it is worth "
+                       "watching, about the campaign's topic as this clip shows it. This clip is posted on a brand's page: no crude, sexual, vulgar, insulting or "
+                       "offensive jokes, nothing about the speaker's family, body, drugs, alcohol or nicotine, no product claims. If a line is funny it is funny "
+                       "about the stunt or the story, never about something unrelated. Obey every rule in campaign.rules. A clear plain line beats a clever one.")
+LOW_EFFORT_TASKS = ("caption_check",)   # a verdict that can only add rejections: 3.5x faster at low (14 s to 4 s, docs/measure/package_speed.json)
 SLOW_TASKS = ("hook_brief", "hook_write", "hook_edit")   # long prompts: the longer timeout, but not the reasoning-sized cost estimate
 REASONING_TASKS = ("moments", "moment_scout", "moment_score", "moment_compare", "brief_spec")   # a reasoning model "thinks" before it answers
 
@@ -347,12 +353,15 @@ class AzureOpenAILLM(Adapter):
         system = LLM_SYSTEM[task]
         if isinstance(system, dict):   # one instruction per language, chosen by the code, never by the transcript
             system = system.get(payload.get("language"), system["en"])
+        campaign_aware = task in ("hook_write", "hook_edit") and isinstance(payload.get("campaign"), dict)
+        if campaign_aware:      # hooks-3 bake-off: quote rate 8 % vs 58 %, off-topic 0 vs 1 of 12, same speed at low effort
+            system += CAMPAIGN_HOOK_RULES
         body = {"messages": [{"role": "system", "content": system},
                              {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
                 "response_format": {"type": "json_object"}}
         if not _reasoning_model(deployment):
             body["temperature"] = 0   # reasoning models (gpt-5 family, o-series) accept only their default
-        effort = (self.cfg.get("effort") or {}).get(task, "low" if task in SLOW_TASKS else None)   # the hook chain does not need long thinking: 41 s to 18 s (analyst, 2026-11-29)
+        effort = (self.cfg.get("effort") or {}).get(task, "low" if campaign_aware or task in LOW_EFFORT_TASKS else None)   # hooks stay on the provider default effort: hooks-3 bake-off showed low gives 58 % quote-style lines vs 33 % (docs/bakeoff/hooks-3)
         if effort and _reasoning_model(deployment):
             body["reasoning_effort"] = effort
         with http_client(180 if task in REASONING_TASKS or task in SLOW_TASKS else 60) as client:   # a long transcript takes a reasoning model a while

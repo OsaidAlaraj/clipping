@@ -1,0 +1,38 @@
+{
+ "low": {
+  "n": 12,
+  "failed": 0,
+  "rules_ok": 12,
+  "quote": 7,
+  "risky_word": 3,
+  "off_topic": 1,
+  "crude_judge": 3,
+  "unclear": 5,
+  "mean_words": 6.5,
+  "mean_s": 16.6
+ },
+ "default": {
+  "n": 12,
+  "failed": 0,
+  "rules_ok": 12,
+  "quote": 4,
+  "risky_word": 2,
+  "off_topic": 1,
+  "crude_judge": 3,
+  "unclear": 2,
+  "mean_words": 7.1,
+  "mean_s": 60.4
+ },
+ "strict": {
+  "n": 12,
+  "failed": 0,
+  "rules_ok": 12,
+  "quote": 1,
+  "risky_word": 0,
+  "off_topic": 0,
+  "crude_judge": 2,
+  "unclear": 1,
+  "mean_words": 5.6,
+  "mean_s": 18.2
+ }
+}
