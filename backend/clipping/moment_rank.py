@@ -548,7 +548,8 @@ def select(ranked: list[dict], prof, target: int) -> tuple[list[dict], dict[str,
     fewer than the profile's low floor. The cut-off, not a duration formula, decides the usual count. Returns (kept, why-not for
     every other moment keyed by id, the cut-off)."""
     scores = [c["score"] for c in ranked]
-    cut = max(THRESHOLD_FLOOR, percentile(scores, THRESHOLD_PERCENTILE)) if scores else THRESHOLD_FLOOR
+    pct = getattr(prof, "cutoff_pct", None)             # the owner's Recipe may set its own cut-off percentile
+    cut = max(THRESHOLD_FLOOR, percentile(scores, THRESHOLD_PERCENTILE if pct is None else pct)) if scores else THRESHOLD_FLOOR
     floor = min(prof.floor, target)
     kept: list[dict] = []
 
