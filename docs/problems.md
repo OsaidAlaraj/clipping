@@ -272,3 +272,9 @@ Compared the review screen the owner pasted against the saved page (`L:\Joey x S
 So copying text loses the footage address; the clipper must send the link addresses together with the text, then fetch the Drive file after the owner starts the campaign (owner rule of 2026-11-30). Link list needs a filter: keep only links from the Reference materials block and explicit "link" words, drop images and icons.
 
 Status: open. Evidence for the clipper spec and for the extractor (items 1 to 6) and for the link filter.
+
+## P37 Brief review: Edit allows a blank, "Remove" reads as exclude, the form looks bad (owner, 2026-11-30)
+Collected only, not fixed. Seen in `web/components/BriefReview.tsx`.
+1. **Blank value after Edit.** Editing a found field lets the owner save an empty value. The "unclear" row blocks an empty save (its Save button is disabled when empty), the edit row of a found field does not (check `ValueEditor`). A field must always end in an explicit state: a value, **Not stated**, or **Skip/Not applicable**, never silently blank.
+2. **Remove means two things.** The button is called Remove and the row shows the label struck through, which reads as "this rule is excluded / does not apply". The owner wants a smart distinction: **Ignore** (do not use this rule for the campaign, keep it visible) versus **Does not apply** versus **Delete (my mistake)**. For rules the system must not turn a removed prohibition into permission: removing "Not allowed: purchased views" must never mean "allowed".
+3. **Form design.** The review is a long list of plain rows. Owner wants: answers as bubbles/chips (choices such as platforms, yes/no, not stated, skip), grouped into sections or tabs (Payout, Platforms and content, Captions and logo, Rules and bans, Links), with the unclear and the important ones first.
