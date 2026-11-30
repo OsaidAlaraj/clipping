@@ -10,7 +10,7 @@ Swipe right is the only trigger: the 10 s Undo bar runs first, then the worker s
    ```
    & "C:\Program Files\Tailscale\tailscale.exe" funnel --bg 8788
    ```
-   If it says Funnel is not allowed, Tailscale admin console > Access controls: enable Funnel for this device (the command prints the link). Turn it off any time: `tailscale funnel --bg off 8788`.
+   If it says Funnel is not allowed, Tailscale admin console > Access controls: enable Funnel for this device (the command prints the link). Turn it off any time: `tailscale funnel --https=443 off`.
    Alternative (no Funnel): Cloudflare R2. Set `CLIPPING_MEDIA_HOST=r2` and `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE` (the bucket's public r2.dev or custom-domain address); add a bucket lifecycle rule "delete after 1 day".
 5. Restart the app, swipe right on a clip. With the dry run on, each platform card says "Dry run: found the Buffer channel ... Nothing was sent". Check the channel names it found are right.
 6. Remove `CLIPPING_PUBLISH_DRY_RUN` (or set 0), restart, swipe right: the post shows "processing", then "published" with the link.
