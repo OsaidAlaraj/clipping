@@ -13,7 +13,7 @@ import math
 
 from psycopg.types.json import Jsonb
 
-from . import hook_patterns, moment_rank as rank, profiles, router, signals, transcripts
+from . import hook_patterns, moment_rank as rank, profiles, router, signals, sponsor_cards, transcripts
 from .adapters.vendors import ContentFiltered
 from .agents import moments_llm
 from .alerts import raise_alert, registry
@@ -79,8 +79,11 @@ def _valid(item: dict, ep: rank.Episode) -> dict | None:
     if not all(map(math.isfinite, (start, end, score))) or start < 0 or end - start < MIN_SECONDS:
         return None
     reasons = [" ".join(str(r).split())[:200] for r in item.get("reasons") or [] if r][:3]
-    return {"start_s": round(start, 3), "end_s": round(end, 3), "score": rank.clip01(score), "reasons": reasons,
-            "source": str(item.get("source") or "own")[:40], "hook": str(item.get("hook") or "")[:140]}
+    out = {"start_s": round(start, 3), "end_s": round(end, 3), "score": rank.clip01(score), "reasons": reasons,
+           "source": str(item.get("source") or "own")[:40], "hook": str(item.get("hook") or "")[:140]}
+    if isinstance(item.get("peak_s"), (int, float)) and math.isfinite(item["peak_s"]):
+        out["peak_s"] = float(item["peak_s"])           # where the frame look saw the action: a cut must keep it
+    return out
 
 
 def _take(proposals: dict[str, list[dict]], slots: dict[str, int], size: int) -> list[dict]:
@@ -116,6 +119,43 @@ def _gather(src: Source) -> list[dict]:
     pool = _take(proposals, slots, pool_size)
     src.funnel["returned"] = sum(len(v) for v in proposals.values())
     return pool
+
+
+# ------------------------------------------------------------------ the source's own sponsor cards
+
+def _sponsor_scan(src: Source) -> None:
+    """Find the source's own sponsor cards once per file. A failure only means no trimming: it never stops the run."""
+    try:
+        path = registry.get(src.conn, "storage").path(src.source["stored_path"])
+        found = sponsor_cards.scan(path, str(src.source["file_hash"] or src.source["id"]), src.ep.duration)
+    except KillSwitchOn:
+        raise
+    except Exception as exc:
+        src.notes.append(f"The sponsor-card check did not run ({type(exc).__name__}), so source cards were not trimmed.")
+        return
+    src.sponsor = found["spans"]
+    src.funnel["sponsor"] = {"spans": len(src.sponsor), "seconds": found.get("seconds"), "frames": found.get("frames")}
+
+
+def _sponsor_trim(src: Source, pool: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Cut each moment back to the part clear of the source's sponsor cards (a cropped warning is a compliance risk), crop the source
+    between the bars when a card sits inside what is kept, and set aside a moment that is mostly card. Returns (usable, set aside)."""
+    if not src.sponsor:
+        return pool, []
+    low = src.campaign_length[0]
+    usable, aside, trimmed, cropped = [], [], 0, 0
+    for c in pool:
+        p = sponsor_cards.plan(src.sponsor, c["start_s"], c["end_s"], low)
+        if p["action"] == "keep":
+            usable.append(c)
+        elif p["action"] == "set_aside":
+            aside.append({**c, "filtered": (f"It holds the source's own sponsor card: {p['note']}.", 1)})
+        else:
+            usable.append({**c, "start_s": p["start"], "end_s": p["end"], "sponsor": {k: p[k] for k in ("action", "note", "sponsor_s", "alert")}})
+            trimmed += p["action"] == "trim"
+            cropped += p["action"] == "crop"
+    src.funnel["sponsor"] = {**src.funnel.get("sponsor", {}), "trimmed": trimmed, "cropped": cropped, "set_aside": len(aside)}
+    return usable, aside
 
 
 # ------------------------------------------------------------------ layer 1
@@ -167,6 +207,14 @@ def _rate_batch(src: Source, items: list[dict], budget: list[int], refused: dict
         return {**_rate_batch(src, items[:half], budget, refused), **_rate_batch(src, items[half:], budget, refused)}
 
 
+def _described(src: Source, c: dict) -> str:
+    """The transcript of a moment, led by what the frame look saw in it: the AI reads text only, so a stunt with little speech must say
+    so, or it would be rated as an empty talk."""
+    text = src.ep.text(c["start_s"], c["end_s"])
+    action = max(src.ep.values("action", c["start_s"], c["end_s"]), default=0.0) if src.ep.has("action") else 0.0
+    return f"[On screen: action (the picture shows a stunt or a big play, strength {action:.2f})] {text}".strip() if action >= 0.3 else text
+
+
 def _patterns_for(src: Source, count: int) -> list[dict]:
     chosen = hook_patterns.pick(src.conn, src.ep.language, src.profile.name, count, f"{src.source['id']}:{src.profile.name}", src.owner_id)
     return [{"name": p["name"], "description": p["description"], "template": p["template"]} for p in chosen]
@@ -179,7 +227,7 @@ def _rate(src: Source, live: list[dict], weights: dict) -> dict[str, str]:
     if not top:
         return {}
     patterns = _patterns_for(src, len(top))
-    items = [{"id": c["id"], "start_s": c["start_s"], "end_s": c["end_s"], "text": src.ep.text(c["start_s"], c["end_s"]),
+    items = [{"id": c["id"], "start_s": c["start_s"], "end_s": c["end_s"], "text": _described(src, c),
               "pattern": patterns[i % len(patterns)] if patterns else None} for i, c in enumerate(top)]
     refused: dict[str, str] = {}
     try:
@@ -221,7 +269,7 @@ def _compare(src: Source, live: list[dict]) -> None:
     if len(top) < 2 or src.llm_state == "unavailable":
         return
     ids = [c["id"] for c in top]
-    texts = {c["id"]: src.ep.text(c["start_s"], c["end_s"]) for c in top}
+    texts = {c["id"]: _described(src, c) for c in top}
     pairs = rank.pair_plan(ids, MAX_PAIRS)
     wins: list[tuple[str, str]] = []
     for order in (pairs, [(b, a) for a, b in pairs]):          # every pair, asked in both orders
@@ -254,9 +302,17 @@ def _candidate(src: Source, c: dict, variants: dict | None = None) -> dict:
         c.get("features", {}), c.get("evidence", {}), src.profile.weights)))[:5]
     if src.llm_state in ("unavailable",):
         reasons.append("Ranked on audio and transcript signals only: the AI was not available")
+    style = src.profile.style()
+    card = c.get("sponsor")
+    if card:
+        reasons = [*reasons[:4], f"The source's own sponsor card: {card['note']}"][:5] if card.get("note") else reasons
+        if card["action"] == "crop":
+            style = {**style, "source_band": list(sponsor_cards.BAND)}     # the render crops the source between the bars before the 9:16 reframe
+        if card.get("alert"):
+            style = {**style, "sponsor_alert": card["note"]}
     out = {"start_s": c["start_s"], "end_s": c["end_s"], "variant": c.get("variant", "tight"), "variants": variants,
            "score": round(c["score"], 4), "rank": 0, "reasons": reasons, "features": c.get("features", {}),
-           "source": c["source"], "engine": c["engine"], "style": src.profile.style(), "profile": src.profile.name}
+           "source": c["source"], "engine": c["engine"], "style": style, "profile": src.profile.name}
     if c.get("hook"):
         out["hook"] = {"text": c["hook"], "pattern": c.get("hook_pattern"), "rating": c.get("hook_rating")}
     return out
@@ -267,8 +323,11 @@ def _choose_cut(src: Source, c: dict) -> tuple[dict, str]:
     lo, hi = src.length
     variants = rank.make_variants(src.ep, c["start_s"], c["end_s"], lo, hi)
     low, high = src.campaign_length
+    peak = c.get("peak_s")
     for name in ("tight", "hook_first", "with_setup"):
         v = variants[name]
+        if peak is not None and not (v["start_s"] <= peak - 1.0 and v["end_s"] >= peak + 3.0):     # a trim must keep the action the frame look saw
+            continue
         if low - 0.01 <= v["end_s"] - v["start_s"] <= high + 0.01:
             return variants, name
     whole = {"start_s": c["start_s"], "end_s": c["end_s"]}
@@ -282,9 +341,13 @@ def find(conn, source_id, campaign_version, profile=None) -> dict:
     pool = _gather(src)
     for i, c in enumerate(pool, start=1):
         c["id"] = f"m{i}"
+    pooled = len(pool)
+    _sponsor_scan(src)
+    pool, carded = _sponsor_trim(src, pool)
     live, gated = _gate(src, pool)             # gates first: a moment that cannot be used must not hide a usable duplicate
+    gated += carded
     live, merged = rank.dedupe(src.ep, live)
-    src.funnel.update(pooled=len(pool), gated=len(gated), overlap_removed=merged)
+    src.funnel.update(pooled=pooled, gated=len(gated), overlap_removed=merged)
     weights = weights_for(conn, src.profile, src.owner_id)
     _features(src, live, weights)
     refused = _rate(src, live, weights)
@@ -304,7 +367,7 @@ def find(conn, source_id, campaign_version, profile=None) -> dict:
     result = _finish(src, kept, gated + asides, target, cutoff, merged)
     _store(src, result)
     _record_funnel(conn, source_id, result)
-    _alerts(src, result, len(gated), len(pool))
+    _alerts(src, result, len(gated), pooled)
     return result
 
 
@@ -313,6 +376,11 @@ def _finish(src: Source, kept: list[dict], aside: list[dict], target: int, cutof
     for position, c in enumerate(kept, start=1):
         variants, name = _choose_cut(src, c)
         cut = variants[name]
+        if src.sponsor:                                   # a longer variant (with its setup) may reach back into a card: cut it clear again
+            again = sponsor_cards.plan(src.sponsor, cut["start_s"], cut["end_s"], src.campaign_length[0])
+            if again["action"] in ("trim", "crop"):
+                cut = {**cut, "start_s": again["start"], "end_s": again["end"]}
+                c = {**c, "sponsor": {k: again[k] for k in ("action", "note", "sponsor_s", "alert")}}
         cand = _candidate(src, {**c, "start_s": cut["start_s"], "end_s": cut["end_s"], "variant": name}, variants)
         cand["rank"] = position
         out_kept.append(cand)
@@ -371,6 +439,11 @@ def _alerts(src: Source, result: dict, gated: int, pooled: int) -> None:
     if not result["kept"] and pooled and gated == pooled:
         raise_alert(conn, owner, "moments_all_avoided", "warn", "source_assets", sid,
                     f"{name}: every moment found in this video breaks a hard rule (see Filtered in Review), so none was cut.")
+    flagged = [c for c in result["kept"] if (c.get("style") or {}).get("sponsor_alert")]
+    if flagged:
+        raise_alert(conn, owner, "sponsor_card_in_clip", "warn", "source_assets", sid,
+                    f"{name}: {len(flagged)} clip(s) keep part of the source's own sponsor card because the clean part was too short to cut to "
+                    f"(the picture is cropped between the bars so no warning is cut in half). Check them before posting.")
     if result["kept"] and src.llm_state == "unavailable":
         raise_alert(conn, owner, "moments_signals_only", "info", "source_assets", sid,
                     f"{name}: the AI was not available, so these moments were ranked on audio and transcript signals only.")

@@ -140,6 +140,26 @@ def layout_graph(style: str, src_w: int, src_h: int, out_w: int, out_h: int, foc
     return f"[0:v]{crop_filter(src_w, src_h, out_w, out_h, focus_x if style in FOLLOW_STYLES else None, path if style in FOLLOW_STYLES else None)}[{label}]"
 
 
+def band_of(clip: dict, src_w: int, src_h: int) -> tuple[int, int] | None:
+    """(top y, height) in source pixels of the band between the source's own sponsor strips, when the clip carries one (sponsor_cards.BAND)."""
+    band = clip.get("source_band")
+    if not (isinstance(band, (list, tuple)) and len(band) == 2 and 0 <= band[0] < band[1] <= 1 and band[1] - band[0] >= 0.5):
+        return None
+    top = int(src_h * band[0]) // 2 * 2
+    return top, int(src_h * band[1]) // 2 * 2 - top
+
+
+def layout_banded(clip: dict, style: str, src_w: int, src_h: int, out_w: int, out_h: int, focus_x, path=None, stack=None, label: str = "lay") -> str:
+    """layout_graph, with the source first cropped to the band between its own sponsor strips when the clip asks for it (single-picture
+    layouts only), so the 9:16 reframe can never slice the strip's warning text."""
+    band = None if stack else band_of(clip, src_w, src_h)
+    if not band:
+        return layout_graph(style, src_w, src_h, out_w, out_h, focus_x, label, path, stack)
+    top, height = band
+    inner = layout_graph(style, src_w, height, out_w, out_h, focus_x, label, path, stack)
+    return f"[0:v]crop={src_w}:{height}:0:{top}[band];" + inner.replace("[0:v]", "[band]")
+
+
 def _samples(clip: dict, count: int = 3) -> list[float]:
     """Absolute times worth looking at for a face: the seconds of the clip where the face signal is strongest, else the middle."""
     start, end = float(clip["start_s"]), float(clip["end_s"])
@@ -631,7 +651,7 @@ class FFmpegRender(Adapter):
             bed = None
         if stack:
             stack["feed_input"] = 2 if bed else 1          # the music is input 1 when there is a bed, the second feed comes after it
-        graph = layout_graph(style, info["width"], info["height"], width, height, focus, path=path, stack=stack)
+        graph = layout_banded(clip, style, info["width"], info["height"], width, height, focus, path=path, stack=stack)
         graph += (";" + punch_graph(moments, width, height)) if moments else ""
         last = "zm" if moments else "lay"
         if plan:
@@ -640,7 +660,8 @@ class FFmpegRender(Adapter):
         feed_inputs = 1 if (style == "split" and stack and stack.get("feed")) else 0      # the second feed comes right after the bed
         brand_in, brand_graph, last, brand_applied, brand_audio = brand_overlay.build(   # the brand's logo / overlay / end card: after the reframe, before the captions
             [a for a in clip.get("brand_assets") or [] if a.get("path") and Path(a["path"]).is_file()], 1 + (1 if bed else 0) + feed_inputs, last, c1 - c0, width, height,
-            clip.get("platform"), clip.get("hook_text"), clip.get("hook_position"), clip.get("hook_show_s"), clip.get("hook_from_s"), has_audio)
+            clip.get("platform"), clip.get("hook_text"), clip.get("hook_position"), clip.get("hook_show_s"), clip.get("hook_from_s"), has_audio,
+            luma_at=self._backdrop(src_path, start, end, width, height, focus, clip))
         graph += brand_graph
         graph += f";[{last}]ass={ass_path.name},format=yuv420p[v]"   # the file name only: no user text in the graph
         speech = "cuta" if plan else "0:a:0"
@@ -680,6 +701,17 @@ class FFmpegRender(Adapter):
                 "overlay": {"text": label, "start_s": 0.0, "end_s": finished["duration_s"]}, "width": width, "height": height,
                 "brand_assets": brand_applied + text_applied}
 
+    @staticmethod
+    def _backdrop(src: Path, start: float, end: float, width: int, height: int, focus, clip: dict):
+        """How bright the clip's picture is behind each spot (logo_place.scene_of), only when a logo needs it. Any failure means no colour choice."""
+        if not any(a.get("kind") == "logo" and len(a.get("variants") or []) > 1 for a in clip.get("brand_assets") or []):
+            return None
+        try:
+            from .. import logo_place
+            return logo_place.scene_of(src, start, end, width, height, focus)
+        except Exception:
+            return None
+
     def _cover(self, src: Path, clip: dict, tpl: dict, style: str, info: dict, size: tuple[int, int], focus, out: Path, stack: dict | None = None) -> str | None:
         """The cover PNG: the sharpest of the best candidate frames, reframed like the clip, with the short hook line. A cover is a
         nicety, so any failure leaves the clip without one and never blocks it."""
@@ -689,7 +721,7 @@ class FFmpegRender(Adapter):
             ass_path = out.with_suffix(".ass")
             ass_path.write_text(build_cover_ass(width, height, clip.get("hook_text"), tpl), encoding="utf-8-sig")
             feed = stack.get("feed") if style == "split" and stack else None
-            graph = layout_graph(style, info["width"], info["height"], width, height, focus, stack={**stack, "feed_input": 1} if stack else None) + f";[lay]ass={ass_path.name}[v]"
+            graph = layout_banded(clip, style, info["width"], info["height"], width, height, focus, stack={**stack, "feed_input": 1} if stack else None) + f";[lay]ass={ass_path.name}[v]"
             extra = ["-ss", f"{float(feed['offset_s']):.3f}", "-i", str(feed["path"])] if feed else []
             ffmpeg.run(["-ss", f"{at:.3f}", "-i", str(src), *extra, "-filter_complex", graph, "-map", "[v]", "-frames:v", "1", str(out)], cwd=out.parent)
         except Exception:
