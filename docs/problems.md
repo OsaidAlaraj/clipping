@@ -303,3 +303,7 @@ Verified from the page the owner pasted, against the saved Joey page.
 4. **No way to re-edit here.** The campaign page is read-only for payout and rules; the Edit/Skip controls of the review form exist only before creation. The owner must be able to change any field after creation with the same controls, and a changed field must say who changed it.
 5. Creator fee "10%": the page did not state a fee; its source is unknown (marketplace default?). Show where it comes from.
 Status: open, not fixed. These feed the redesign of the brief review and the campaign page (P37, P36).
+
+## P43 "Open Review" button after adding footage does nothing (owner, 2026-11-30)
+- Evidence: owner pressed it after "Fetching the video..."; nothing happened. Code: a plain link `/review?campaign=<id>` in `web/components/Places.tsx:158` (it is inside the add-footage sheet, so the sheet may sit on top or the route may refuse a campaign with no clips yet). Not reproduced; the app was not touched.
+- Open question: does `/review?campaign=...` show an empty state when no clip exists yet? It should say "Fetching, nothing to review yet" with the progress card.
