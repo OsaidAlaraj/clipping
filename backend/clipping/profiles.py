@@ -6,11 +6,15 @@ Every field has a default here, so a row with missing or broken fields still wor
 `general` profile. The owner's per-video choice (`source_assets.profile`) wins over the campaign niche."""
 from __future__ import annotations
 
+import math
+import re
 from dataclasses import dataclass
 
 FEATURES = ("hook", "standalone", "payoff", "emotion", "value", "energy", "peaks", "laughter", "length_fit")
 GENERAL = "general"
 MIN_LENGTH_S, MAX_LENGTH_S = 5.0, 180.0
+FLOOR_CLIPS = 2              # a video always gives at least this many (when it has that many usable moments)
+CEILING_PER_MIN = 1.5        # the most clips per source minute; the score cut-off, not this, decides the usual count
 SHORT_FLOOR_S = 8.0          # a short source never shrinks a window below this
 
 DEFAULTS: dict = {
@@ -94,6 +98,17 @@ class Profile:
         scaled = round(self.clips * float(duration_s) / (self.full_episode_min * 60))
         return min(max(scaled, self.min_clips), self.max_clips)
 
+    @property
+    def floor(self) -> int:
+        """The fewest clips worth making from any video: a low floor, so a poor video gives few clips, not padded ones."""
+        return min(self.min_clips, FLOOR_CLIPS)
+
+    def ceiling(self, duration_s: float) -> int:
+        """The most clips one video may give. The score cut-off decides how many come out below this; the ceiling only stops
+        a long, rich video from flooding the queue (about CEILING_PER_MIN clips per minute of source, never above max_clips)."""
+        by_length = math.ceil(float(duration_s) / 60 * CEILING_PER_MIN)
+        return min(max(by_length, self.floor, 1), self.max_clips)
+
     def length_for(self, duration_s: float, campaign: tuple[float, float] | None = None) -> tuple[float, float]:
         """The clip length range for this video. A source too short to hold the minimum clip count shrinks the range in
         proportion; the campaign's own length rules always win."""
@@ -129,12 +144,68 @@ def get(conn, niche_or_name) -> Profile:
     return Profile.build(GENERAL, general["config"] if general else None)
 
 
-def for_source(conn, source: dict, campaign: dict) -> Profile:
-    """The owner's choice for this video if there is one, else the campaign niche."""
+# What a campaign says about its type. A match in the campaign's own type list (the marketplace's "allowed categories") counts
+# most, its name next, the words of the brief least. Needs TYPE_MIN points, else the category default stands.
+TYPE_HINTS: dict[str, tuple[str, ...]] = {
+    "entertainment": ("entertainment", "comedy", "comedian", "funny", "funniest", "stunt", "prank", "challenge", "backflip", "viral"),
+    "sports": ("sports", "sport", "football", "soccer", "basketball", "nba", "nfl", "ufc", "mma", "boxing", "wrestling", "tennis", "athlete"),
+    "stream": ("gaming", "gameplay", "twitch", "streamer", "esports", "fortnite", "minecraft", "valorant"),
+    "podcast": ("podcast", "interview", "talk show", "conversation"),
+    "film_tv": ("film", "movie", "tv series", "trailer", "episode clips"),
+    "music": ("music", "song", "concert", "lyrics"),
+    "promo": ("advertising", "ugc", "promo", "advert"),
+    "lifestyle": ("lifestyle", "vlog", "behind the scenes"),
+}
+TYPE_MIN = 3
+POINTS = {"type": 3, "name": 2, "brief": 1}
+BRIEF_CHARS = 4000
+
+
+def _words_in(text: str, key: str) -> bool:
+    return f" {key} " in f" {_key(text).replace('_', ' ')} "
+
+
+def infer(conn, campaign: dict, version: dict | None) -> dict | None:
+    """The profile the campaign itself points to: {"profile", "label", "points", "matched": [(where, word)]} or None.
+    Cheap and readable on purpose (keywords, not a model), so the owner can see why and override it."""
+    version = version or {}
+    rules = version.get("rules_json") if isinstance(version.get("rules_json"), dict) else {}
+    items = rules.get("spec", {}).get("items", []) if isinstance(rules.get("spec"), dict) else []
+    types = " ".join(str(v) for i in items if isinstance(i, dict) and i.get("key") == "content.allowed_categories"
+                     for v in (i.get("value") if isinstance(i.get("value"), list) else [i.get("value")]))
+    name = str(campaign.get("name") or "")
+    brief = re.sub(r"https?://\S+|\(\S+\)", " ", str(version.get("raw_text") or ""))[:BRIEF_CHARS]
+    live = {r["name"] for r in conn.execute("select name from content_profiles where active").fetchall()}
+    best = None
+    for profile, words in TYPE_HINTS.items():
+        if profile not in live:
+            continue
+        matched = [(where, w) for where, text in (("type", types), ("name", name), ("brief", brief)) for w in words if _words_in(text, w)]
+        points = sum(POINTS[where] for where, _ in matched)
+        if points >= TYPE_MIN and (best is None or points > best["points"]):
+            best = {"profile": profile, "points": points, "matched": matched}
+    return best
+
+
+def choose(conn, source: dict, campaign: dict, version: dict | None = None) -> tuple[Profile, dict]:
+    """The profile for this video and why: the owner's per-video choice, else what the campaign's type and brief point to,
+    else the campaign's category default. The reason is stored with the run so the owner sees it and can override it."""
     if source.get("profile"):
-        return get(conn, source["profile"])
+        prof = get(conn, source["profile"])
+        return prof, {"by": "owner", "profile": prof.name, "label": prof.label}
+    found = infer(conn, campaign, version)
+    if found:
+        prof = get(conn, found["profile"])
+        if prof.name == found["profile"]:
+            words = list(dict.fromkeys(w for _, w in found["matched"]))[:6]
+            return prof, {"by": "campaign", "profile": prof.name, "label": prof.label, "matched": words, "points": found["points"]}
     niche = conn.execute("select name from categories where id = %s", (campaign.get("category_id"),)).fetchone()
-    return get(conn, niche["name"] if niche else None)
+    prof = get(conn, niche["name"] if niche else None)
+    return prof, {"by": "category", "profile": prof.name, "label": prof.label, "category": niche["name"] if niche else None}
+
+
+def for_source(conn, source: dict, campaign: dict, version: dict | None = None) -> Profile:
+    return choose(conn, source, campaign, version)[0]
 
 
 def listing(conn) -> list[dict]:

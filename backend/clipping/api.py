@@ -964,7 +964,7 @@ def get_feed(campaign_id: str | None = None, actor: Actor = Depends(current_acto
         clips = review.feed(conn, actor.operator_id, campaign_id)
         publish.feed_targets(conn, actor, clips)
         return {"clips": clips, "kill_switch": kill_switch(conn)["active"],
-                "filtered": moments.filtered_list(conn, campaign_id),
+                "filtered": moments.filtered_list(conn, campaign_id), "moment_runs": moments.runs(conn, campaign_id),
                 "undo_window_s": review.get_setting(conn, "undo_window_s", actor.operator_id),
                 "session_length_min": review.get_setting(conn, "session_length_min", actor.operator_id),
                 "pay_per_clip_display": review.get_setting(conn, "pay_per_clip_display", actor.operator_id)}
@@ -978,6 +978,13 @@ def rescue_moment(candidate_id: str, actor: Actor = Depends(current_actor)):
 
 class ProfileIn(BaseModel):
     profile: str | None = None
+
+
+@app.get("/api/moment-runs")
+def moment_runs(campaign_id: str | None = None, actor: Actor = Depends(current_actor)):
+    """For the Filtered sheet: per source, which content profile was used and why, and how many moments each stage asked for,
+    returned and removed (overlap, threshold, rules, content filter, ceiling) before the kept ones."""
+    return {"runs": run(actor, moments.runs, campaign_id)}
 
 
 @app.get("/api/profiles")

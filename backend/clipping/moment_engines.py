@@ -43,6 +43,8 @@ class Source:
     cost: Decimal = Decimal("0")
     notes: list = field(default_factory=list)
     llm_state: str = "unused"       # unused -> ok | partial | unavailable, set by moments.find
+    funnel: dict = field(default_factory=dict)      # how many moments each stage asked for, returned and removed (see moments.find)
+    chosen: dict = field(default_factory=dict)      # why this content profile was used (owner, campaign type and brief, or category)
 
 
 def _window(ep: rank.Episode, first: dict, last: dict, hi: float) -> tuple[float, float]:
