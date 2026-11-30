@@ -390,3 +390,6 @@ Problems:
 5. **Noise**: platforms the campaign does not allow are listed as options.
 6. The "drafts need pre-approval" rule of the campaign (P36) is not mentioned anywhere in this flow.
 Goes to the P1 publishing session (after F1): swipe-right confirm, Buffer channel mapping, automatic checks, one primary action. Not fixed.
+
+## P55 The engine misses the stunts it is asked for (R2 trial, 2026-11-30)
+On the Joey source 8 jet-ski stunts were labelled by hand (`tools/engine_trials/truth_joey.json`); our 6 clips touch 1, the backflip (~358 s) is in none. Audio, motion and scene-cut signals find 0 to 1 of 8 (chance 1.4); a CLIP zero-shot frame look every 2 s finds 7 of 8. Far-away stunts are also lost by the reframer (speck in 4K, crop shows empty sea). Details and numbers: `docs/research/engine-oss.md`. Not fixed.
